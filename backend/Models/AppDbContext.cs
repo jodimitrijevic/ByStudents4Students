@@ -1,0 +1,286 @@
+﻿using System;
+using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
+
+namespace backend.Models;
+
+public partial class AppDbContext : DbContext
+{
+    public AppDbContext()
+    {
+    }
+
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options)
+    {
+    }
+
+    public virtual DbSet<Chat> Chats { get; set; }
+
+    public virtual DbSet<City> Cities { get; set; }
+
+    public virtual DbSet<Faculty> Faculties { get; set; }
+
+    public virtual DbSet<Interest> Interests { get; set; }
+
+    public virtual DbSet<InterestCategory> InterestCategories { get; set; }
+
+    public virtual DbSet<Meeting> Meetings { get; set; }
+
+    public virtual DbSet<StudyProgram> StudyPrograms { get; set; }
+
+    public virtual DbSet<Subject> Subjects { get; set; }
+
+    public virtual DbSet<University> Universities { get; set; }
+
+    public virtual DbSet<User> Users { get; set; }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.UseCollation("C");
+
+        modelBuilder.Entity<Chat>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Chat_pkey");
+
+            entity.ToTable("Chat");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.MeetingId).HasColumnName("MeetingID");
+            entity.Property(e => e.Timestamp)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UserId).HasColumnName("UserID");
+
+            entity.HasOne(d => d.Meeting).WithMany(p => p.Chats)
+                .HasForeignKey(d => d.MeetingId)
+                .HasConstraintName("fk_chat_meeting");
+
+            entity.HasOne(d => d.User).WithMany(p => p.Chats)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_chat_user");
+        });
+
+        modelBuilder.Entity<City>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("City_pkey");
+
+            entity.ToTable("City");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+        });
+
+        modelBuilder.Entity<Faculty>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Faculty_pkey");
+
+            entity.ToTable("Faculty");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.CityId).HasColumnName("CityID");
+            entity.Property(e => e.UniversityId).HasColumnName("UniversityID");
+
+            entity.HasOne(d => d.City).WithMany(p => p.Faculties)
+                .HasForeignKey(d => d.CityId)
+                .HasConstraintName("fk_faculty_cityid");
+
+            entity.HasOne(d => d.University).WithMany(p => p.Faculties)
+                .HasForeignKey(d => d.UniversityId)
+                .HasConstraintName("fk_faculty_universityid");
+        });
+
+        modelBuilder.Entity<Interest>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Interest_pkey");
+
+            entity.ToTable("Interest");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.InterestCategoryId).HasColumnName("InterestCategoryID");
+            entity.Property(e => e.Name).HasMaxLength(255);
+
+            entity.HasOne(d => d.InterestCategory).WithMany(p => p.Interests)
+                .HasForeignKey(d => d.InterestCategoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_interest_category");
+        });
+
+        modelBuilder.Entity<InterestCategory>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("InterestCategory_pkey");
+
+            entity.ToTable("InterestCategory");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.Name).HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<Meeting>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Meeting_pkey");
+
+            entity.ToTable("Meeting");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.ActivityTypeId).HasColumnName("ActivityTypeID");
+            entity.Property(e => e.Gender).HasMaxLength(50);
+            entity.Property(e => e.Location).HasMaxLength(255);
+            entity.Property(e => e.Subject).HasMaxLength(100);
+            entity.Property(e => e.Title).HasMaxLength(255);
+            entity.Property(e => e.Type).HasMaxLength(100);
+            entity.Property(e => e.UserId).HasColumnName("UserID");
+
+            entity.HasOne(d => d.User).WithMany(p => p.Meetings)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_meeting_user");
+
+            entity.HasMany(d => d.Users).WithMany(p => p.MeetingsNavigation)
+                .UsingEntity<Dictionary<string, object>>(
+                    "MeetingRequestUser",
+                    r => r.HasOne<User>().WithMany()
+                        .HasForeignKey("UserId")
+                        .HasConstraintName("fk_mru_user"),
+                    l => l.HasOne<Meeting>().WithMany()
+                        .HasForeignKey("MeetingId")
+                        .HasConstraintName("fk_mru_meeting"),
+                    j =>
+                    {
+                        j.HasKey("MeetingId", "UserId").HasName("MeetingRequestUser_pkey");
+                        j.ToTable("MeetingRequestUser");
+                        j.IndexerProperty<int>("MeetingId").HasColumnName("MeetingID");
+                        j.IndexerProperty<int>("UserId").HasColumnName("UserID");
+                    });
+
+            entity.HasMany(d => d.UsersNavigation).WithMany(p => p.Meetings1)
+                .UsingEntity<Dictionary<string, object>>(
+                    "MeetingUser",
+                    r => r.HasOne<User>().WithMany()
+                        .HasForeignKey("UserId")
+                        .HasConstraintName("fk_mu_user"),
+                    l => l.HasOne<Meeting>().WithMany()
+                        .HasForeignKey("MeetingId")
+                        .HasConstraintName("fk_mu_meeting"),
+                    j =>
+                    {
+                        j.HasKey("MeetingId", "UserId").HasName("MeetingUser_pkey");
+                        j.ToTable("MeetingUser");
+                        j.IndexerProperty<int>("MeetingId").HasColumnName("MeetingID");
+                        j.IndexerProperty<int>("UserId").HasColumnName("UserID");
+                    });
+        });
+
+        modelBuilder.Entity<StudyProgram>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("StudyProgram_pkey");
+
+            entity.ToTable("StudyProgram");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.FacultyId).HasColumnName("FacultyID");
+
+            entity.HasOne(d => d.Faculty).WithMany(p => p.StudyPrograms)
+                .HasForeignKey(d => d.FacultyId)
+                .HasConstraintName("fk_studyprogram_facultyid");
+        });
+
+        modelBuilder.Entity<Subject>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Subject_pkey");
+
+            entity.ToTable("Subject");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.StudyProgramId).HasColumnName("StudyProgramID");
+
+            entity.HasOne(d => d.StudyProgram).WithMany(p => p.Subjects)
+                .HasForeignKey(d => d.StudyProgramId)
+                .HasConstraintName("fk_subject_studyprogramid");
+        });
+
+        modelBuilder.Entity<University>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("University_pkey");
+
+            entity.ToTable("University");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("User_pkey");
+
+            entity.ToTable("User");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.Email).HasMaxLength(255);
+            entity.Property(e => e.FacultyId).HasColumnName("FacultyID");
+            entity.Property(e => e.FirstName).HasMaxLength(255);
+            entity.Property(e => e.Gender).HasMaxLength(50);
+            entity.Property(e => e.LastName).HasMaxLength(255);
+            entity.Property(e => e.Password).HasMaxLength(255);
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.Rating1).HasMaxLength(255);
+            entity.Property(e => e.Rating2).HasMaxLength(255);
+            entity.Property(e => e.Rating3).HasMaxLength(255);
+            entity.Property(e => e.ReportCount).HasDefaultValue(0);
+            entity.Property(e => e.Status).HasMaxLength(100);
+            entity.Property(e => e.StudyLevel).HasMaxLength(255);
+            entity.Property(e => e.UniversityId).HasColumnName("UniversityID");
+
+            entity.HasOne(d => d.Faculty).WithMany(p => p.Users)
+                .HasForeignKey(d => d.FacultyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_user_faculty");
+
+            entity.HasOne(d => d.University).WithMany(p => p.Users)
+                .HasForeignKey(d => d.UniversityId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_user_university");
+
+            entity.HasMany(d => d.Interests).WithMany(p => p.Users)
+                .UsingEntity<Dictionary<string, object>>(
+                    "UserInterest",
+                    r => r.HasOne<Interest>().WithMany()
+                        .HasForeignKey("InterestId")
+                        .HasConstraintName("fk_ui_interest"),
+                    l => l.HasOne<User>().WithMany()
+                        .HasForeignKey("UserId")
+                        .HasConstraintName("fk_ui_user"),
+                    j =>
+                    {
+                        j.HasKey("UserId", "InterestId").HasName("UserInterest_pkey");
+                        j.ToTable("UserInterest");
+                        j.IndexerProperty<int>("UserId").HasColumnName("UserID");
+                        j.IndexerProperty<int>("InterestId").HasColumnName("InterestID");
+                    });
+        });
+
+        OnModelCreatingPartial(modelBuilder);
+    }
+
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+}
