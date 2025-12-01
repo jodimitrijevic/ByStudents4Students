@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using backend.Models;
 using backend.Repository.SubjectDirectory;
 using backend.Services.SubjectDirectory;
+using backend.Repository.InterestCategoryDirectory;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,8 +21,10 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
-
-
+builder.Services.AddScoped<IInterestCategoryService, InterestCategoryService>();
+builder.Services.AddScoped<IInterestCategoryRepository, InterestCategoryRepository>();
+builder.Services.AddScoped<IInterestService, InterestService>();
+builder.Services.AddScoped<IInterestRepository, InterestRepository>();
 
 var app = builder.Build();
 
