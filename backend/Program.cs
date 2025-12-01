@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using backend.Models;
 using backend.Repository.SubjectDirectory;
 using backend.Services.SubjectDirectory;
+using backend.Services.FacultyDirectory;
+using backend.Repository.FacultyDirectory;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,9 +20,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddScoped<ISubjectService, SubjectService>();
+builder.Services.AddScoped<ISubjectService, SubjectService>(); 
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 
+builder.Services.AddScoped<IFacultyService, FacultyService>();
+builder.Services.AddScoped<IFacultyRepository, FacultyRepository>();
 
 
 var app = builder.Build();
