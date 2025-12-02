@@ -1,0 +1,33 @@
+﻿using AutoMapper;
+using backend.DTOs.StudyProgramDirectory;
+using backend.Models;
+using backend.Repository.StudyProgramDirectory;
+
+namespace backend.Services.StudyProgramDirectory
+{
+    public class StudyProgramService : IStudyProgramService
+    {
+        private readonly IStudyProgramRepository _repository;
+        private readonly IMapper _mapper;
+
+        public StudyProgramService(IStudyProgramRepository repository, IMapper mapper)
+        {
+            _repository = repository;
+            _mapper = mapper;
+        }
+
+        public async Task<List<StudyProgramDTO>> GetAllAsync()
+        {
+            var programs = await _repository.GetAllAsync();
+            return _mapper.Map<List<StudyProgramDTO>>(programs);
+        }
+
+        public async Task<StudyProgramDTO?> GetByIdAsync(int id)
+        {
+            var program = await _repository.GetByIdAsync(id);
+            if (program == null)
+                return null;
+            return _mapper.Map<StudyProgramDTO>(program);
+        }
+    }
+}

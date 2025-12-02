@@ -1,4 +1,6 @@
-﻿using backend.Models;
+﻿using AutoMapper;
+using backend.DTOs.SubjectDirectory;
+using backend.Models;
 using backend.Repository.SubjectDirectory;
 
 namespace backend.Services.SubjectDirectory
@@ -6,22 +8,27 @@ namespace backend.Services.SubjectDirectory
     public class SubjectService : ISubjectService
     {
         private readonly ISubjectRepository _repository;
+        private readonly IMapper _mapper;
 
-        public SubjectService(ISubjectRepository repository)
+        public SubjectService(ISubjectRepository repository, IMapper mapper)
         {
             _repository = repository;
+            _mapper = mapper;
         }
 
-        public async Task<List<Subject>> GetAllSubjectsAsync()
-            => await _repository.GetAllAsync();
+        public async Task<List<SubjectDTO>> GetAllSubjectsAsync()
+        {
+            var subjects = await _repository.GetAllAsync();
+            return _mapper.Map<List<SubjectDTO>>(subjects);
+        }
+           
 
-        public async Task<Subject?> GetSubjectByIdAsync(int id)
-            => await _repository.GetByIdAsync(id);
-
-        public async Task<Subject> CreateSubjectAsync(Subject subject)
-            => await _repository.CreateAsync(subject);
-
-        public async Task<bool> DeleteSubjectAsync(int id)
-            => await _repository.DeleteAsync(id);
+        public async Task<SubjectDTO?> GetSubjectByIdAsync(int id)
+        {
+            var subject = await _repository.GetByIdAsync(id);
+            if (subject == null) return null;
+            return _mapper.Map<SubjectDTO>(subject);
+        }
+            
     }
 }
