@@ -1,6 +1,8 @@
-using backend.Models;
+using backend.DTOs.InterestCategoryDirectory;
+using backend.DTOs.InterestDirectory;
+
 public interface IInterestCategoryService
 {
-    Task<List<InterestCategory>> GetAllAsync();
-    Task<InterestCategory?> GetByIdAsync(int id);
+    Task<List<InterestCategoryDTO>> GetAllAsync();
+    Task<InterestCategoryDTO?> GetByIdAsync(int id);
 }

@@ -1,4 +1,4 @@
-using backend.Models;
+using backend.DTOs.InterestDirectory;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -13,14 +13,14 @@ public class InterestController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<Interest>>> GetAll()
+    public async Task<ActionResult<List<InterestDTO>>> GetAll()
     {
         var interests = await _service.GetAllAsync();
         return Ok(interests);
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Interest>> GetById(int id)
+    public async Task<ActionResult<InterestDTO>> GetById(int id)
     {
         var interest = await _service.GetByIdAsync(id);
         if (interest == null) return NotFound();

@@ -13,18 +13,16 @@ public class InterestCategoryController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<InterestCategory>>> GetAll()
+    public async Task<IActionResult> GetAll()
     {
-        var categories = await _service.GetAllAsync();
-        return Ok(categories);
+        return Ok(await _service.GetAllAsync());
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<IActionResult> Get(int id)
     {
-        var category = await _service.GetByIdAsync(id);
-        if (category == null) return NotFound();
-
-        return Ok(category);
+        var result = await _service.GetByIdAsync(id);
+        if (result == null) return NotFound();
+        return Ok(result);
     }
 }

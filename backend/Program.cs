@@ -3,6 +3,8 @@ using backend.Models;
 using backend.Repository.SubjectDirectory;
 using backend.Services.SubjectDirectory;
 using backend.Repository.InterestCategoryDirectory;
+using backend.Services.UserDirectory;
+using backend.Repository.UserDirectory;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +13,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -25,6 +26,8 @@ builder.Services.AddScoped<IInterestCategoryService, InterestCategoryService>();
 builder.Services.AddScoped<IInterestCategoryRepository, InterestCategoryRepository>();
 builder.Services.AddScoped<IInterestService, InterestService>();
 builder.Services.AddScoped<IInterestRepository, InterestRepository>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 var app = builder.Build();
 

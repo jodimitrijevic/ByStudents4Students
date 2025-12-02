@@ -1,4 +1,4 @@
-using backend.Models;
+using backend.DTOs.InterestDirectory;
 
 public class InterestService : IInterestService
 {
@@ -9,13 +9,32 @@ public class InterestService : IInterestService
         _repository = repository;
     }       
 
-    public async Task<List<Interest>> GetAllAsync()
+    public async Task<List<InterestDTO>> GetAllAsync()
     {
-        return await _repository.GetAllAsync();
+        var interests = await _repository.GetAllAsync();
+
+        return interests.Select(i => new InterestDTO
+        {
+            Id = i.Id,
+            Name = i.Name,
+            InterestCategoryId = i.InterestCategoryId,
+            InterestCategoryName = i.InterestCategory.Name
+        }).ToList();
     }
 
-    public async Task<Interest?> GetByIdAsync(int id)
+    public async Task<InterestDTO?> GetByIdAsync(int id)
     {
-        return await _repository.GetByIdAsync(id);
+        var interest = await _repository.GetByIdAsync(id);
+
+        if (interest == null)
+            return null;
+
+        return new InterestDTO
+        {
+            Id = interest.Id,
+            Name = interest.Name,
+            InterestCategoryId = interest.InterestCategoryId,
+            InterestCategoryName = interest.InterestCategory.Name
+        };
     }
 }

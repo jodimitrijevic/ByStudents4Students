@@ -14,9 +14,7 @@ namespace backend.Repository.InterestCategoryDirectory
 
         public async Task<List<InterestCategory>> GetAllAsync()
         {
-            return await _context.InterestCategories
-                         .Include(c => c.Interests)
-                         .ToListAsync();
+            return await _context.InterestCategories.ToListAsync();
         }
 
         public async Task<InterestCategory?> GetByIdAsync(int id)
