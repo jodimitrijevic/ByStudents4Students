@@ -1,7 +1,11 @@
-using Microsoft.EntityFrameworkCore;
 using backend.Models;
+using backend.Repository.ChatDirectory;
+using backend.Repository.MeetingDirectory;
 using backend.Repository.SubjectDirectory;
+using backend.Services.ChatDirectory;
+using backend.Services.MeetingDirectory;
 using backend.Services.SubjectDirectory;
+using Microsoft.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +25,11 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 
+builder.Services.AddScoped<IMeetingRepository, MeetingRepository>();
+builder.Services.AddScoped<IMeetingService, MeetingService>();
+
+builder.Services.AddScoped<IChatRepository, ChatRepository>();
+builder.Services.AddScoped<IChatService, ChatService>();
 
 
 var app = builder.Build();
