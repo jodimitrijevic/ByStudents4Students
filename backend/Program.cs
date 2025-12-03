@@ -1,13 +1,16 @@
-using Microsoft.EntityFrameworkCore;
 using backend.Models;
+using backend.Repository.InterestCategoryDirectory;
 using backend.Repository.SubjectDirectory;
+using backend.Repository.UserDirectory;
 using backend.Services.SubjectDirectory;
 using Microsoft.Extensions.DependencyInjection;
 using backend.Profiles;
 using AutoMapper;
-using System.Reflection;
 using backend.Repository.StudyProgramDirectory;
 using backend.Services.StudyProgramDirectory;
+using backend.Services.UserDirectory;
+using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,7 +19,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -29,7 +31,12 @@ builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IStudyProgramService, StudyProgramService>();
 builder.Services.AddScoped<IStudyProgramRepository, StudyProgramRepository>();
-
+builder.Services.AddScoped<IInterestCategoryService, InterestCategoryService>();
+builder.Services.AddScoped<IInterestCategoryRepository, InterestCategoryRepository>();
+builder.Services.AddScoped<IInterestService, InterestService>();
+builder.Services.AddScoped<IInterestRepository, InterestRepository>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 var app = builder.Build();
 
