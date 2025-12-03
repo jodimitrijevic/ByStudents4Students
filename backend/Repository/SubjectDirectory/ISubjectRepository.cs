@@ -6,7 +6,5 @@ namespace backend.Repository.SubjectDirectory
     {
         Task<List<Subject>> GetAllAsync();
         Task<Subject?> GetByIdAsync(int id);
-        Task<Subject> CreateAsync(Subject subject);
-        Task<bool> DeleteAsync(int id);
     }
 }

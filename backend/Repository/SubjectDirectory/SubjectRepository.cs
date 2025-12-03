@@ -18,21 +18,5 @@ namespace backend.Repository.SubjectDirectory
         public async Task<Subject?> GetByIdAsync(int id)
             => await _context.Subjects.FindAsync(id);
 
-        public async Task<Subject> CreateAsync(Subject subject)
-        {
-            _context.Subjects.Add(subject);
-            await _context.SaveChangesAsync();
-            return subject;
-        }
-
-        public async Task<bool> DeleteAsync(int id)
-        {
-            var entity = await _context.Subjects.FindAsync(id);
-            if (entity == null) return false;
-
-            _context.Subjects.Remove(entity);
-            await _context.SaveChangesAsync();
-            return true;
-        }
     }
 }
