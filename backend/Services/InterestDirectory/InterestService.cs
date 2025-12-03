@@ -1,25 +1,21 @@
+using AutoMapper;
 using backend.DTOs.InterestDirectory;
 
 public class InterestService : IInterestService
 {
     private readonly IInterestRepository _repository;
+    private readonly IMapper _mapper;
 
-    public InterestService(IInterestRepository repository)
+    public InterestService(IInterestRepository repository, IMapper mapper)
     {
         _repository = repository;
+        _mapper = mapper;
     }       
 
     public async Task<List<InterestDTO>> GetAllAsync()
     {
         var interests = await _repository.GetAllAsync();
-
-        return interests.Select(i => new InterestDTO
-        {
-            Id = i.Id,
-            Name = i.Name,
-            InterestCategoryId = i.InterestCategoryId,
-            InterestCategoryName = i.InterestCategory.Name
-        }).ToList();
+        return _mapper.Map<List<InterestDTO>>(interests);
     }
 
     public async Task<InterestDTO?> GetByIdAsync(int id)
@@ -29,12 +25,6 @@ public class InterestService : IInterestService
         if (interest == null)
             return null;
 
-        return new InterestDTO
-        {
-            Id = interest.Id,
-            Name = interest.Name,
-            InterestCategoryId = interest.InterestCategoryId,
-            InterestCategoryName = interest.InterestCategory.Name
-        };
+        return _mapper.Map<InterestDTO>(interest);
     }
 }

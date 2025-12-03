@@ -17,6 +17,7 @@ namespace backend.Repository.UserDirectory
             return await _context.Users
                 .Include(u => u.Faculty)
                 .Include(u => u.University)
+                .Include(u => u.Interests)
                 .ToListAsync();
         }
 
@@ -25,6 +26,7 @@ namespace backend.Repository.UserDirectory
             return await _context.Users
                 .Include(u => u.Faculty)
                 .Include(u => u.University)
+                .Include(u => u.Interests)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 

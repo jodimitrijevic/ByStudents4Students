@@ -1,114 +1,86 @@
+using AutoMapper;
 using backend.DTOs.UserDirectory;
 using backend.Models;
 using backend.Repository.UserDirectory;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.UserDirectory
 {
     public class UserService : IUserService
     {
-        private readonly IUserRepository _repo;
+        private readonly IUserRepository _repository;
+        private readonly IMapper _mapper;
+        private readonly AppDbContext _context;
 
-        public UserService(IUserRepository repo)
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context)
         {
-            _repo = repo;
+            _repository = repository;
+            _mapper = mapper;
+            _context = context;
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
         {
-            var users = await _repo.GetAllAsync();
-
-            return users.Select(u => new UserDTO
-            {
-                Id = u.Id,
-                FirstName = u.FirstName,
-                LastName = u.LastName,
-                Email = u.Email,
-                FacultyName = u.Faculty.Name,
-                UniversityName = u.University.Name,
-                StudyLevel = u.StudyLevel,
-                StudyYear = u.StudyYear,
-                Gender = u.Gender,
-                ProfileImage = u.ProfileImage,
-                ReportCount = u.ReportCount,
-                Rating1 = u.Rating1,
-                Rating2 = u.Rating2,
-                Rating3 = u.Rating3,
-                Status = u.Status
-            }).ToList();
+            var users = await _repository.GetAllAsync();
+            return _mapper.Map<List<UserDTO>>(users);
         }
 
         public async Task<UserDTO?> GetByIdAsync(int id)
         {
-            var u = await _repo.GetByIdAsync(id);
-            if (u == null) return null;
+            var user = await _repository.GetByIdAsync(id);
+            if (user == null) return null;
 
-            return new UserDTO
-            {
-                Id = u.Id,
-                FirstName = u.FirstName,
-                LastName = u.LastName,
-                Email = u.Email,
-                FacultyName = u.Faculty.Name,
-                UniversityName = u.University.Name,
-                StudyLevel = u.StudyLevel,
-                StudyYear = u.StudyYear,
-                Gender = u.Gender,
-                ProfileImage = u.ProfileImage,
-                ReportCount = u.ReportCount,
-                Rating1 = u.Rating1,
-                Rating2 = u.Rating2,
-                Rating3 = u.Rating3,
-                Status = u.Status,
-            };
+            return _mapper.Map<UserDTO>(user);
         }
 
         public async Task<UserDTO> CreateAsync(UserCreateDTO dto)
         {
-            var user = new User
+            var user = _mapper.Map<User>(dto);
+            user.Rating1 = "Dobar";
+            user.Rating2 = "Dobar";
+            user.Rating3 = "Dobar";
+
+            if (dto.InterestIds.Any())
             {
-                FirstName = dto.FirstName,
-                LastName = dto.LastName,
-                Email = dto.Email,
-                Password = dto.Password,
-                UniversityId = dto.UniversityId,
-                FacultyId = dto.FacultyId,
-                StudyLevel = dto.StudyLevel,
-                StudyYear = dto.StudyYear,
-                Gender = dto.Gender,
-                ProfileImage = dto.ProfileImage,
-                Status = "active",
-                Rating1 = "0",
-                Rating2 = "0",
-                Rating3 = "0",
-                ReportCount = 0
-            };
+                user.Interests = await _context.Interests
+                    .Where(i => dto.InterestIds.Contains(i.Id))
+                    .ToListAsync();
+            }
 
-            var created = await _repo.AddAsync(user);
+            var created = await _repository.AddAsync(user);
 
-            return await GetByIdAsync(created.Id) ?? throw new Exception("Create failed");
+            return _mapper.Map<UserDTO>(created);
         }
 
         public async Task<UserDTO?> UpdateAsync(int id, UserUpdateDTO dto)
         {
-            var user = await _repo.GetByIdAsync(id);
+            var user = await _repository.GetByIdAsync(id);
             if (user == null) return null;
 
-            user.FirstName = dto.FirstName;
-            user.LastName = dto.LastName;
-            user.StudyLevel = dto.StudyLevel;
-            user.StudyYear = dto.StudyYear;
-            user.Gender = dto.Gender;
-            user.ProfileImage = dto.ProfileImage;
-            user.Status = dto.Status;
+            _mapper.Map(dto, user);
 
-            await _repo.UpdateAsync(user);
+            if (dto.InterestIds != null)
+            {
+                user.Interests.Clear();
 
-            return await GetByIdAsync(id);
+                var interests = await _context.Interests
+                    .Where(i => dto.InterestIds.Contains(i.Id))
+                    .ToListAsync();
+
+                foreach (var interest in interests)
+                {
+                    user.Interests.Add(interest);
+                }
+            }
+
+            await _repository.UpdateAsync(user);
+
+            return _mapper.Map<UserDTO>(user);
         }
 
         public async Task<bool> DeleteAsync(int id)
         {
-            return await _repo.DeleteAsync(id);
+            return await _repository.DeleteAsync(id);
         }
     }
 }

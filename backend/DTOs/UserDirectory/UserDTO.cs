@@ -6,6 +6,8 @@ namespace backend.DTOs.UserDirectory
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public string Email { get; set; } = null!;
+        public int FacultyId { get; set; }
+        public int UniversityId { get; set; }
         public string FacultyName { get; set; } = null!;
         public string UniversityName { get; set; } = null!;
         public string StudyLevel { get; set; } = null!;
@@ -17,5 +19,7 @@ namespace backend.DTOs.UserDirectory
         public string Rating2 { get; set; } = null!;
         public string Rating3 { get; set; } = null!;
         public string Status { get; set; } = null!;
+        public List<string> InterestNames { get; set; } = new();
+        public List<int> InterestIds { get; set; } = new();
     }
 }

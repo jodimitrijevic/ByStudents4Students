@@ -1,10 +1,11 @@
-using Microsoft.EntityFrameworkCore;
 using backend.Models;
-using backend.Repository.SubjectDirectory;
-using backend.Services.SubjectDirectory;
 using backend.Repository.InterestCategoryDirectory;
-using backend.Services.UserDirectory;
+using backend.Repository.SubjectDirectory;
 using backend.Repository.UserDirectory;
+using backend.Services.SubjectDirectory;
+using backend.Services.UserDirectory;
+using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IInterestCategoryService, InterestCategoryService>();
