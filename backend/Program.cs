@@ -11,6 +11,7 @@ using backend.Services.StudyProgramDirectory;
 using backend.Services.UserDirectory;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
+using backend.Services.AuthDirectory;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +38,7 @@ builder.Services.AddScoped<IInterestService, InterestService>();
 builder.Services.AddScoped<IInterestRepository, InterestRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();
 
