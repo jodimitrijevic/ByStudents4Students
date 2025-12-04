@@ -1,4 +1,5 @@
-﻿using backend.DTOs.UserDirectory;
+﻿using backend.DTOs.TokenDirectory;
+using backend.DTOs.UserDirectory;
 using backend.Models;
 
 namespace backend.Services.AuthDirectory
@@ -7,8 +8,8 @@ namespace backend.Services.AuthDirectory
     {
         Task<User?> RegisterAsync(UserCreateDTO request);
 
-        Task<string?> LoginAsync(UserCreateDTO request);
+        Task<TokenResponseDto?> LoginAsync(UserCreateDTO request);
 
-
+        Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request);
     }
 }

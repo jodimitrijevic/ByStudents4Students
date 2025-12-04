@@ -1,4 +1,5 @@
-﻿using backend.DTOs.UserDirectory;
+﻿using backend.DTOs.TokenDirectory;
+using backend.DTOs.UserDirectory;
 using backend.Models;
 using backend.Services.AuthDirectory;
 using Microsoft.AspNetCore.Authorization;
@@ -28,17 +29,32 @@ namespace backend.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<ActionResult<string>> Login (UserCreateDTO request)
+        public async Task<ActionResult<TokenResponseDto>> Login (UserCreateDTO request)
         {
-            var token = await authService.LoginAsync(request);
-            if(token is null)
+            var result = await authService.LoginAsync(request);
+            if(result is null)
             {
                 return BadRequest("Invalid username or password");
             }
 
-            return Ok(token);
+            return Ok(result);
         }
 
-        
+        [HttpPost("refresh-token")]
+        public async Task<ActionResult<TokenResponseDto>> RefreshToken(RefreshTokenRequestDto request)
+        {
+            var result = await authService.RefreshTokenAsync(request);
+            if(result is null || result.AccessToken is null || result.RefreshToken is null)
+            {
+                return Unauthorized("Invalid refresh token");
+            }
+            return Ok(result);
+        }
+        [Authorize]
+        [HttpGet]
+        public IActionResult AuthenticatedEndPoint()
+        {
+            return Ok("You are authenticated!");
+        }
     }
 }

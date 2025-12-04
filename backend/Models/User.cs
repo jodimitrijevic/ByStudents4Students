@@ -37,6 +37,10 @@ public partial class User
 
     public string Status { get; set; } = null!;
 
+    public string? RefreshToken { get; set; }
+
+    public DateTime? RefreshTokenExpiryTime { get; set; }
+
     public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
 
     public virtual Faculty Faculty { get; set; } = null!;
