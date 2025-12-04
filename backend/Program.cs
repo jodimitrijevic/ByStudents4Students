@@ -3,7 +3,13 @@ using backend.Models;
 using backend.Repository.SubjectDirectory;
 using backend.Services.SubjectDirectory;
 using backend.Services.FacultyDirectory;
+using backend.Repository.UniveristyDirectory;
+using backend.Services.UniversityDirectory;
+using backend.Repository.CityDirectory;
+using backend.Services.CityDirectory;
 using backend.Repository.FacultyDirectory;
+using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +32,13 @@ builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IFacultyService, FacultyService>();
 builder.Services.AddScoped<IFacultyRepository, FacultyRepository>();
 
+builder.Services.AddScoped<ICityService, CityService>();
+builder.Services.AddScoped<ICityRepository, CityRepository>();
+
+builder.Services.AddScoped<IUniversityService, UniversityService>();
+builder.Services.AddScoped<IUniversityRepository, UniversityRepository>();
+
+builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
 

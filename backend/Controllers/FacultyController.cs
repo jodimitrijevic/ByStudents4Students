@@ -1,6 +1,7 @@
 using backend.Models;
 using backend.Services.FacultyDirectory;
 using Microsoft.AspNetCore.Mvc;
+using backend.DTOs.FacultyDirectory;
 
 namespace backend.Controllers
 {
@@ -16,14 +17,14 @@ namespace backend.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<Faculty>>> GetAll()
+        public async Task<ActionResult<List<FacultyDTO>>> GetAll()
         {
            var faculties = await _service.GetAllFacultyAsync();
            return Ok(faculties);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Faculty>> GetById(int id)
+        public async Task<ActionResult<FacultyDTO>> GetById(int id)
         {
             var faculty = await _service.GetFacultyByIdAsync(id);
             

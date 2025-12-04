@@ -14,11 +14,20 @@ namespace backend.Repository.FacultyDirectory
         }
 
         public async Task<List<Faculty>> GetAllAsync()
-          =>  await _context.Faculties.ToListAsync();
-        
+        {
+            return await _context.Faculties
+                                .Include(f => f.City)
+                                .Include(f => f.University)
+                                .ToListAsync();
+        }
 
         public async Task<Faculty?> GetByIdAsync(int id)
-           => await _context.Faculties.FindAsync(id);
+        {
+            return await _context.Faculties
+                                .Include(f => f.City)
+                                .Include(f => f.University)
+                                .FirstOrDefaultAsync(f => f.Id == id);
+        }
         
     }
 }
