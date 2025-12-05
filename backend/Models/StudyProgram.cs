@@ -18,4 +18,6 @@ public partial class StudyProgram
     public virtual Faculty Faculty { get; set; } = null!;
 
     public virtual ICollection<Subject> Subjects { get; set; } = new List<Subject>();
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

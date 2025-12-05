@@ -19,6 +19,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<City> Cities { get; set; }
 
+    public virtual DbSet<Domain> Domains { get; set; }
+
     public virtual DbSet<Faculty> Faculties { get; set; }
 
     public virtual DbSet<Interest> Interests { get; set; }
@@ -36,12 +38,11 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
+#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=Cefalizacija123");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.UseCollation("C");
-
         modelBuilder.Entity<Chat>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("Chat_pkey");
@@ -75,6 +76,21 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Id)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("ID");
+        });
+
+        modelBuilder.Entity<Domain>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("Domain_pkey");
+
+            entity.ToTable("Domain");
+
+            entity.Property(e => e.Id).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Name).HasMaxLength(255);
+
+            entity.HasOne(d => d.Faculty).WithMany(p => p.Domains)
+                .HasForeignKey(d => d.FacultyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_domain_faculty");
         });
 
         modelBuilder.Entity<Faculty>(entity =>
@@ -236,29 +252,32 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Id)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("ID");
+            entity.Property(e => e.Activated).HasDefaultValue(false);
             entity.Property(e => e.Email).HasMaxLength(255);
             entity.Property(e => e.FacultyId).HasColumnName("FacultyID");
             entity.Property(e => e.FirstName).HasMaxLength(255);
             entity.Property(e => e.Gender).HasMaxLength(50);
             entity.Property(e => e.LastName).HasMaxLength(255);
-            entity.Property(e => e.Password).HasMaxLength(255);
+            entity.Property(e => e.PasswordHash).HasMaxLength(255);
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
-            entity.Property(e => e.Rating1).HasMaxLength(255);
-            entity.Property(e => e.Rating2).HasMaxLength(255);
-            entity.Property(e => e.Rating3).HasMaxLength(255);
+            entity.Property(e => e.RefreshToken).HasMaxLength(500);
+            entity.Property(e => e.RefreshTokenExpiryTime).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ReportCount).HasDefaultValue(0);
             entity.Property(e => e.Status).HasMaxLength(100);
             entity.Property(e => e.StudyLevel).HasMaxLength(255);
+            entity.Property(e => e.StudyProgramId).HasColumnName("StudyProgramID");
             entity.Property(e => e.UniversityId).HasColumnName("UniversityID");
 
             entity.HasOne(d => d.Faculty).WithMany(p => p.Users)
                 .HasForeignKey(d => d.FacultyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_user_faculty");
+
+            entity.HasOne(d => d.StudyProgram).WithMany(p => p.Users)
+                .HasForeignKey(d => d.StudyProgramId)
+                .HasConstraintName("fk_user_studyprogram");
 
             entity.HasOne(d => d.University).WithMany(p => p.Users)
                 .HasForeignKey(d => d.UniversityId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_user_university");
 
             entity.HasMany(d => d.Interests).WithMany(p => p.Users)
