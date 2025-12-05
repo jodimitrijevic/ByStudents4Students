@@ -8,8 +8,11 @@ namespace backend.Services.AuthDirectory
     {
         Task<User?> RegisterAsync(UserCreateDTO request);
 
-        Task<TokenResponseDto?> LoginAsync(UserCreateDTO request);
+        Task<TokenResponseDto?> LoginAsync(UserLoginDTO request);
 
         Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request);
+        Task<bool> CheckAndSaveEmailAsync(string email);
+        public Task<bool> ValidateAndActivateUserAsync(string token);
+
     }
 }

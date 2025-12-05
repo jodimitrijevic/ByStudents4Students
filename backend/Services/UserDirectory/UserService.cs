@@ -36,9 +36,9 @@ namespace backend.Services.UserDirectory
         public async Task<UserDTO> CreateAsync(UserCreateDTO dto)
         {
             var user = _mapper.Map<User>(dto);
-            user.Rating1 = "Dobar";
-            user.Rating2 = "Dobar";
-            user.Rating3 = "Dobar";
+            user.Rating1 = 3;
+            user.Rating2 = 3;
+            user.Rating3 = 3;
 
             if (dto.InterestIds.Any())
             {

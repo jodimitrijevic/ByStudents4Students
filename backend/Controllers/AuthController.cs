@@ -17,6 +17,17 @@ namespace backend.Controllers
     [ApiController]
     public class AuthController(IAuthService authService) : ControllerBase
     {
+
+        [HttpPost("register-email")]
+        public async Task<ActionResult> RegisterEmail(string request)
+        {
+            var isValid = await authService.CheckAndSaveEmailAsync(request);
+            if (!isValid)
+                return BadRequest("Invalid email or domain.");
+
+            return Ok("Activation email sent.");
+        }
+
         [HttpPost("register")]
         public async Task<ActionResult<User>> Register (UserCreateDTO request)
         {
@@ -29,7 +40,7 @@ namespace backend.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<ActionResult<TokenResponseDto>> Login (UserCreateDTO request)
+        public async Task<ActionResult<TokenResponseDto>> Login (UserLoginDTO request)
         {
             var result = await authService.LoginAsync(request);
             if(result is null)
@@ -56,5 +67,16 @@ namespace backend.Controllers
         {
             return Ok("You are authenticated!");
         }
+
+        [HttpPost("activate")]
+        public async Task<ActionResult> ActivateUser([FromBody] string token)
+        {
+            var success = await authService.ValidateAndActivateUserAsync(token);
+            if (!success)
+                return BadRequest("Invalid, expired, or already used token.");
+
+            return Ok("User activated successfully.");
+        }
+
     }
 }
