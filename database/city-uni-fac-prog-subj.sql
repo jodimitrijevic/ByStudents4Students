@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS "Subject";
 DROP TABLE IF EXISTS "StudyProgram";
+DROP TABLE IF EXISTS "Domain";
 DROP TABLE IF EXISTS "Faculty";
 DROP TABLE IF EXISTS "University";
 DROP TABLE IF EXISTS "City";
@@ -59,6 +60,30 @@ INSERT INTO "Faculty" ("Name", "CityID", "UniversityID") VALUES
 ('Fakultet tehničkih nauka', 2, 4);
 
 
+CREATE TABLE "Domain" (
+    "Id" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "Name" VARCHAR(255) NOT NULL,
+    "FacultyId" INT NOT NULL,
+
+    CONSTRAINT fk_domain_faculty
+        FOREIGN KEY ("FacultyId")
+        REFERENCES "Faculty" ("ID")
+);
+INSERT INTO "Domain" ("Name", "FacultyId") VALUES
+('fon.bg.ac.rs', 1),
+('etf.bg.ac.rs', 2),
+('matf.bg.ac.rs', 3),
+('ekof.bg.ac.rs', 4),
+('vet.bg.ac.rs', 5),
+('med.bg.ac.rs', 6),
+('pmf.kg.ac.rs', 7),
+('pefja.kg.ac.rs', 8),
+('fin.kg.ac.rs', 9),
+('poljfak.ni.ac.rs', 10),
+('prafak.ni.ac.rs', 11),
+('fsfv.ni.ac.rs', 12),
+('ef.uns.ac.rs', 13),
+('ftn.uns.ac.rs', 14);
 
 
 CREATE TABLE "StudyProgram" (

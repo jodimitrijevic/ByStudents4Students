@@ -82,21 +82,24 @@ VALUES
 ------------------------------------------------------------
 CREATE TABLE "User" (
     "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    "FirstName" VARCHAR(255) NOT NULL,
-    "LastName" VARCHAR(255) NOT NULL,
+    "FirstName" VARCHAR(255),
+    "LastName" VARCHAR(255),
     "Email" VARCHAR(255) NOT NULL,
-    "Password" VARCHAR(255) NOT NULL,
-    "UniversityID" INT NOT NULL,
-    "FacultyID" INT NOT NULL,
-    "StudyLevel" VARCHAR(255) NOT NULL,
-    "StudyYear" INT NOT NULL,
-    "Gender" VARCHAR(50) NOT NULL,
+    "PasswordHash" VARCHAR(255),
+    "FacultyID" INT,
+    "UniversityID" INT,
+    "StudyLevel" VARCHAR(255),
+    "StudyYear" INT,
+    "Gender" VARCHAR(50),
     "ProfileImage" VARCHAR(500),
     "ReportCount" INT DEFAULT 0,
-    "Rating1" VARCHAR(255) NOT NULL,
-    "Rating2" VARCHAR(255) NOT NULL,
-    "Rating3" VARCHAR(255) NOT NULL,
-    "Status" VARCHAR(100) NOT NULL,
+    "Rating1" REAL,
+    "Rating2" REAL,
+    "Rating3" REAL,
+    "Status" VARCHAR(100),
+    "Activated" BOOLEAN NOT NULL DEFAULT FALSE,
+    "RefreshToken" VARCHAR(500),
+    "RefreshTokenExpiryTime" TIMESTAMP,
 
     CONSTRAINT fk_user_university
         FOREIGN KEY ("UniversityID")
@@ -106,6 +109,7 @@ CREATE TABLE "User" (
         FOREIGN KEY ("FacultyID")
         REFERENCES "Faculty" ("ID")
 );
+
 
 ------------------------------------------------------------
 -- USER INTEREST (Many-to-Many)
