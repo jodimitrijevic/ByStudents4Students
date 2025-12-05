@@ -14,6 +14,13 @@ using backend.Repository.StudyProgramDirectory;
 using backend.Services.StudyProgramDirectory;
 using backend.Services.UserDirectory;
 using Microsoft.EntityFrameworkCore;
+using backend.Services.FacultyDirectory;
+using backend.Repository.UniveristyDirectory;
+using backend.Services.UniversityDirectory;
+using backend.Repository.CityDirectory;
+using backend.Services.CityDirectory;
+using backend.Repository.FacultyDirectory;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 
@@ -47,7 +54,19 @@ builder.Services.AddScoped<IMeetingRepository, MeetingRepository>();
 builder.Services.AddScoped<IMeetingService, MeetingService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<ISubjectService, SubjectService>(); 
+builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 
+builder.Services.AddScoped<IFacultyService, FacultyService>();
+builder.Services.AddScoped<IFacultyRepository, FacultyRepository>();
+
+builder.Services.AddScoped<ICityService, CityService>();
+builder.Services.AddScoped<ICityRepository, CityRepository>();
+
+builder.Services.AddScoped<IUniversityService, UniversityService>();
+builder.Services.AddScoped<IUniversityRepository, UniversityRepository>();
+
+builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
 
