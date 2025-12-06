@@ -29,12 +29,12 @@ namespace backend.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<ActionResult<User>> Register (UserCreateDTO request)
+        public async Task<ActionResult<User>> Register (UserLoginDTO request)
         {
             var user = await authService.RegisterAsync(request);
             if(user is null)
             {
-                return BadRequest("Email already exist!");
+                return BadRequest("Email already exist or the password is weak!");
             }
             return Ok(user);
         }
@@ -68,14 +68,24 @@ namespace backend.Controllers
             return Ok("You are authenticated!");
         }
 
-        [HttpPost("activate")]
-        public async Task<ActionResult> ActivateUser([FromBody] string token)
+        [HttpGet("activate")]
+        public async Task<ActionResult> ActivateUser([FromQuery] string token)
         {
             var success = await authService.ValidateAndActivateUserAsync(token);
             if (!success)
                 return BadRequest("Invalid, expired, or already used token.");
 
             return Ok("User activated successfully.");
+        }
+
+        [HttpGet("check")]
+        public async Task<ActionResult> CheckUser(string email)
+        {
+            var success = await authService.CheckUserAsync(email);
+            if (!success)
+                return BadRequest("Expired token or email already exists.");
+
+            return Ok("User checked successfully.");
         }
 
     }

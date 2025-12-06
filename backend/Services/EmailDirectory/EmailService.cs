@@ -9,8 +9,10 @@ namespace backend.Services.EmailDirectory
         public async Task SendActivationEmailAsync(string email, string token)
         {
             var mailSettings = config.GetSection("MailSettings");
+            var activationBaseUrl = config["Frontend:ActivationUrl"];
+
             var activationLink =
-                $"https://frontend-app.com/activate?email={email}&token={token}";
+                $"{activationBaseUrl}?token={token}";
 
             var message = new MimeMessage();
             message.From.Add(
@@ -22,16 +24,16 @@ namespace backend.Services.EmailDirectory
 
             message.To.Add(new MailboxAddress(email, email));
 
-            message.Subject = "Activate your Spark account";
+            message.Subject = "Aktiviraj svoj Spark nalog";
 
             var builder = new BodyBuilder
             {
                 HtmlBody = $@"
-                    <h2>Activate your account</h2>
-                    <p>Click the link below to continue registration:</p>
-                    <a href=""{activationLink}"">Activate Account</a>
+                    <h2>Aktiviraj svoj nalog</h2>
+                    <p>Klikni na link ispod da bi nastavio registraciju:</p>
+                    <a href=""{activationLink}"">Aktiviraj nalog</a>
                 ",
-                TextBody = $"Activate your account: {activationLink}"
+                TextBody = $"Aktiviraj svoj nalog: {activationLink}"
             };
 
             message.Body = builder.ToMessageBody();

@@ -63,15 +63,35 @@ namespace backend.Services.AuthDirectory
             return user;
         }
 
+        private bool IsStrong(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return false;
+
+            bool hasUpper = input.Any(char.IsUpper);
+            bool hasLower = input.Any(char.IsLower);
+            bool hasDigit = input.Any(char.IsDigit);
+            bool hasSpecial = input.Any(c => !char.IsLetterOrDigit(c));
+
+            return hasUpper && hasLower && hasDigit && hasSpecial;
+        }
+
 
         public async Task<User?> RegisterAsync(UserLoginDTO request)
         {
-            if (await context.Users.AnyAsync(u=>u.Email == request.Email && u.Activated))
+
+            var user_base = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+            if (user_base is null || user_base.Activated == false || user_base.PasswordHash != null)
             {
                 return null;
             }
-
+            
             var user = new User();
+
+            if (!IsStrong(request.PasswordHash))
+            {
+                return null;
+            }
 
             var hashedPassword = new PasswordHasher<User>()
                 .HashPassword(user, request.PasswordHash);
@@ -153,27 +173,28 @@ namespace backend.Services.AuthDirectory
             if (!domainExists)
                 return false;
 
-            var userExists = await context.Users.AnyAsync(u => u.Email.ToLower() == email.ToLower());
-            if (userExists)
+            var userExists = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (userExists is not null && userExists.Activated)
                 return false;
-
-            var user = new User
+            if (userExists is null)
             {
-                Email = email,
-                Activated = false
-            };
+                var user = new User
+                {
+                    Email = email,
+                    Activated = false
+                };
 
-            context.Users.Add(user);
-            await context.SaveChangesAsync();
-
-            var activationToken = GenerateActivationToken(user.Email);
+                context.Users.Add(user);
+                await context.SaveChangesAsync();
+            }
+            var activationToken = GenerateActivationToken(email);
             try
             {
-                await emailService.SendActivationEmailAsync(user.Email, activationToken);
+                await emailService.SendActivationEmailAsync(email, activationToken);
             }
             catch (Exception ex)
             {
-                user.Activated = false;
+               // user.Activated = false;
                 await context.SaveChangesAsync();
                 return false;
             }
@@ -185,7 +206,7 @@ namespace backend.Services.AuthDirectory
         {
             var claims = new List<Claim>
             {
-                new Claim("email", email),
+                new Claim(ClaimTypes.Email, email),
                 new Claim("purpose", "activation")
             };
 
@@ -244,11 +265,17 @@ namespace backend.Services.AuthDirectory
                     out _
                 );
 
+                var claimsList = principal.Claims.ToList();
+                foreach (var c in claimsList)
+                {
+                    Console.WriteLine($"Type: {c.Type}, Value: {c.Value}");
+                }
+
                 var purpose = principal.Claims.FirstOrDefault(c => c.Type == "purpose")?.Value;
                 if (purpose != "activation")
                     return false;
 
-                email = principal.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
+                email = principal.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value;
                 return !string.IsNullOrEmpty(email);
             }
             catch
@@ -257,5 +284,13 @@ namespace backend.Services.AuthDirectory
             }
         }
 
+        public async Task<bool> CheckUserAsync(string email)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (user is null || !user.Activated || user.PasswordHash is not null)
+                return false;
+
+            return true;
+        }
     }
 }
