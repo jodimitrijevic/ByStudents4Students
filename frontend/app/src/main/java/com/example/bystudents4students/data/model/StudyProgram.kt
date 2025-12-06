@@ -1,4 +1,7 @@
 package com.example.bystudents4students.data.model
 
-class StudyProgram {
-}
+data class StudyProgram(
+    val id: Int,
+    val name: String,
+    val facultyId: Int
+)

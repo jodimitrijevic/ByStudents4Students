@@ -1,4 +1,7 @@
 package com.example.bystudents4students.data.model
 
-class InterestCategory {
-}
+data class InterestCategory (
+    val id: Int,
+    val name: String,
+    val interests: List<Interest>
+)
