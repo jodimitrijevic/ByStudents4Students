@@ -29,5 +29,11 @@ namespace backend.Services.StudyProgramDirectory
                 return null;
             return _mapper.Map<StudyProgramDTO>(program);
         }
+
+        public async Task<List<StudyProgramDTO>> GetByFacultyIdAsync(int facultyId)
+        {
+            var programs = await _repository.GetByFacultyIdAsync(facultyId);
+            return _mapper.Map<List<StudyProgramDTO>>(programs);
+        }
     }
 }
