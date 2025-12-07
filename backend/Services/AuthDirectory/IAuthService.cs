@@ -1,0 +1,19 @@
+﻿using backend.DTOs.TokenDirectory;
+using backend.DTOs.UserDirectory;
+using backend.Models;
+
+namespace backend.Services.AuthDirectory
+{
+    public interface IAuthService
+    {
+        Task<UserRegisterDTO?> RegisterAsync(UserLoginDTO request);
+
+        Task<TokenResponseDto?> LoginAsync(UserLoginDTO request);
+
+        Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request);
+        Task<bool> CheckAndSaveEmailAsync(string email);
+        Task<bool> ValidateAndActivateUserAsync(string token);
+        Task<bool> CheckUserAsync(string email);
+        
+    }
+}

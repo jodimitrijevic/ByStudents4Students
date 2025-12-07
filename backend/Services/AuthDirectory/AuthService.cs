@@ -1,0 +1,295 @@
+﻿using AutoMapper;
+using backend.DTOs.TokenDirectory;
+using backend.DTOs.UserDirectory;
+using backend.Models;
+using backend.Services.EmailDirectory;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace backend.Services.AuthDirectory
+{
+    public class AuthService(IEmailService emailService ,AppDbContext context, IConfiguration configuration, IMapper _mapper) : IAuthService
+    {
+        public async Task<TokenResponseDto?> LoginAsync(UserLoginDTO request)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+
+            if (user is null)
+            {
+                return null;
+            }
+            if (new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash!, request.PasswordHash) == PasswordVerificationResult.Failed)
+            {
+                return null;
+            }
+
+            return await CreateTokenResponse(user);
+        }
+
+        private async Task<TokenResponseDto> CreateTokenResponse(User? user)
+        {
+            return new TokenResponseDto
+            {
+                AccessToken = CreateToken(user),
+                RefreshToken = await GenerateAndSaveRefreshTokenAsync(user)
+            };
+        }
+
+        public async Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request)
+        {
+            var user = await ValidateRefreshTokenAsync(request.UserId, request.RefreshToken);
+            if(user is null)
+            {
+                return null;
+            }
+
+            return await CreateTokenResponse(user);
+        }
+
+        private async Task<User?> ValidateRefreshTokenAsync(int userId, string refreshToken)
+        {
+            var user = await context.Users.FindAsync(userId);
+            if (user is null || user.RefreshToken != refreshToken || user.RefreshTokenExpiryTime
+                <= DateTime.UtcNow)
+            {
+                return null;
+            }
+
+            return user;
+        }
+
+        private bool IsStrong(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return false;
+
+            bool hasUpper = input.Any(char.IsUpper);
+            bool hasLower = input.Any(char.IsLower);
+            bool hasDigit = input.Any(char.IsDigit);
+            bool hasSpecial = input.Any(c => !char.IsLetterOrDigit(c));
+
+            return hasUpper && hasLower && hasDigit && hasSpecial;
+        }
+
+
+        public async Task<UserRegisterDTO?> RegisterAsync(UserLoginDTO request)
+        {
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+            if (user is null || user.Activated == false || user.PasswordHash != null)
+            {
+                return null;
+            }
+
+            if (!IsStrong(request.PasswordHash))
+            {
+                return null;
+            }
+
+            var hashedPassword = new PasswordHasher<User>()
+                .HashPassword(user, request.PasswordHash);
+
+            user.Email = request.Email;
+            user.PasswordHash = hashedPassword;
+
+            var domainName = request.Email.Split('@')[1].ToLower();
+
+            var domain = await context.Domains
+                .Include(d => d.Faculty)
+                .ThenInclude(f => f.University)
+                .FirstOrDefaultAsync(d => d.Name.ToLower() == domainName);
+
+            if (domain == null)
+                return null;
+
+            user.FacultyId = domain.FacultyId;
+            user.UniversityId = domain.Faculty.University.Id;
+
+            
+            await context.SaveChangesAsync();
+
+            return _mapper.Map<UserRegisterDTO>(user);
+        }
+
+        private string CreateToken(User user)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.Email)
+            };
+
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(configuration.GetValue<string>("AppSettings:Token")!)
+            );
+
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
+
+
+            var tokenDescriptor = new JwtSecurityToken(
+                issuer: configuration.GetValue<string>("AppSettings:Issuer"),
+                audience: configuration.GetValue<string>("AppSettings:Audience"),
+                claims: claims,
+                expires: DateTime.UtcNow.AddDays(1),
+                signingCredentials: creds
+                );
+
+            return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+        }
+
+        private  string GenerateRefreshToken ()
+        {
+            var randomNumber = new byte[32];
+            using var rng = RandomNumberGenerator.Create();
+            rng.GetBytes(randomNumber);
+            return Convert.ToBase64String(randomNumber);
+        }
+
+        private async Task <string> GenerateAndSaveRefreshTokenAsync(User user)
+        {
+            var refreshToken = GenerateRefreshToken();
+            user.RefreshToken = refreshToken;
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
+            await context.SaveChangesAsync();
+            return refreshToken;
+        }
+
+        public async Task<bool> CheckAndSaveEmailAsync(string email)
+        {
+            var emailParts = email.Split('@');
+            if (emailParts.Length != 2)
+                return false;
+
+            var domainName = emailParts[1].ToLower();
+
+            var domainExists = await context.Domains.AnyAsync(d => d.Name.ToLower() == domainName);
+            if (!domainExists)
+                return false;
+
+            var userExists = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (userExists is not null && userExists.Activated)
+                return false;
+            if (userExists is null)
+            {
+                var user = new User
+                {
+                    Email = email,
+                    Activated = false
+                };
+
+                context.Users.Add(user);
+                await context.SaveChangesAsync();
+            }
+            var activationToken = GenerateActivationToken(email);
+            try
+            {
+                await emailService.SendActivationEmailAsync(email, activationToken);
+            }
+            catch (Exception ex)
+            {
+               // user.Activated = false;
+                await context.SaveChangesAsync();
+                return false;
+            }
+
+            return true;
+        }
+
+        private string GenerateActivationToken(string email)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.Email, email),
+                new Claim("purpose", "activation")
+            };
+
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(configuration.GetValue<string>("AppSettings:Token")!)
+            );
+
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
+
+            var tokenDescriptor = new JwtSecurityToken(
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(10),
+                signingCredentials: creds
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+        }
+
+
+        public async Task<bool> ValidateAndActivateUserAsync(string token)
+        {
+            if (!ValidateActivationToken(token, out var email))
+                return false;
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (user is null || user.Activated)
+                return false;
+
+            user.Activated = true;
+            await context.SaveChangesAsync();
+
+            return true;
+        }
+
+
+        private bool ValidateActivationToken(string token, out string? email)
+        {
+            email = null;
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(configuration.GetValue<string>("AppSettings:Token")!);
+
+            try
+            {
+                var principal = tokenHandler.ValidateToken(
+                    token,
+                    new TokenValidationParameters
+                    {
+                        ValidateIssuer = false,
+                        ValidateAudience = false,
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(key),
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero
+                    },
+                    out _
+                );
+
+                var claimsList = principal.Claims.ToList();
+                foreach (var c in claimsList)
+                {
+                    Console.WriteLine($"Type: {c.Type}, Value: {c.Value}");
+                }
+
+                var purpose = principal.Claims.FirstOrDefault(c => c.Type == "purpose")?.Value;
+                if (purpose != "activation")
+                    return false;
+
+                email = principal.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value;
+                return !string.IsNullOrEmpty(email);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> CheckUserAsync(string email)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (user is null || !user.Activated || user.PasswordHash is not null)
+                return false;
+
+            return true;
+        }
+    }
+}
