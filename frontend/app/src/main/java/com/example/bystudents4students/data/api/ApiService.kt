@@ -8,12 +8,12 @@ import retrofit2.http.Body
 import retrofit2.http.Path
 
 interface ApiService {
-    @GET("api/study-program/by-faculty/{facultyId}")
+    @GET("api/StudyProgram/faculty/{facultyId}")
     suspend fun getStudyProgramsByFaculty(@Path("facultyId") facultyId: Int): List<StudyProgram>
 
-    @GET("api/interest")
+    @GET("api/Interest")
     suspend fun getAllInterests(): List<Interest>
 
-    @PUT("api/user/{id}")
+    @PUT("api/User/{id}")
     suspend fun updateUserProfile(@Path("id") userId: Int, @Body profile: UserCreateRequest)
 }
