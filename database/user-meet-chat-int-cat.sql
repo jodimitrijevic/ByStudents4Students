@@ -88,6 +88,7 @@ CREATE TABLE "User" (
     "PasswordHash" VARCHAR(255),
     "FacultyID" INT,
     "UniversityID" INT,
+    "StudyProgramID" INT,
     "StudyLevel" VARCHAR(255),
     "StudyYear" INT,
     "Gender" VARCHAR(50),
@@ -107,7 +108,11 @@ CREATE TABLE "User" (
 
     CONSTRAINT fk_user_faculty
         FOREIGN KEY ("FacultyID")
-        REFERENCES "Faculty" ("ID")
+        REFERENCES "Faculty" ("ID"),
+        
+    CONSTRAINT fk_user_studyprogram
+        FOREIGN KEY ("StudyProgramID")
+        REFERENCES "StudyProgram" ("ID")
 );
 
 
