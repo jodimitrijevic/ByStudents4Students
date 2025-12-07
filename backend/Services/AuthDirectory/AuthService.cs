@@ -1,4 +1,5 @@
-﻿using backend.DTOs.TokenDirectory;
+﻿using AutoMapper;
+using backend.DTOs.TokenDirectory;
 using backend.DTOs.UserDirectory;
 using backend.Models;
 using backend.Services.EmailDirectory;
@@ -13,7 +14,7 @@ using System.Text;
 
 namespace backend.Services.AuthDirectory
 {
-    public class AuthService(IEmailService emailService ,AppDbContext context, IConfiguration configuration ) : IAuthService
+    public class AuthService(IEmailService emailService ,AppDbContext context, IConfiguration configuration, IMapper _mapper) : IAuthService
     {
         public async Task<TokenResponseDto?> LoginAsync(UserLoginDTO request)
         {
@@ -77,16 +78,14 @@ namespace backend.Services.AuthDirectory
         }
 
 
-        public async Task<User?> RegisterAsync(UserLoginDTO request)
+        public async Task<UserRegisterDTO?> RegisterAsync(UserLoginDTO request)
         {
 
-            var user_base = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
-            if (user_base is null || user_base.Activated == false || user_base.PasswordHash != null)
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+            if (user is null || user.Activated == false || user.PasswordHash != null)
             {
                 return null;
             }
-            
-            var user = new User();
 
             if (!IsStrong(request.PasswordHash))
             {
@@ -112,10 +111,10 @@ namespace backend.Services.AuthDirectory
             user.FacultyId = domain.FacultyId;
             user.UniversityId = domain.Faculty.University.Id;
 
-            context.Users.Add(user);
+            
             await context.SaveChangesAsync();
 
-            return user;
+            return _mapper.Map<UserRegisterDTO>(user);
         }
 
         private string CreateToken(User user)

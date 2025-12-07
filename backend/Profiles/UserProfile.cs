@@ -17,6 +17,8 @@ namespace backend.Profiles
             
             CreateMap<UserCreateDTO, User>();
 
+            CreateMap<User, UserRegisterDTO>();
+
             CreateMap<UserUpdateDTO, User>()
             .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
         }

@@ -29,7 +29,7 @@ namespace backend.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<ActionResult<User>> Register (UserLoginDTO request)
+        public async Task<ActionResult<UserRegisterDTO>> Register (UserLoginDTO request)
         {
             var user = await authService.RegisterAsync(request);
             if(user is null)
@@ -73,9 +73,9 @@ namespace backend.Controllers
         {
             var success = await authService.ValidateAndActivateUserAsync(token);
             if (!success)
-                return BadRequest("Invalid, expired, or already used token.");
+                return BadRequest();
 
-            return Ok("User activated successfully.");
+            return NoContent(); ;
         }
 
         [HttpGet("check")]

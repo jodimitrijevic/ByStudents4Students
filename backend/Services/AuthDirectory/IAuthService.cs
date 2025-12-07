@@ -6,7 +6,7 @@ namespace backend.Services.AuthDirectory
 {
     public interface IAuthService
     {
-        Task<User?> RegisterAsync(UserLoginDTO request);
+        Task<UserRegisterDTO?> RegisterAsync(UserLoginDTO request);
 
         Task<TokenResponseDto?> LoginAsync(UserLoginDTO request);
 
