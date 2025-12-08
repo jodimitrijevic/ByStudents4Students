@@ -1,0 +1,13 @@
+/.idea/
+/build
+/app/build  
+.gradle
+local.properties
+.DS_Store
+*.iml
+*.apk
+*.aar
+/captures
+.cxx
+.externalNativeBuild
+.kotlin/errors

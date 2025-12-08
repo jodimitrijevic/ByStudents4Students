@@ -4,6 +4,7 @@ namespace backend.DTOs.UserDirectory
     {
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
+        public string Email { get; set; } = null!;
         public int StudyProgramId { get; set; }
         public string StudyLevel { get; set; } = null!;
         public int StudyYear { get; set; }
