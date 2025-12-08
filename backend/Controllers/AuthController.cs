@@ -75,7 +75,10 @@ namespace backend.Controllers
             if (!success)
                 return BadRequest();
 
-            return NoContent(); ;
+            return Content(
+                "<html><script>window.close();</script></html>",
+                "text/html"
+            );
         }
 
         [HttpGet("check")]
