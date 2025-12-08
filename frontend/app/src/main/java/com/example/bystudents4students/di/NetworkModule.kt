@@ -23,7 +23,7 @@ object NetworkModule {
     @Singleton
     fun provideRetrofit(client: OkHttpClient): Retrofit =
         Retrofit.Builder()
-            .baseUrl("http://10.0.2.2:5000/api/")
+            .baseUrl("http://10.0.2.2:5049/")
             .addConverterFactory(GsonConverterFactory.create())
             .client(client)
             .build()

@@ -3,6 +3,7 @@ package com.example.bystudents4students.ui.profile_creation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.InterestCategory
+import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,9 +22,19 @@ class ProfileViewModel @Inject constructor(
     val uiState: StateFlow<ProfileUiState> = _uiState
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
-    private val allStudyLevels = listOf("Osnovne akademske studije", "Master studije")
-    private val allYears = listOf(1, 2, 3, 4)
+    private val allStudyLevels = listOf("BSc", "MSc")
+    private val bscYears = listOf(1, 2, 3, 4)
+    private val mscYears = listOf(1, 2)
 
+    val filteredPrograms: List<StudyProgram>
+        get() = uiState.value.studyPrograms.filter { it.studyLevel == uiState.value.studyLevel }
+
+    val filteredYearsOfStudy: List<Int>
+        get() = when (uiState.value.studyLevel) {
+            "BSc" -> bscYears
+            "MSc" -> mscYears
+            else -> emptyList()
+        }
 
     fun loadData(facultyId: Int) {
         viewModelScope.launch {
@@ -33,36 +44,39 @@ class ProfileViewModel @Inject constructor(
                     it.copy(
                         genders = allGenders,
                         studyLevels = allStudyLevels,
-                        yearsOfStudyOptions = allYears
+                        yearsOfStudyOptions = bscYears
                     )
                 }
 
                 val programs = userRepository.getStudyProgramsByFaculty(facultyId)
+                _uiState.update {
+                    it.copy(studyPrograms = programs)
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = "Greška pri učitavanju programa: ${e.localizedMessage}") }
+            }
+
+            try {
                 val interests = userRepository.getAllInterests()
 
                 val categories = interests
-                    .groupBy { it.categoryId }
-                    .map() { (categoryId, interestList) ->
+                    .groupBy { it.interestCategoryId }
+                    .map { (interestCategoryId, interestList) ->
                         InterestCategory(
-                            id = categoryId,
-                            name = interestList.first().categoryName,
+                            id = interestCategoryId,
+                            name = interestList.firstOrNull()?.interestCategoryName ?: "Nepoznata kategorija",
                             interests = interestList
                         )
                     }
 
-                _uiState.update{
-                    it.copy(
-                        studyPrograms = programs,
-                        interestCategories = categories,
-                        isLoading = false
-                    )
+                _uiState.update {
+                    it.copy(interestCategories = categories)
                 }
-            } catch (e: Exception){
-                _uiState.update { it.copy(
-                    isLoading = false,
-                    errorMessage = e.localizedMessage
-                ) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = "Greška pri učitavanju interesovanja: ${e.localizedMessage}") }
             }
+
+            _uiState.update { it.copy(isLoading = false) }
         }
     }
 
@@ -88,7 +102,9 @@ class ProfileViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 studyLevel = level,
-                isFormValid = validateForm(it.copy(studyLevel = level))
+                selectedStudyProgramId = 0,
+                yearOfStudy = 0,
+                isFormValid = validateForm(it.copy(studyLevel = level, selectedStudyProgramId = 0, yearOfStudy = 0))
             )
         }
     }

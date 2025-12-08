@@ -36,7 +36,7 @@ fun ProfileCreationScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Kreiraj Profil") },
-                // dodaj navigaciju nazad 
+                // dodaj navigaciju nazad
             )
         },
         bottomBar = {
@@ -51,7 +51,8 @@ fun ProfileCreationScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .navigationBarsPadding(),
                 enabled = uiState.isFormValid && !uiState.isLoading
             ) {
                 Text(if (uiState.isLoading) "Čuvanje..." else "Sačuvaj i nastavi")
@@ -87,12 +88,6 @@ fun ProfileCreationScreen(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             )
 
-            ProgramDropdown(
-                programs = uiState.studyPrograms,
-                selectedId = uiState.selectedStudyProgramId,
-                onSelect = { viewModel.setStudyProgram(it) }
-            )
-
             DropdownField(
                 label = "Nivo studija",
                 options = uiState.studyLevels,
@@ -100,9 +95,15 @@ fun ProfileCreationScreen(
                 onSelect = { viewModel.setStudyLevel(it) }
             )
 
+            ProgramDropdown(
+                programs = viewModel.filteredPrograms,
+                selectedId = uiState.selectedStudyProgramId,
+                onSelect = { viewModel.setStudyProgram(it) }
+            )
+
             DropdownField(
                 label = "Godina studija",
-                options = uiState.yearsOfStudyOptions.map { it.toString() },
+                options = viewModel.filteredYearsOfStudy.map { it.toString() },
                 selectedOption = if (uiState.yearOfStudy > 0) uiState.yearOfStudy.toString() else "",
                 onSelect = { viewModel.setYearOfStudy(it.toIntOrNull() ?: 0) }
             )
