@@ -8,6 +8,8 @@ namespace backend.DTOs.UserDirectory
         public string Email { get; set; } = null!;
         public int FacultyId { get; set; }
         public int UniversityId { get; set; }
+        public int StudyProgramId { get; set; }
+        public string StudyProgramName { get; set; }
         public string FacultyName { get; set; } = null!;
         public string UniversityName { get; set; } = null!;
         public string StudyLevel { get; set; } = null!;

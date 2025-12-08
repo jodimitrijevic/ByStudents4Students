@@ -18,6 +18,7 @@ namespace backend.Repository.UserDirectory
                 .Include(u => u.Faculty)
                 .Include(u => u.University)
                 .Include(u => u.Interests)
+                .Include(u => u.StudyProgram)
                 .ToListAsync();
         }
 
@@ -27,6 +28,7 @@ namespace backend.Repository.UserDirectory
                 .Include(u => u.Faculty)
                 .Include(u => u.University)
                 .Include(u => u.Interests)
+                .Include(u => u.StudyProgram)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 

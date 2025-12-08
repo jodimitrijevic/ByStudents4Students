@@ -6,5 +6,6 @@ namespace backend.Repository.StudyProgramDirectory
     {
         Task<List<StudyProgram>> GetAllAsync();
         Task<StudyProgram?> GetByIdAsync(int id);
+        Task<List<StudyProgram>> GetByFacultyIdAsync(int facultyId);
     }
 }

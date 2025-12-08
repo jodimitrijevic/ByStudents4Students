@@ -27,5 +27,12 @@ namespace backend.Repository.StudyProgramDirectory
                 .Include(sp => sp.Subjects)
                 .FirstOrDefaultAsync(sp => sp.Id == id);
         }
+
+        public async Task<List<StudyProgram>> GetByFacultyIdAsync(int facultyId)
+        {
+            return await _context.StudyPrograms
+                .Where(sp => sp.FacultyId == facultyId)
+                .ToListAsync();
+        }
     }
 }

@@ -2,6 +2,9 @@ package com.example.bystudents4students.data.repository
 
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.model.UserProfile
+import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.UserCreateRequest
 import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
@@ -9,5 +12,16 @@ class UserRepositoryImpl @Inject constructor(
 ) : UserRepository {
     override suspend fun getUserProfile(userId: Int): UserProfile {
         return apiService.getUserProfile(userId)
+    }
+    override suspend fun getStudyProgramsByFaculty(facultyId: Int): List<StudyProgram> {
+        return apiService.getStudyProgramsByFaculty(facultyId)
+    }
+
+    override suspend fun getAllInterests(): List<Interest> {
+        return apiService.getAllInterests()
+    }
+
+    override suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest) {
+        apiService.updateUserProfile(userId, profileRequest)
     }
 }

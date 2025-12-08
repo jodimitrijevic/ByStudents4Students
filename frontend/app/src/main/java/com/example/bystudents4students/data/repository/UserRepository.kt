@@ -1,7 +1,13 @@
 package com.example.bystudents4students.data.repository
 
 import com.example.bystudents4students.data.model.UserProfile
+import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.UserCreateRequest
 
 interface UserRepository {
+    suspend fun getStudyProgramsByFaculty(facultyId: Int): List<StudyProgram>
+    suspend fun getAllInterests(): List<Interest>
+    suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest)
     suspend fun getUserProfile(userId: Int): UserProfile
 }
