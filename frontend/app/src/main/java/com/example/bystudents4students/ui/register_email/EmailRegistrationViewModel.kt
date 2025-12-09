@@ -1,0 +1,63 @@
+package com.example.bystudents4students.ui.register_email
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.model.EmailRequest
+import com.example.bystudents4students.data.repository.UserRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class EmailRegistrationViewModel @Inject constructor(
+    private val userRepository: UserRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(EmailRegistrationUiState())
+    val uiState: StateFlow<EmailRegistrationUiState> = _uiState
+
+    fun onEmailChange(value: String) {
+        _uiState.update { it.copy(email = value) }
+    }
+
+    fun sendActivationEmail() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
+
+            try {
+                val emailRequest = EmailRequest(email = _uiState.value.email)
+                val result = userRepository.registerEmail(emailRequest)
+
+                result.fold(
+                    onSuccess = { msg ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                successMessage = msg,
+                                errorMessage = null
+                            )
+                        }
+                    },
+                    onFailure = { e ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = e.message ?: "Unknown error"
+                            )
+                        }
+                    }
+                )
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.message
+                    )
+                }
+            }
+        }
+    }
+}
+

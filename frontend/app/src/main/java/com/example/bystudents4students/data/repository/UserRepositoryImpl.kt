@@ -1,11 +1,13 @@
 package com.example.bystudents4students.data.repository
 
 import com.example.bystudents4students.data.api.ApiService
+import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 import javax.inject.Inject
+import retrofit2.Response
 
 class UserRepositoryImpl @Inject constructor(
     private val apiService: ApiService
@@ -24,4 +26,19 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest) {
         apiService.updateUserProfile(userId, profileRequest)
     }
+
+    override suspend fun registerEmail(email: EmailRequest): Result<String> {
+        return try {
+            val resp: Response<String> = apiService.registerEmail(email)
+
+            return if (resp.isSuccessful) {
+                Result.success(resp.body() ?: "Activation email sent.")
+            } else {
+                Result.failure(Exception(resp.errorBody()?.string() ?: "Invalid email or domain."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }
