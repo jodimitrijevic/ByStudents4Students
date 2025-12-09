@@ -9,7 +9,7 @@ namespace backend.Services.EmailDirectory
         public async Task SendActivationEmailAsync(string email, string token)
         {
             var mailSettings = config.GetSection("MailSettings");
-            var activationBaseUrl = config["Frontend:ActivationUrl"];
+            var activationBaseUrl = config["Backend:ActivationUrl"];
 
             var activationLink =
                 $"{activationBaseUrl}?token={token}";
