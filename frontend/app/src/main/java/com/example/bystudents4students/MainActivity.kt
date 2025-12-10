@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.example.bystudents4students.ui.my_profile.MyProfileScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.theme.ByStudents4StudentsTheme
@@ -25,7 +26,8 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
 //                    UserProfileScreen()
-                    ProfileCreationScreen()
+//                    ProfileCreationScreen()
+                    MyProfileScreen()
                 }
             }
         }
