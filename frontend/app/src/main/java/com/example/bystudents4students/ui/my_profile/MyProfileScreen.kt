@@ -1,5 +1,3 @@
-// Fajl: com.example.bystudents4students.ui.my_profile/MyProfileScreen.kt
-
 package com.example.bystudents4students.ui.my_profile
 
 import androidx.compose.foundation.background
@@ -24,13 +22,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.data.model.StudyProgram // Pretpostavka da si definisao
-import com.example.bystudents4students.data.model.Interest // Pretpostavka da si definisao
+import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.UserProfile
 
-// Fiksne liste za Dropdown-ove (može se dohvatiti i preko API-ja po potrebi)
 val studyLevels = listOf("Osnovne studije", "Master studije", "Doktorske studije")
-val studyYears = (1..6).toList() // Do 6 godina za sve nivoe
+val studyYears = (1..6).toList()
 val genders = listOf("Muški", "Ženski", "Ne želim da navedem")
 val learningStyles = listOf("Vizuelni", "Auditivni", "Kinestetički", "Čitanje/Pisanje")
 val groupActivities = listOf("Grupni Rad", "Prezentacije", "Diskusije", "Mentorsko Učenje")
@@ -44,17 +41,14 @@ fun MyProfileScreen(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
 
-    // Prikaz poruka o grešci/uspehu
     uiState.errorMessage?.let {
         LaunchedEffect(it) {
-            // Prikaz Snackbar-a ili Toast-a
             println("ERROR: $it")
             viewModel.clearMessages()
         }
     }
     uiState.successMessage?.let {
         LaunchedEffect(it) {
-            // Prikaz Snackbar-a ili Toast-a
             println("SUCCESS: $it")
             viewModel.clearMessages()
         }
@@ -72,7 +66,7 @@ fun MyProfileScreen(
             )
         },
         bottomBar = {
-            BottomNavigationBar() // Pretpostavljam da je definisana u drugom fajlu
+            BottomNavigationBar()
         }
     ) { paddingValues ->
         if (uiState.isLoading) {
@@ -156,15 +150,12 @@ fun MyProfileScreen(
     }
 }
 
-// --- COMPOSE FUNKCIJE ---
-
 @Composable
 fun ProfileHeader(profile: UserProfile?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Placeholder za sliku
         Box(
             modifier = Modifier
                 .size(70.dp)
@@ -184,12 +175,12 @@ fun ProfileHeader(profile: UserProfile?) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            // Grad nije deo DTO-a, ali se može prikazati ako ga GET API vraća.
-            Text(
-                text = "Novi Sad, Srbija", // Placeholder
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
+            // Grad nije deo DTO-a.
+//            Text(
+//                text = "Novi Sad, Srbija", // Placeholder
+//                style = MaterialTheme.typography.bodyMedium,
+//                color = Color.Gray
+//            )
         }
     }
 }
@@ -222,7 +213,7 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
             // Fiksni podaci (kao na slici)
             ReadOnlyField(label = "Fakultet", value = uiState.facultyName)
             ReadOnlyField(label = "Univerzitet", value = uiState.universityName)
-            ReadOnlyField(label = "Grad", value = "Novi Sad") // Placeholder
+            //ReadOnlyField(label = "Grad", value = "Novi Sad")
 
             // Pol (Gender)
             DropdownSelector(
@@ -246,18 +237,14 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
             Text("Akademski Podaci", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Studijski program (Dropdown sa API podacima)
             StudyProgramDropdown(uiState.allStudyPrograms, uiState.studyProgramName, viewModel::onStudyProgramChange)
 
-            // Studijski Nivo (Dropdown)
             DropdownSelector(
                 label = "Nivo Studija",
                 selectedValue = uiState.studyLevel,
                 options = studyLevels,
                 onValueSelected = viewModel::onStudyLevelChange
             )
-
-            // Godina Studija (Dropdown)
             DropdownSelector(
                 label = "Godina Studija",
                 selectedValue = if (uiState.studyYear > 0) "${uiState.studyYear}. Godina" else "",
@@ -283,7 +270,6 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
             Text("Interesi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Akademski Interesi (Checkable Chips)
             Text("Akademski Interesi", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             FlowRow(modifier = Modifier.padding(top = 8.dp)) {
                 uiState.allInterests.forEach { interest ->
@@ -306,27 +292,24 @@ fun OtherInfoCard(uiState: MyProfileUiState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Grupne Aktivnosti (Read-only/Fiksne liste za demo)
             Text("Tipovi Aktivnosti", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             FlowRow(modifier = Modifier.padding(top = 8.dp)) {
                 groupActivities.forEach { activity -> ReadOnlyChip(text = activity, color = Color(0xFFE3F2FD)) }
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Stil Učenja (Read-only/Fiksne liste za demo)
             Text("Stil Učenja", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             FlowRow(modifier = Modifier.padding(top = 8.dp)) {
                 learningStyles.forEach { style -> ReadOnlyChip(text = style, color = Color(0xFFFFF3E0)) }
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Status (Dropdown sa fiksnom listom)
-            DropdownSelector(
-                label = "Status",
-                selectedValue = uiState.userProfile?.status ?: statuses.first(),
-                options = statuses,
-                onValueSelected = { /* TODO: Implement status update if required, not in UserUpdateDTO */ }
-            )
+//            DropdownSelector(
+//                label = "Status",
+//                selectedValue = uiState.userProfile?.status ?: statuses.first(),
+//                options = statuses,
+//                onValueSelected = { /* TODO: Implement status update if required, not in UserUpdateDTO */ }
+//            )
         }
     }
 }

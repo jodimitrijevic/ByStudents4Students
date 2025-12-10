@@ -1,5 +1,3 @@
-// Fajl: com.example.bystudents4students.ui.my_profile/MyProfileViewModel.kt
-
 package com.example.bystudents4students.ui.my_profile
 
 import androidx.lifecycle.ViewModel
@@ -13,20 +11,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-// Placeholder za ID trenutnog korisnika - ovo bi trebalo da dolazi iz nekog AuthService-a
-private const val CURRENT_USER_ID = 7
+private const val CURRENT_USER_ID = 8
 
 data class MyProfileUiState(
-    // Stanje učitavanja
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
 
-    // Podaci za prikaz (Inicijalno popunjeni)
     val userProfile: UserProfile? = null,
 
-    // Polja za uređivanje
     val firstName: String = "",
     val lastName: String = "",
     val studyProgramId: Int = 0,
@@ -36,11 +30,9 @@ data class MyProfileUiState(
     val gender: String = "",
     val selectedInterestIds: List<Int> = emptyList(),
 
-    // Liste za Dropdown/Checkboxes
     val allStudyPrograms: List<StudyProgram> = emptyList(),
     val allInterests: List<Interest> = emptyList(),
 
-    // Fiksni podaci (Ne menjaju se na ovom ekranu)
     val facultyName: String = "",
     val universityName: String = "",
 )
@@ -53,7 +45,6 @@ class MyProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MyProfileUiState())
     val uiState: StateFlow<MyProfileUiState> = _uiState
 
-    // Inicijalizacija: Dohvati sve potrebne podatke
     init {
         loadProfileAndLists()
     }
@@ -62,13 +53,10 @@ class MyProfileViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
             try {
-                // 1. Dohvati korisnički profil
                 val profile = userRepository.getUserProfile(CURRENT_USER_ID)
 
-                // 2. Dohvati Smerove (pretpostavljamo da ID Fakulteta dolazi iz profila)
                 val programs = profile.facultyId?.let { userRepository.getStudyProgramsByFaculty(it) } ?: emptyList()
 
-                // 3. Dohvati sve interese
                 val interests = userRepository.getAllInterests()
 
                 _uiState.update { currentState ->
@@ -96,7 +84,6 @@ class MyProfileViewModel @Inject constructor(
         }
     }
 
-    // Funckije za ažuriranje UI State
     fun onFirstNameChange(name: String) { _uiState.update { it.copy(firstName = name) } }
     fun onLastNameChange(name: String) { _uiState.update { it.copy(lastName = name) } }
     fun onStudyProgramChange(program: StudyProgram) {
@@ -116,7 +103,6 @@ class MyProfileViewModel @Inject constructor(
         }
     }
 
-    // Glavna funkcija za čuvanje profila
     fun saveProfile() {
         _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
         viewModelScope.launch {
@@ -137,8 +123,7 @@ class MyProfileViewModel @Inject constructor(
                     isSaving = false,
                     successMessage = "Profil uspešno ažuriran!"
                 ) }
-                // Opcionalno: ponovo učitaj podatke da se UI osveži
-                // loadProfileAndLists()
+                 loadProfileAndLists()
 
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSaving = false, errorMessage = "Greška pri čuvanju profila: ${e.localizedMessage}") }
