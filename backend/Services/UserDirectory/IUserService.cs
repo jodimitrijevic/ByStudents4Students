@@ -9,5 +9,6 @@ namespace backend.Services.UserDirectory
         Task<UserDTO> CreateAsync(UserCreateDTO dto);
         Task<UserDTO?> UpdateAsync(int id, UserUpdateDTO dto);
         Task<bool> DeleteAsync(int id);
+        Task<string> SaveProfileImageAsync(int userId, IFormFile image);
     }
 }

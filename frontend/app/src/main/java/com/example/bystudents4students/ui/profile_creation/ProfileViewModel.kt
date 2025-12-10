@@ -1,7 +1,11 @@
 package com.example.bystudents4students.ui.profile_creation
 
+import android.net.Uri
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.example.bystudents4students.data.model.InterestCategory
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
@@ -22,35 +26,37 @@ class ProfileViewModel @Inject constructor(
     val uiState: StateFlow<ProfileUiState> = _uiState
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
-    private val allStudyLevels = listOf("BSc", "MSc")
-    private val bscYears = listOf(1, 2, 3, 4)
-    private val mscYears = listOf(1, 2)
+
+    var profileImageUri by mutableStateOf<Uri?>(null)
+        private set
 
     val filteredPrograms: List<StudyProgram>
         get() = uiState.value.studyPrograms.filter { it.studyLevel == uiState.value.studyLevel }
 
     val filteredYearsOfStudy: List<Int>
-        get() = when (uiState.value.studyLevel) {
-            "BSc" -> bscYears
-            "MSc" -> mscYears
-            else -> emptyList()
+        get() {
+            val selectedProgram = uiState.value.studyPrograms.find { it.id == uiState.value.selectedStudyProgramId }
+            return if (selectedProgram != null) {
+                (1..selectedProgram.duration).toList()
+            } else {
+                emptyList()
+            }
         }
 
     fun loadData(facultyId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
+                val programs = userRepository.getStudyProgramsByFaculty(facultyId)
+                val studyLevels = programs.map { it.studyLevel }.distinct()
+
                 _uiState.update {
                     it.copy(
                         genders = allGenders,
-                        studyLevels = allStudyLevels,
-                        yearsOfStudyOptions = bscYears
+                        studyLevels = studyLevels,
+                        studyPrograms = programs,
+                        yearsOfStudyOptions = emptyList()
                     )
-                }
-
-                val programs = userRepository.getStudyProgramsByFaculty(facultyId)
-                _uiState.update {
-                    it.copy(studyPrograms = programs)
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = "Greška pri učitavanju programa: ${e.localizedMessage}") }
@@ -181,5 +187,9 @@ class ProfileViewModel @Inject constructor(
             gender = state.gender,
             interestIds = state.selectedInterestIds.toList()
         )
+    }
+
+    fun setProfileImage(uri: Uri?) {
+        _uiState.update { it.copy(profileImageUri = uri) }
     }
 }

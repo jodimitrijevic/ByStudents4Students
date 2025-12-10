@@ -1,5 +1,7 @@
 package com.example.bystudents4students.ui.profile_creation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,8 +18,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.StudyProgram
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import android.net.Uri
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +33,17 @@ fun ProfileCreationScreen(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.setProfileImage(uri)
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.loadData(facultyId)
     }
@@ -36,9 +52,9 @@ fun ProfileCreationScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Kreiraj Profil") },
-                // dodaj navigaciju nazad
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             Button(
                 onClick = {
@@ -46,7 +62,9 @@ fun ProfileCreationScreen(
                         val request = viewModel.gatherProfileData()
                         viewModel.submitProfile(3, request) // Postavi pravi userId
                     } else {
-                        // ovde bi trebalo prikazati Snackbar ili Toast
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Molimo popunite sva obavezna polja.")
+                        }
                     }
                 },
                 modifier = Modifier
@@ -69,10 +87,24 @@ fun ProfileCreationScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            ProfileImagePicker()
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Otpremi profilnu sliku", style = MaterialTheme.typography.bodyMedium)
-            Spacer(modifier = Modifier.height(32.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clickable { launcher.launch("image/*") }
+                    .padding(vertical = 8.dp)
+            ) {
+                ProfileImagePicker(
+                    imageUri = uiState.profileImageUri,
+                    onPickImage = {}
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    "Otpremi profilnu sliku",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
 
             OutlinedTextField(
                 value = uiState.firstName,
@@ -244,42 +276,84 @@ fun InterestsSelection(
     selectedInterests: Set<Int>,
     onToggle: (Int) -> Unit
 ) {
-    if (categories.isEmpty()) {
-        if (categories.isEmpty()) return
-    }
-
-    Text(
-        "Interesovanja",
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 8.dp)
-    )
+    if (categories.isEmpty()) return
 
     categories.forEach { category ->
         Text(
             category.name,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).fillMaxWidth()
+            modifier = Modifier
+                .padding(top = 8.dp, bottom = 4.dp)
+                .fillMaxWidth()
         )
 
-        Column {
-            category.interests.forEach { interest ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggle(interest.id) }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        val interests = category.interests
+        val chunked = interests.chunked((interests.size + 1) / 2)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            chunked.forEach { columnInterests ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Checkbox(
-                        checked = selectedInterests.contains(interest.id),
-                        onCheckedChange = { onToggle(interest.id) }
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(interest.name)
+                    columnInterests.forEach { interest ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggle(interest.id) }
+                                .padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = selectedInterests.contains(interest.id),
+                                onCheckedChange = { onToggle(interest.id) },
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                interest.name,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun ProfileImagePicker(
+    imageUri: Uri?,
+    onPickImage: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(120.dp)
+            .clip(CircleShape)
+            .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+            .clickable { onPickImage() },
+        contentAlignment = Alignment.Center
+    ) {
+        if (imageUri == null) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = "Default profile image",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(80.dp)
+            )
+        } else {
+            AsyncImage(
+                model = imageUri,
+                contentDescription = "Profile image",
+                modifier = Modifier
+                    .size(120.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
         }
     }
 }
