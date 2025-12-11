@@ -1,6 +1,7 @@
 package com.example.bystudents4students.data.repository
 
 import com.example.bystudents4students.data.api.ApiService
+import com.example.bystudents4students.data.model.BlockedUser
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.StudyProgram
@@ -23,5 +24,12 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest) {
         apiService.updateUserProfile(userId, profileRequest)
+    }
+    override suspend fun getBlockedUsers(userId: Int): List<BlockedUser> {
+        return apiService.getBlockedUsers(userId)
+    }
+
+    override suspend fun unblockUser(blockerId: Int, blockedId: Int) {
+        apiService.unblockUser(blockerId, blockedId)
     }
 }

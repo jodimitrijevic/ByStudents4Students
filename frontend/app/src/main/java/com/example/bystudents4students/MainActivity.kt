@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.bystudents4students.ui.my_profile.MyProfileScreen
+import com.example.bystudents4students.ui.navigation.AppNavHost
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.theme.ByStudents4StudentsTheme
@@ -27,7 +28,7 @@ class MainActivity : ComponentActivity() {
                 ) {
 //                    UserProfileScreen()
 //                    ProfileCreationScreen()
-                    MyProfileScreen()
+                    AppNavHost()
                 }
             }
         }

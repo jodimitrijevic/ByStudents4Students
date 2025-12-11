@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS "MeetingRequestUser";
 DROP TABLE IF EXISTS "Chat";
 DROP TABLE IF EXISTS "Meeting";
 DROP TABLE IF EXISTS "User";
+DROP TABLE IF EXISTS "BlockedUsers";
 
 ------------------------------------------------------------
 -- INTEREST CATEGORY
@@ -217,5 +218,20 @@ CREATE TABLE "Chat" (
     CONSTRAINT fk_chat_user
         FOREIGN KEY ("UserID")
         REFERENCES "User" ("ID")
+        ON DELETE CASCADE
+);
+
+CREATE TABLE "BlockedUsers" (
+    "BlockerUserId" INT NOT NULL,
+    "BlockedUserId" INT NOT NULL,
+    CONSTRAINT PK_BlockedUsers PRIMARY KEY ("BlockerUserId", "BlockedUserId"),
+    CONSTRAINT FK_BlockedUsers_Blocker 
+        FOREIGN KEY ("BlockerUserId")
+        REFERENCES "User"("Id")
+        ON DELETE CASCADE,
+
+    CONSTRAINT "FK_BlockedUsers_Blocked" 
+        FOREIGN KEY ("BlockedUserId")
+        REFERENCES "User"("Id")
         ON DELETE CASCADE
 );

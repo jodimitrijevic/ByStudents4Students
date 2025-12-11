@@ -1,5 +1,6 @@
 package com.example.bystudents4students.data.api
 
+import com.example.bystudents4students.data.model.BlockedUser
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.StudyProgram
@@ -7,6 +8,7 @@ import com.example.bystudents4students.data.model.UserCreateRequest
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.Path
 
 interface ApiService {
@@ -20,4 +22,13 @@ interface ApiService {
     suspend fun updateUserProfile(@Path("id") userId: Int, @Body profile: UserCreateRequest)
     @GET("User/{id}")
     suspend fun getUserProfile(@Path("id") userId: Int): UserProfile
+
+    @GET("BlockedUser/list/{userId}")
+    suspend fun getBlockedUsers(@Path("userId") userId: Int): List<BlockedUser>
+
+    @DELETE("BlockedUser/unblock/{blockerId}/{blockedId}")
+    suspend fun unblockUser(
+        @Path("blockerId") blockerId: Int,
+        @Path("blockedId") blockedId: Int
+    ): Unit
 }

@@ -36,7 +36,8 @@ val statuses = listOf("Dostupna za učenje", "Zauzeta", "Offline")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MyProfileScreen(
-    viewModel: MyProfileViewModel = hiltViewModel()
+    viewModel: MyProfileViewModel = hiltViewModel(),
+    onNavigateToBlockedUsers: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -114,7 +115,7 @@ fun MyProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 7. Ostalo (Blokirani, Sastanci, Odjava)
-                SettingsCard()
+                SettingsCard(onNavigateToBlockedUsers = onNavigateToBlockedUsers)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -337,7 +338,7 @@ fun ReputationCard(uiState: MyProfileUiState) {
 }
 
 @Composable
-fun SettingsCard() {
+fun SettingsCard(onNavigateToBlockedUsers: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -347,7 +348,7 @@ fun SettingsCard() {
             Text("Ostalo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(modifier = Modifier.height(8.dp))
 
-            SettingsItem(Icons.Default.Block, "Blokirani korisnici") {}
+            SettingsItem(Icons.Default.Block, "Blokirani korisnici", onClick = onNavigateToBlockedUsers)
             SettingsItem(Icons.Default.ChatBubble, "Aktivni sastanci") {}
             SettingsItem(Icons.Default.History, "Istorija sastanaka") {}
         }
