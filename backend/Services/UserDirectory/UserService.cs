@@ -59,6 +59,11 @@ namespace backend.Services.UserDirectory
 
             _mapper.Map(dto, user);
 
+            if (!string.IsNullOrEmpty(dto.ProfileImage))
+            {
+                user.ProfileImage = dto.ProfileImage;
+            }
+
             if (dto.InterestIds != null)
             {
                 user.Interests.Clear();
@@ -76,34 +81,6 @@ namespace backend.Services.UserDirectory
             await _repository.UpdateAsync(user);
 
             return _mapper.Map<UserDTO>(user);
-        }
-
-        public async Task<string?> SaveProfileImageAsync(int userId, IFormFile image)
-        {
-            var user = await _repository.GetByIdAsync(userId);
-            if (user == null)
-                return null;
-
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "profile-images");
-            if (!Directory.Exists(uploadsFolder))
-                Directory.CreateDirectory(uploadsFolder);
-
-
-            var fileExtension = Path.GetExtension(image.FileName);
-            var fileName = $"{Guid.NewGuid()}{fileExtension}";
-            var filePath = Path.Combine(uploadsFolder, fileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await image.CopyToAsync(stream);
-            }
-
-            var imageUrl = $"/uploads/profile-images/{fileName}";
-
-            user.ProfileImage = imageUrl;
-            await _repository.UpdateAsync(user);
-
-            return imageUrl;
         }
 
         public async Task<bool> DeleteAsync(int id)

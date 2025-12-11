@@ -9,5 +9,6 @@ namespace backend.DTOs.UserDirectory
         public int StudyYear { get; set; }
         public string Gender { get; set; } = null!;
         public List<int> InterestIds { get; set; } = new();
+        public string ProfileImage { get; set; }
     }
 }
