@@ -41,4 +41,17 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun registerPassword(email: EmailRequest): Result<String>{
+        return try {
+            val resp: Response<String> = apiService.registerEmail(email)
+
+            return if (resp.isSuccessful) {
+                Result.success(resp.body() ?: "Activation email sent.")
+            } else {
+                Result.failure(Exception(resp.errorBody()?.string() ?: "Invalid email or domain."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

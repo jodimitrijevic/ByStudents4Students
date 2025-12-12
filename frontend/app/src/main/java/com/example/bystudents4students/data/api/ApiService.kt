@@ -3,6 +3,7 @@ package com.example.bystudents4students.data.api
 import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 import retrofit2.http.GET
@@ -23,7 +24,10 @@ interface ApiService {
     @GET("User/{id}")
     suspend fun getUserProfile(@Path("id") userId: Int): UserProfile
 
-    @POST("register-email")
+    @POST("Auth/register-email")
     suspend fun registerEmail(@Body request: EmailRequest): Response<String>
+
+    @POST("Auth/register")
+    suspend fun register(@Body request: PasswordRequest): Response<UserProfile>
 
 }

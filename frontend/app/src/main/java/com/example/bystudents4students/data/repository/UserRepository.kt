@@ -12,5 +12,6 @@ interface UserRepository {
     suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest)
     suspend fun getUserProfile(userId: Int): UserProfile
     suspend fun registerEmail(email: EmailRequest): Result<String>
+    suspend fun registerPassword(email: EmailRequest): Result<String>
 
 }

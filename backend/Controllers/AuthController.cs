@@ -19,7 +19,7 @@ namespace backend.Controllers
     {
 
         [HttpPost("register-email")]
-        public async Task<ActionResult> RegisterEmail(string request)
+        public async Task<ActionResult> RegisterEmail([FromBody]string request)
         {
             var isValid = await authService.CheckAndSaveEmailAsync(request);
             if (!isValid)
