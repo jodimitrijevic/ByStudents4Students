@@ -30,6 +30,9 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun unblockUser(blockerId: Int, blockedId: Int) {
-        apiService.unblockUser(blockerId, blockedId)
+        val response = apiService.unblockUser(blockerId, blockedId)
+        if (!response.isSuccessful) {
+            throw Exception("API greška pri odblokiranju: ${response.code()}")
+        }
     }
 }

@@ -5,6 +5,7 @@ import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
+import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Body
@@ -30,5 +31,5 @@ interface ApiService {
     suspend fun unblockUser(
         @Path("blockerId") blockerId: Int,
         @Path("blockedId") blockedId: Int
-    ): Unit
+    ): Response<Unit>
 }

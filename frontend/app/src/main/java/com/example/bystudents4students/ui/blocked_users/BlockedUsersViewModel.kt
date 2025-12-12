@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.lifecycle.SavedStateHandle
 
-private const val CURRENT_USER_ID = 1
+const val USER_ID_ARG = "userId"
 
 data class BlockedUsersUiState(
     val isLoading: Boolean = false,
@@ -22,9 +23,12 @@ data class BlockedUsersUiState(
 
 @HiltViewModel
 class BlockedUsersViewModel @Inject constructor(
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    private val currentUserId: Int = savedStateHandle.get<Int>(USER_ID_ARG)
+        ?: throw IllegalStateException("User ID argument not provided for BlockedUsersViewModel")
     private val _uiState = MutableStateFlow(BlockedUsersUiState())
     val uiState: StateFlow<BlockedUsersUiState> = _uiState
 
@@ -36,7 +40,7 @@ class BlockedUsersViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
             try {
-                val users = userRepository.getBlockedUsers(CURRENT_USER_ID)
+                val users = userRepository.getBlockedUsers(currentUserId)
                 _uiState.update { it.copy(isLoading = false, blockedUsers = users) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Greška pri dohvatanju liste: ${e.localizedMessage}") }
@@ -44,18 +48,16 @@ class BlockedUsersViewModel @Inject constructor(
         }
     }
 
-    fun unblockUser(userId: Int) { // userId je ID korisnika kojeg želimo da odblokiramo (blockedId)
+    fun unblockUser(userId: Int) {
         _uiState.update { it.copy(isUnblocking = true, errorMessage = null) }
 
         viewModelScope.launch {
             try {
-                // POZIV REPOZITORIJUMA:
                 userRepository.unblockUser(
-                    blockerId = CURRENT_USER_ID, // ID korisnika koji vrši akciju
-                    blockedId = userId            // ID korisnika za odblokiranje
+                    blockerId = currentUserId,
+                    blockedId = userId
                 )
 
-                // Ažuriraj lokalnu listu nakon uspešnog API poziva
                 _uiState.update { currentState ->
                     currentState.copy(
                         isUnblocking = false,

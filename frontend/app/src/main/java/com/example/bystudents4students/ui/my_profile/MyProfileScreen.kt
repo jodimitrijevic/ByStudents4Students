@@ -37,7 +37,7 @@ val statuses = listOf("Dostupna za učenje", "Zauzeta", "Offline")
 @Composable
 fun MyProfileScreen(
     viewModel: MyProfileViewModel = hiltViewModel(),
-    onNavigateToBlockedUsers: () -> Unit
+    onNavigateToBlockedUsers: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -115,7 +115,11 @@ fun MyProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 7. Ostalo (Blokirani, Sastanci, Odjava)
-                SettingsCard(onNavigateToBlockedUsers = onNavigateToBlockedUsers)
+                SettingsCard(
+                    onNavigateToBlockedUsers = {
+                        onNavigateToBlockedUsers(uiState.userProfile?.id ?: viewModel.currentUserId)
+                    }
+                )
 
                 Spacer(modifier = Modifier.height(24.dp))
 

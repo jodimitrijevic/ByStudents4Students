@@ -41,6 +41,7 @@ data class MyProfileUiState(
 class MyProfileViewModel @Inject constructor(
     private val userRepository: UserRepository
 ) : ViewModel() {
+    val currentUserId: Int = CURRENT_USER_ID
 
     private val _uiState = MutableStateFlow(MyProfileUiState())
     val uiState: StateFlow<MyProfileUiState> = _uiState

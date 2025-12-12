@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 @Composable
 fun BlockedUsersScreen(
     viewModel: BlockedUsersViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit = {} // Za navigaciju nazad
+    onNavigateBack: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -70,7 +70,7 @@ fun BlockedUsersScreen(
                             BlockedUserItem(
                                 user = user,
                                 onUnblockClick = viewModel::unblockUser,
-                                isUnblocking = uiState.isUnblocking // Opcionalno, za onemogućavanje dugmića
+                                isUnblocking = uiState.isUnblocking
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -99,9 +99,7 @@ fun BlockedUserItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Slika i Ime
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Placeholder za sliku (u produkciji koristiti Coil/Glide sa user.imageUrl)
                 UserProfileImage(user.imageUrl)
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -113,7 +111,6 @@ fun BlockedUserItem(
                 )
             }
 
-            // Dugme Odblokiraj
             OutlinedButton(
                 onClick = { onUnblockClick(user.id) },
                 enabled = !isUnblocking,
@@ -128,14 +125,12 @@ fun BlockedUserItem(
 
 @Composable
 fun UserProfileImage(imageUrl: String?) {
-    // Ovo je pojednostavljena verzija sa ikonom. 
-    // U realnoj aplikaciji ovde bi koristio AsyncImage (Coil/Glide)
     val painter: Painter = rememberVectorPainter(Icons.Default.Person)
 
     Surface(
         shape = CircleShape,
         modifier = Modifier.size(50.dp),
-        color = Color(0xFFBBDEFB) // Plava pozadina za placeholder
+        color = Color(0xFFBBDEFB)
     ) {
         Image(
             painter = painter,
@@ -145,36 +140,3 @@ fun UserProfileImage(imageUrl: String?) {
         )
     }
 }
-
-// --- Potrebna izmena na MyProfileScreen ---
-// Moramo ažurirati MyProfileScreen da navigira na BlockedUsersScreen.
-
-/* Prethodno u MyProfileScreen.kt:
-
-@Composable
-fun SettingsItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) { ... }
-
-Mora se izmeniti:
-*/
-
-// Pretpostavimo da MyProfileScreen prima onNavigateToBlockedUsers kao argument
-/*
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MyProfileScreen(
-    viewModel: MyProfileViewModel = hiltViewModel(),
-    onNavigateToBlockedUsers: () -> Unit // NOVO
-) {
-    // ...
-    // Unutar funkcije SettingsCard:
-    
-    @Composable
-    fun SettingsCard(onNavigateToBlockedUsers: () -> Unit) { // Podesiti SettingsCard da prima novi argument
-        Card(...) {
-            // ...
-            SettingsItem(Icons.Default.Block, "Blokirani korisnici", onClick = onNavigateToBlockedUsers) // DODATO
-            // ...
-        }
-    }
-}
-*/
