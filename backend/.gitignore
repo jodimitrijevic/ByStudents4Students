@@ -31,6 +31,9 @@ secrets.json
 
 # Uploaded/static files
 wwwroot/uploads/
+!wwwroot/uploads/
+!wwwroot/uploads/profiles/
+!wwwroot/uploads/profiles/*.gitkeep
 
 # OS generated files
 .DS_Store

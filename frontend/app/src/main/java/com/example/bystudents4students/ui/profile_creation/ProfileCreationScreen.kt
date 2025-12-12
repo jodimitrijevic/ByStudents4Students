@@ -1,7 +1,9 @@
 package com.example.bystudents4students.ui.profile_creation
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,20 +11,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.data.model.StudyProgram
-import android.net.Uri
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.bystudents4students.data.model.InterestCategory
+import com.example.bystudents4students.data.model.StudyProgram
 import kotlinx.coroutines.launch
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,8 +38,24 @@ fun ProfileCreationScreen(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
 
+    val firstNameError = viewModel.getNameErrorMessage(uiState.firstName)
+    val lastNameError = viewModel.getNameErrorMessage(uiState.lastName)
+
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = "Zatvori",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.clearErrorMessage()
+            }
+        }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -43,6 +64,8 @@ fun ProfileCreationScreen(
             viewModel.setProfileImage(uri)
         }
     }
+
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.loadData(facultyId)
@@ -59,8 +82,7 @@ fun ProfileCreationScreen(
             Button(
                 onClick = {
                     if (uiState.isFormValid) {
-                        val request = viewModel.gatherProfileData()
-                        viewModel.submitProfile(3, request) // Postavi pravi userId
+                        viewModel.submitProfile(userId = 3, context = context) // Zameni sa pravim userId
                     } else {
                         scope.launch {
                             snackbarHostState.showSnackbar("Molimo popunite sva obavezna polja.")
@@ -95,7 +117,8 @@ fun ProfileCreationScreen(
             ) {
                 ProfileImagePicker(
                     imageUri = uiState.profileImageUri,
-                    onPickImage = {}
+                    onPickImage = { launcher.launch("image/*") },
+                    onRemoveImage = { viewModel.setProfileImage(null) }
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -110,15 +133,37 @@ fun ProfileCreationScreen(
                 value = uiState.firstName,
                 onValueChange = viewModel::setFirstName,
                 label = { Text("Ime") },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                isError = firstNameError != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
             )
+            if (firstNameError != null) {
+                Text(
+                    text = firstNameError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 16.dp)
+                )
+            }
 
             OutlinedTextField(
                 value = uiState.lastName,
                 onValueChange = viewModel::setLastName,
                 label = { Text("Prezime") },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                isError = lastNameError != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
             )
+            if (lastNameError != null) {
+                Text(
+                    text = lastNameError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 16.dp)
+                )
+            }
 
             DropdownField(
                 label = "Nivo studija",
@@ -156,31 +201,67 @@ fun ProfileCreationScreen(
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-
-            if (uiState.errorMessage != null) {
-                Text(uiState.errorMessage!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 16.dp))
-            }
-
-            Spacer(modifier = Modifier.height(96.dp))
         }
     }
 }
 
 @Composable
-fun ProfileImagePicker() {
+fun ProfileImagePicker(
+    imageUri: Uri?,
+    onPickImage: () -> Unit,
+    onRemoveImage: () -> Unit
+) {
     Box(
-        modifier = Modifier
-            .size(100.dp)
-            .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
-            .clickable { /* Pokreni logiku za odabir slike */ },
+        modifier = Modifier.size(130.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Default.AddAPhoto,
-            contentDescription = "Upload Picture",
-            modifier = Modifier.size(40.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                .clickable(enabled = (imageUri == null)) { onPickImage() },
+            contentAlignment = Alignment.Center
+        ) {
+            if (imageUri == null) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Default profile image",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(80.dp)
+                )
+            } else {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = "Profile image",
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+
+        if (imageUri != null) {
+            IconButton(
+                onClick = onRemoveImage,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(28.dp)
+                    .background(
+                        color = Color.Black.copy(alpha = 0.25f),
+                        shape = CircleShape
+                    )
+                    .padding(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Remove image",
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }
 
@@ -272,7 +353,7 @@ fun ProgramDropdown(
 
 @Composable
 fun InterestsSelection(
-    categories: List<com.example.bystudents4students.data.model.InterestCategory>,
+    categories: List<InterestCategory>,
     selectedInterests: Set<Int>,
     onToggle: (Int) -> Unit
 ) {
@@ -321,39 +402,6 @@ fun InterestsSelection(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun ProfileImagePicker(
-    imageUri: Uri?,
-    onPickImage: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(120.dp)
-            .clip(CircleShape)
-            .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-            .clickable { onPickImage() },
-        contentAlignment = Alignment.Center
-    ) {
-        if (imageUri == null) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = "Default profile image",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(80.dp)
-            )
-        } else {
-            AsyncImage(
-                model = imageUri,
-                contentDescription = "Profile image",
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
         }
     }
 }

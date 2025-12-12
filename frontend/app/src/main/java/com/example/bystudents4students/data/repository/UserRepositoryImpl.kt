@@ -5,6 +5,12 @@ import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import retrofit2.Response
+import java.io.File
 import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
@@ -21,7 +27,37 @@ class UserRepositoryImpl @Inject constructor(
         return apiService.getAllInterests()
     }
 
-    override suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest) {
-        apiService.updateUserProfile(userId, profileRequest)
+    override suspend fun updateUserProfile(
+        userId: Int,
+        profileRequest: UserCreateRequest,
+        imageFile: File?
+    ): Response<Unit> {
+
+        fun String.toPart(): RequestBody =
+            RequestBody.create("text/plain".toMediaTypeOrNull(), this)
+
+        val data = mutableMapOf<String, RequestBody>()
+
+        data["firstName"] = profileRequest.firstName.toPart()
+        data["lastName"] = profileRequest.lastName.toPart()
+        profileRequest.studyProgramId?.let { data["studyProgramId"] = it.toString().toPart() }
+        data["studyYear"] = profileRequest.studyYear.toString().toPart()
+        data["studyLevel"] = profileRequest.studyLevel.toPart()
+        profileRequest.gender?.let { data["gender"] = it.toPart() }
+
+        profileRequest.interestIds.forEachIndexed { index, interestId ->
+            data["interestIds[$index]"] = interestId.toString().toPart()
+        }
+
+        val imagePart = imageFile?.let {
+            val requestFile = it.asRequestBody("image/jpeg".toMediaTypeOrNull())
+            MultipartBody.Part.createFormData("profileImage", it.name, requestFile)
+        }
+
+        return apiService.updateUserProfile(
+            userId,
+            data,
+            imagePart
+        )
     }
 }
