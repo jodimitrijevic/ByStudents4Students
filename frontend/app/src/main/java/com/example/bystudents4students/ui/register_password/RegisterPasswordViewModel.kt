@@ -60,8 +60,8 @@ import kotlin.String
 
                 val result = userRepository.register(
                     PasswordRequest(
-                        email = userEmail,
-                        password = state.password
+                        Email = userEmail,
+                        PasswordHash = state.password
                     )
                 )
 
