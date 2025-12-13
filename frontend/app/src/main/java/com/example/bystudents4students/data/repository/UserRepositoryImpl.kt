@@ -4,6 +4,8 @@ import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.PasswordRequest
+import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 import javax.inject.Inject
@@ -34,21 +36,31 @@ class UserRepositoryImpl @Inject constructor(
             return if (resp.isSuccessful) {
                 Result.success(resp.body() ?: "Activation email sent.")
             } else {
-                Result.failure(Exception(resp.errorBody()?.string() ?: "Invalid email or domain."))
+                Result.failure(Exception(resp.errorBody()?.string() ?: "Email already exist or the password is weak!"))
             }
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override suspend fun registerPassword(email: EmailRequest): Result<String>{
+    override suspend fun register(passwordRequest: PasswordRequest): Result<RegistrationResponse>{
         return try {
-            val resp: Response<String> = apiService.registerEmail(email)
+            val resp: Response<RegistrationResponse> = apiService.register(passwordRequest)
 
-            return if (resp.isSuccessful) {
-                Result.success(resp.body() ?: "Activation email sent.")
+            if (resp.isSuccessful) {
+                val body = resp.body()
+                if (body != null) {
+                    Result.success(body)
+                } else {
+                    Result.failure(Exception("Empty response body"))
+                }
             } else {
-                Result.failure(Exception(resp.errorBody()?.string() ?: "Invalid email or domain."))
+                Result.failure(
+                    Exception(
+                        resp.errorBody()?.string()
+                            ?: "Registration failed"
+                    )
+                )
             }
         } catch (e: Exception) {
             Result.failure(e)

@@ -1,5 +1,5 @@
 package com.example.bystudents4students.ui.register_password
-
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -7,8 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-
-
 @Composable
 fun RegisterPasswordScreen(
     email: String,
@@ -17,8 +15,8 @@ fun RegisterPasswordScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.email = email
+    LaunchedEffect(email) {
+        viewModel.setEmail(email)
     }
 
     LaunchedEffect(uiState.successMessage) {

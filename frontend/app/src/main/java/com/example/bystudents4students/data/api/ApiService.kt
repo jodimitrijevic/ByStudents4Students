@@ -6,6 +6,7 @@ import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
+import com.example.bystudents4students.data.model.RegistrationResponse
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Body
@@ -28,6 +29,6 @@ interface ApiService {
     suspend fun registerEmail(@Body request: EmailRequest): Response<String>
 
     @POST("Auth/register")
-    suspend fun register(@Body request: PasswordRequest): Response<UserProfile>
+    suspend fun register(@Body request: PasswordRequest): Response<RegistrationResponse>
 
 }

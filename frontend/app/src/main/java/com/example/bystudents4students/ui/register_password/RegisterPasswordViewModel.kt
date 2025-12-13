@@ -2,6 +2,8 @@ package com.example.bystudents4students.ui.register_password
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.model.PasswordRequest
+import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,17 +12,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.Int
+import kotlin.String
 
-class RegisterPasswordViewModel {
+@HiltViewModel
     class RegisterPasswordViewModel @Inject constructor(
         private val userRepository: UserRepository
     ) : ViewModel() {
-
         private val _uiState = MutableStateFlow(RegisterPasswordUiState())
         val uiState: StateFlow<RegisterPasswordUiState> = _uiState
-
-        lateinit var email: String   // postavlja se iz navigacije
-
+        private var email: String? = null
+        fun setEmail(value: String) {
+            email = value
+        }
         fun onPasswordChange(value: String) {
             _uiState.update { it.copy(password = value) }
         }
@@ -28,9 +32,14 @@ class RegisterPasswordViewModel {
         fun onConfirmPasswordChange(value: String) {
             _uiState.update { it.copy(confirmPassword = value) }
         }
-
         fun register() {
             val state = _uiState.value
+
+            val userEmail = email
+            if (userEmail.isNullOrBlank()) {
+                _uiState.update { it.copy(errorMessage = "Email nije prosleđen") }
+                return
+            }
 
             if (state.password.length < 8) {
                 _uiState.update {
@@ -50,14 +59,14 @@ class RegisterPasswordViewModel {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
                 val result = userRepository.register(
-                    UserCreateRequest(
-                        email = email,
-                        passwordHash = state.password
+                    PasswordRequest(
+                        email = userEmail,
+                        password = state.password
                     )
                 )
 
                 result.fold(
-                    onSuccess = {
+                    onSuccess = { response: RegistrationResponse ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
@@ -77,4 +86,3 @@ class RegisterPasswordViewModel {
             }
         }
     }
-}

@@ -1,4 +1,5 @@
 package com.example.bystudents4students.ui.register_email
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.EmailRequest
@@ -28,6 +29,7 @@ class EmailRegistrationViewModel @Inject constructor(
 
             try {
                 val emailRequest = EmailRequest(email = _uiState.value.email)
+                Log.d("EmailRegistrationVM", "EmailRequest: $emailRequest")
                 val result = userRepository.registerEmail(emailRequest)
 
                 result.fold(

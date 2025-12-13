@@ -1,0 +1,34 @@
+package com.example.bystudents4students
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
+import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
+
+@Composable
+fun AppNavGraph() {
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = "emailRegistration"
+    ) {
+        composable("emailRegistration") {
+            EmailRegistrationScreen(navController = navController)
+        }
+
+        composable(
+            route = "registerPassword/{email}",
+            arguments = listOf(
+                navArgument("email") { type = NavType.StringType }
+            )
+        ) {
+            backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email")!!
+            RegisterPasswordScreen( email = email) { }
+        }
+    }
+}

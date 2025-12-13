@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
+import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 import com.example.bystudents4students.ui.theme.ByStudents4StudentsTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -25,9 +26,11 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    UserProfileScreen()
+//                    UserProfileScreen()
 //                    ProfileCreationScreen()
-//                    EmailRegistrationScreen()
+//                    EmailRegistrationScreen();
+                    AppNavGraph()
+//                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
                 }
             }
         }
