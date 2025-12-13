@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
@@ -18,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,16 +73,16 @@ fun ProfileCreationScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Kreiraj Profil") },
+            CenterAlignedTopAppBar(
+                title = { Text("Kreiraj Profil") }
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Button(
                 onClick = {
                     if (uiState.isFormValid) {
-                        viewModel.submitProfile(userId = 3, context = context) // Zameni sa pravim userId
+                        viewModel.submitProfile(userId = 9, context = context) // zameni sa pravim userId
                     } else {
                         scope.launch {
                             snackbarHostState.showSnackbar("Molimo popunite sva obavezna polja.")
@@ -104,101 +104,109 @@ fun ProfileCreationScreen(
             modifier = Modifier
                 .padding(paddingValues)
                 .padding(horizontal = 24.dp)
-                .verticalScroll(scrollState),
+                .verticalScroll(scrollState)
+                .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clickable { launcher.launch("image/*") }
-                    .padding(vertical = 8.dp)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                ProfileImagePicker(
-                    imageUri = uiState.profileImageUri,
-                    onPickImage = { launcher.launch("image/*") },
-                    onRemoveImage = { viewModel.setProfileImage(null) }
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    "Otpremi profilnu sliku",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                    ProfileImagePicker(
+                        imageUri = uiState.profileImageUri,
+                        onPickImage = { launcher.launch("image/*") },
+                        onRemoveImage = { viewModel.setProfileImage(null) }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = uiState.firstName,
+                        onValueChange = viewModel::setFirstName,
+                        label = { Text("Ime") },
+                        isError = firstNameError != null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (firstNameError != null) {
+                        Text(
+                            text = firstNameError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = uiState.lastName,
+                        onValueChange = viewModel::setLastName,
+                        label = { Text("Prezime") },
+                        isError = lastNameError != null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (lastNameError != null) {
+                        Text(
+                            text = lastNameError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
+                }
             }
 
-            OutlinedTextField(
-                value = uiState.firstName,
-                onValueChange = viewModel::setFirstName,
-                label = { Text("Ime") },
-                isError = firstNameError != null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-            )
-            if (firstNameError != null) {
-                Text(
-                    text = firstNameError,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 16.dp)
-                )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    DropdownField(
+                        label = "nivo studija",
+                        options = uiState.studyLevels,
+                        selectedOption = uiState.studyLevel,
+                        onSelect = { viewModel.setStudyLevel(it) }
+                    )
+                    ProgramDropdown(
+                        programs = viewModel.filteredPrograms,
+                        selectedId = uiState.selectedStudyProgramId,
+                        onSelect = { viewModel.setStudyProgram(it) }
+                    )
+                    DropdownField(
+                        label = "godina studija",
+                        options = viewModel.filteredYearsOfStudy.map { it.toString() },
+                        selectedOption = if (uiState.yearOfStudy > 0) uiState.yearOfStudy.toString() else "",
+                        onSelect = { viewModel.setYearOfStudy(it.toIntOrNull() ?: 0) }
+                    )
+                    DropdownField(
+                        label = "pol",
+                        options = uiState.genders,
+                        selectedOption = uiState.gender,
+                        onSelect = { viewModel.setGender(it) }
+                    )
+                }
             }
 
-            OutlinedTextField(
-                value = uiState.lastName,
-                onValueChange = viewModel::setLastName,
-                label = { Text("Prezime") },
-                isError = lastNameError != null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-            )
-            if (lastNameError != null) {
-                Text(
-                    text = lastNameError,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 16.dp)
-                )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    InterestsSelection(
+                        categories = uiState.interestCategories,
+                        selectedInterests = uiState.selectedInterestIds,
+                        onToggle = viewModel::toggleInterest
+                    )
+                }
             }
-
-            DropdownField(
-                label = "Nivo studija",
-                options = uiState.studyLevels,
-                selectedOption = uiState.studyLevel,
-                onSelect = { viewModel.setStudyLevel(it) }
-            )
-
-            ProgramDropdown(
-                programs = viewModel.filteredPrograms,
-                selectedId = uiState.selectedStudyProgramId,
-                onSelect = { viewModel.setStudyProgram(it) }
-            )
-
-            DropdownField(
-                label = "Godina studija",
-                options = viewModel.filteredYearsOfStudy.map { it.toString() },
-                selectedOption = if (uiState.yearOfStudy > 0) uiState.yearOfStudy.toString() else "",
-                onSelect = { viewModel.setYearOfStudy(it.toIntOrNull() ?: 0) }
-            )
-
-            DropdownField(
-                label = "Pol",
-                options = uiState.genders,
-                selectedOption = uiState.gender,
-                onSelect = { viewModel.setGender(it) }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            InterestsSelection(
-                categories = uiState.interestCategories,
-                selectedInterests = uiState.selectedInterestIds,
-                onToggle = viewModel::toggleInterest
-            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -213,14 +221,14 @@ fun ProfileImagePicker(
 ) {
     Box(
         modifier = Modifier.size(130.dp),
-        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
                 .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                .clickable(enabled = (imageUri == null)) { onPickImage() },
+                .clickable(enabled = imageUri == null) { onPickImage() }
+                .align(Alignment.Center),
             contentAlignment = Alignment.Center
         ) {
             if (imageUri == null) {
@@ -242,25 +250,28 @@ fun ProfileImagePicker(
             }
         }
 
-        if (imageUri != null) {
-            IconButton(
-                onClick = onRemoveImage,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(28.dp)
-                    .background(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        shape = CircleShape
-                    )
-                    .padding(4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Remove image",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .background(
+                    color = if (imageUri == null)
+                        MaterialTheme.colorScheme.primary
+                    else
+                        Color.Black.copy(alpha = 0.35f),
+                    shape = CircleShape
                 )
-            }
+                .clickable {
+                    if (imageUri == null) onPickImage() else onRemoveImage()
+                }
+                .align(Alignment.BottomEnd),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (imageUri == null) Icons.Default.Add else Icons.Default.Close,
+                contentDescription = if (imageUri == null) "Add image" else "Remove image",
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
@@ -328,7 +339,7 @@ fun ProgramDropdown(
             value = selectedName,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Studijski program") },
+            label = { Text("studijski program") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor().fillMaxWidth()
         )
@@ -364,8 +375,9 @@ fun InterestsSelection(
             category.name,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
-                .padding(top = 8.dp, bottom = 4.dp)
                 .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 4.dp)
+                .wrapContentWidth(Alignment.CenterHorizontally)
         )
 
         val interests = category.interests
