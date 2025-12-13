@@ -11,9 +11,18 @@ namespace backend.Repository.MeetingDirectory
         {
             _context = context;
         }
+        public async Task<User?> GetUserByIdAsync(int userId)
+        {
+            return await _context.Users.FindAsync(userId);
+        }
+
 
         public async Task<List<Meeting>> GetAllAsync()
-            => await _context.Meetings.ToListAsync();
+        {
+            return await _context.Meetings
+                .Include(m => m.User)
+                .ToListAsync();
+        }
 
         public async Task<Meeting?> GetByIdAsync(int id)
             // Uključivanje navigacionih svojstava za potpuniji prikaz
@@ -46,6 +55,20 @@ namespace backend.Repository.MeetingDirectory
             _context.Meetings.Remove(entity);
             await _context.SaveChangesAsync();
             return true;
+        }
+        public async Task<List<Meeting>> GetMeetingHistoryForUserAsync(int userId)
+        {
+            var now = DateTime.Now;
+
+            return await _context.Meetings
+                .Include(m => m.User)
+                .Where(m => m.Users.Any(u => u.Id == userId))
+                .Where(m =>
+                    m.Date.ToDateTime(m.TimeTo) < now
+                )
+                .OrderByDescending(m => m.Date)
+                .ThenByDescending(m => m.TimeFrom)
+                .ToListAsync();
         }
     }
 }

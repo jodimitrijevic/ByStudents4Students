@@ -1,7 +1,9 @@
-﻿using backend.Models;
+﻿using AutoMapper;
 using backend.DTOs;
+using backend.DTOs.MeetingDirectory;
+using backend.Models;
 using backend.Repository.MeetingDirectory;
-using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.MeetingDirectory
 {
@@ -16,28 +18,49 @@ namespace backend.Services.MeetingDirectory
             _mapper = mapper;
         }
 
-        public async Task<List<Meeting>> GetAllMeetingsAsync()
-            => await _repository.GetAllAsync();
+        public async Task<List<MeetingDetailsDto>> GetAllMeetingsAsync()
+        {
+            var meetings = await _repository.GetAllAsync();
+            return _mapper.Map<List<MeetingDetailsDto>>(meetings);
+        }
 
-        public async Task<Meeting?> GetMeetingByIdAsync(int id)
-            => await _repository.GetByIdAsync(id);
+        public async Task<MeetingDetailsDto?> GetMeetingByIdAsync(int id)
+        {
+            var meeting = await _repository.GetByIdAsync(id);
+            if (meeting == null) return null;
 
-        public async Task<Meeting> CreateMeetingAsync(MeetingCreateUpdateDto meetingDto)
+            return _mapper.Map<MeetingDetailsDto>(meeting);
+        }
+
+        public async Task<MeetingDetailsDto> CreateMeetingAsync(MeetingCreateUpdateDto meetingDto)
         {
             var meeting = _mapper.Map<Meeting>(meetingDto);
 
-            return await _repository.CreateAsync(meeting);
+            var user = await _repository.GetUserByIdAsync(meetingDto.UserId);
+            if (user == null)
+                throw new Exception("User not found");
+
+            meeting.Users = new List<User> { user };
+
+            var created = await _repository.CreateAsync(meeting);
+            return _mapper.Map<MeetingDetailsDto>(created);
         }
+
 
         public async Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateUpdateDto meetingDto)
         {
             var meetingToUpdate = _mapper.Map<Meeting>(meetingDto);
-            meetingToUpdate.Id = id; //DTO ne sadrzi ID pa moramo rucno da ga postavimo.
+            meetingToUpdate.Id = id;
 
             return await _repository.UpdateAsync(meetingToUpdate);
         }
 
         public async Task<bool> DeleteMeetingAsync(int id)
             => await _repository.DeleteAsync(id);
+        public async Task<List<MeetingDetailsDto>> GetMeetingHistoryForUserAsync(int userId)
+        {
+            var meetings = await _repository.GetMeetingHistoryForUserAsync(userId);
+            return _mapper.Map<List<MeetingDetailsDto>>(meetings);
+        }
     }
 }

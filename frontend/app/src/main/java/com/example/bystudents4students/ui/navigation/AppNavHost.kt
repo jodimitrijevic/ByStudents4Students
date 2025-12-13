@@ -30,8 +30,8 @@ fun AppNavHost(
                 onNavigateToBlockedUsers = { userId ->
                     navController.navigate(AppDestinations.blockedUsersRouteWithArg(userId))
                 },
-                onNavigateToHistory = {
-                    navController.navigate(AppDestinations.MEETING_HISTORY_ROUTE)
+                onNavigateToHistory = { userId ->
+                    navController.navigate(AppDestinations.meetingHistoryRouteWithArg(userId))
                 }
             )
         }
@@ -44,7 +44,10 @@ fun AppNavHost(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable(AppDestinations.MEETING_HISTORY_ROUTE) {
+        composable(
+            route = AppDestinations.MEETING_HISTORY_ROUTE,
+            arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
+        ) {
             HistoryScreen(
                 onNavigateBack = { navController.popBackStack() }
             )

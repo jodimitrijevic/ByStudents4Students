@@ -3,6 +3,7 @@ package com.example.bystudents4students.data.repository
 import com.example.bystudents4students.data.model.BlockedUser
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 
@@ -13,4 +14,5 @@ interface UserRepository {
     suspend fun getUserProfile(userId: Int): UserProfile
     suspend fun getBlockedUsers(userId: Int): List<BlockedUser>
     suspend fun unblockUser(blockerId: Int,blockedId: Int)
+    suspend fun getMeetingHistory(userId: Int): List<MeetingHistory>
 }

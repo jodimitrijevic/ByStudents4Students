@@ -38,7 +38,7 @@ val statuses = listOf("Dostupna za učenje", "Zauzeta", "Offline")
 fun MyProfileScreen(
     viewModel: MyProfileViewModel = hiltViewModel(),
     onNavigateToBlockedUsers: (Int) -> Unit,
-    onNavigateToHistory: () -> Unit
+    onNavigateToHistory: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -120,7 +120,10 @@ fun MyProfileScreen(
                     onNavigateToBlockedUsers = {
                         onNavigateToBlockedUsers(uiState.userProfile?.id ?: viewModel.currentUserId)
                     },
-                    onNavigateToHistory = onNavigateToHistory
+                    onNavigateToHistory = {
+                        val userId = uiState.userProfile?.id ?: viewModel.currentUserId
+                        onNavigateToHistory(userId)
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))

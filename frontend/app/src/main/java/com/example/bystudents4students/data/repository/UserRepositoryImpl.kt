@@ -4,6 +4,7 @@ import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.model.BlockedUser
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 import javax.inject.Inject
@@ -34,5 +35,8 @@ class UserRepositoryImpl @Inject constructor(
         if (!response.isSuccessful) {
             throw Exception("API greška pri odblokiranju: ${response.code()}")
         }
+    }
+    override suspend fun getMeetingHistory(userId: Int): List<MeetingHistory> {
+        return apiService.getMeetingHistory(userId)
     }
 }

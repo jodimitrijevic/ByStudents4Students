@@ -1,11 +1,27 @@
 package com.example.bystudents4students.ui.meeting_history
 
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.repository.UserRepository
+import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val SR_LOCALE = Locale("sr", "RS")
+@RequiresApi(Build.VERSION_CODES.O)
+private val INPUT_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE // YYYY-MM-DD
 
 data class HistoryUiState(
     val meetings: List<MeetingHistory> = emptyList(),
@@ -13,21 +29,48 @@ data class HistoryUiState(
 )
 
 @HiltViewModel
-class HistoryViewModel @Inject constructor() : ViewModel() {
+class HistoryViewModel @Inject constructor(
+    private val userRepository: UserRepository,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HistoryUiState(meetings = getHardcodedMeetings()))
+    private val currentUserId: Int = savedStateHandle.get<Int>(USER_ID_ARG)
+        ?: throw IllegalStateException("User ID argument not provided for HistoryViewModel")
+
+    private val _uiState = MutableStateFlow(HistoryUiState(isLoading = true))
     val uiState: StateFlow<HistoryUiState> = _uiState
 
-    // Hardkodovani podaci
-    private fun getHardcodedMeetings(): List<MeetingHistory> {
-        return listOf(
-            MeetingHistory(1, "Projekat iz Matematike 2", "Grupni projekat", "12. maj 2023."),
-            MeetingHistory(2, "Priprema za ispit iz Diskretne", "Učenje", "01. mart 2023."),
-            MeetingHistory(3, "Vežbe iz Operativnih sistema", "Učenje", "20. februar 2023."),
-            MeetingHistory(4, "Diskusija o diplomskom radu", "Mentorstvo", "15. januar 2023."),
-            MeetingHistory(5, "Brainstorming za startup ideju", "Timski rad", "05. decembar 2022."),
-            MeetingHistory(6, "Konsultacije iz Verovatnoće", "Učenje", "28. novembar 2022."),
-            MeetingHistory(7, "Završni sastanak: Prezentacija", "Grupni projekat", "10. oktobar 2022.")
-        )
+    init {
+        loadMeetingHistory()
+    }
+
+    private fun loadMeetingHistory() {
+        _uiState.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            try {
+                val rawMeetings = userRepository.getMeetingHistory(currentUserId)
+
+                // Formatiranje datuma
+                val formattedMeetings = rawMeetings.map { meeting ->
+                    // Pretpostavljamo da server vraća 'YYYY-MM-DD' format unutar stringa
+                    val date = LocalDate.parse(meeting.date, INPUT_FORMATTER)
+
+                    val day = date.dayOfMonth
+                    val month = date.month.getDisplayName(TextStyle.FULL, SR_LOCALE)
+                    val year = date.year
+
+                    val formattedDate = "$day. $month $year."
+
+                    meeting.copy(date = formattedDate) // Ažurirajte DTO sa formatiranim datumom
+                }
+
+                _uiState.update { it.copy(isLoading = false, meetings = formattedMeetings) }
+            } catch (e: Exception) {
+                // Dodajte ErrorMessage u HistoryUiState ako je potrebno
+                // Radi jednostavnosti, ovde samo logujemo:
+                println("ERROR loading history: ${e.localizedMessage}")
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
     }
 }

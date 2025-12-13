@@ -1,5 +1,6 @@
-﻿using backend.Models;
-using backend.DTOs;
+﻿using backend.DTOs;
+using backend.DTOs.MeetingDirectory;
+using backend.Models;
 using backend.Services.MeetingDirectory;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,14 +18,14 @@ namespace backend.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<Meeting>>> GetAll()
+        public async Task<ActionResult<List<MeetingDetailsDto>>> GetAll()
         {
             var meetings = await _service.GetAllMeetingsAsync();
             return Ok(meetings);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Meeting>> GetById(int id)
+        public async Task<ActionResult<MeetingDetailsDto>> GetById(int id)
         {
             var meeting = await _service.GetMeetingByIdAsync(id);
             if (meeting == null) return NotFound();
@@ -32,7 +33,7 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Meeting>> Create(MeetingCreateUpdateDto meetingDto) // Koristimo DTO
+        public async Task<ActionResult<MeetingDetailsDto>> Create(MeetingCreateUpdateDto meetingDto)
         {
             var created = await _service.CreateMeetingAsync(meetingDto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -52,6 +53,12 @@ namespace backend.Controllers
             var deleted = await _service.DeleteMeetingAsync(id);
             if (!deleted) return NotFound();
             return NoContent();
+        }
+        [HttpGet("history/{userId}")]
+        public async Task<ActionResult<List<MeetingHistoryDto>>> GetMeetingHistory(int userId)
+        {
+            var history = await _service.GetMeetingHistoryForUserAsync(userId);
+            return Ok(history);
         }
     }
 }
