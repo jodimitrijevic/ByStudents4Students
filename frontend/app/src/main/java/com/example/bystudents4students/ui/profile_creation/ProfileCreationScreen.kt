@@ -33,7 +33,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun ProfileCreationScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
-    facultyId: Int = 7
+    userId: Int,
+    facultyId: Int,
+    universityId: Int,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -82,7 +84,7 @@ fun ProfileCreationScreen(
             Button(
                 onClick = {
                     if (uiState.isFormValid) {
-                        viewModel.submitProfile(userId = 9, context = context) // zameni sa pravim userId
+                        viewModel.submitProfile(userId = userId, context = context) 
                     } else {
                         scope.launch {
                             snackbarHostState.showSnackbar("Molimo popunite sva obavezna polja.")

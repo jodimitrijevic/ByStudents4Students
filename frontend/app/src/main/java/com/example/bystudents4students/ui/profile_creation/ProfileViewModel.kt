@@ -2,6 +2,7 @@ package com.example.bystudents4students.ui.profile_creation
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -51,6 +52,7 @@ class ProfileViewModel @Inject constructor(
             try {
                 val programs = userRepository.getStudyProgramsByFaculty(facultyId)
                 val studyLevels = programs.map { it.studyLevel }.distinct()
+                Log.d("facID", "$facultyId")
 
                 _uiState.update {
                     it.copy(
