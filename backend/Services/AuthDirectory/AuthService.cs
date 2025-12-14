@@ -286,8 +286,15 @@ namespace backend.Services.AuthDirectory
         public async Task<bool> CheckUserAsync(string email)
         {
             var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
-            if (user is null || !user.Activated || user.PasswordHash is not null)
+            if (user == null)
                 return false;
+
+            if (!user.Activated)
+                return false;
+
+            if (user.PasswordHash != null)
+                return false;
+
 
             return true;
         }

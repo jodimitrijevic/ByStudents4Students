@@ -29,8 +29,8 @@ class MainActivity : ComponentActivity() {
 //                    UserProfileScreen()
 //                    ProfileCreationScreen()
 //                    EmailRegistrationScreen();
-//                    AppNavGraph()
-                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
+                    AppNavGraph()
+//                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
                 }
             }
         }

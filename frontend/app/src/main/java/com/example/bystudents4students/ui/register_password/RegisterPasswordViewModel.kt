@@ -70,7 +70,9 @@ import kotlin.String
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                successMessage = "Registracija uspešna"
+                                successMessage = "Registracija uspešna",
+                                registrationResponse = response
+
                             )
                         }
                     },

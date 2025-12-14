@@ -5,6 +5,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 
@@ -28,7 +29,32 @@ fun AppNavGraph() {
         ) {
             backStackEntry ->
             val email = backStackEntry.arguments?.getString("email")!!
-            RegisterPasswordScreen( email = email) { }
+            RegisterPasswordScreen( email = email,
+                onSuccess = {
+                    response -> navController.navigate (
+                    "profileCreation/${response.Id}/${response.FacultyId}/${response.UniversityId}"
+                    )
+                    {
+                        popUpTo("emailRegistration") {
+                            inclusive = true
+                    }
+                }
+            }
+            )
+        }
+        composable(
+            route = "profileCreation/{userId}/{facultyId}/{universityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("facultyId") { type = NavType.IntType },
+                navArgument("universityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            ProfileCreationScreen(
+                userId = backStackEntry.arguments!!.getInt("userId"),
+                facultyId = backStackEntry.arguments!!.getInt("facultyId"),
+                universityId = backStackEntry.arguments!!.getInt("universityId")
+            )
         }
     }
 }

@@ -28,7 +28,7 @@ class EmailRegistrationViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
 
             try {
-                val emailRequest = EmailRequest(email = _uiState.value.email)
+                val emailRequest =  _uiState.value.email
                 Log.d("EmailRegistrationVM", "EmailRequest: $emailRequest")
                 val result = userRepository.registerEmail(emailRequest)
 
@@ -46,7 +46,7 @@ class EmailRegistrationViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = e.message ?: "Unknown error"
+                                errorMessage = "Pogrešan email"
                             )
                         }
                     }
@@ -55,7 +55,45 @@ class EmailRegistrationViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message
+                        errorMessage = "ovde javlja gresku"
+                    )
+                }
+            }
+        }
+    }
+    fun checkEmail (onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
+            try{
+                val emailRequest = _uiState.value.email
+                val result = userRepository.checkEmail(emailRequest)
+                result.fold(
+                    onSuccess = { msg ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                successMessage = msg,
+                                errorMessage = null
+                            )
+                        }
+                        onSuccess()
+                    },
+                    onFailure = { e ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = "Morate aktivirati email nalog"
+                            )
+                        }
+                    }
+                )
+            }
+            catch (e: Exception)
+            {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "velika greska"
                     )
                 }
             }

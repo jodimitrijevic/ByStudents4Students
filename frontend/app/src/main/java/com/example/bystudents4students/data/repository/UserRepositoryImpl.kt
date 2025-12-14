@@ -4,6 +4,7 @@ import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.StudyProgram
@@ -29,14 +30,32 @@ class UserRepositoryImpl @Inject constructor(
         apiService.updateUserProfile(userId, profileRequest)
     }
 
-    override suspend fun registerEmail(email: EmailRequest): Result<String> {
+    override suspend fun registerEmail(email: String): Result<String> {
         return try {
-            val resp: Response<String> = apiService.registerEmail(email)
+            val response = apiService.registerEmail(EmailRequest(email))
 
-            return if (resp.isSuccessful) {
-                Result.success(resp.body() ?: "Activation email sent.")
+            if (response.isSuccessful) {
+                Result.success(response.body()!!.message)
             } else {
-                Result.failure(Exception(resp.errorBody()?.string() ?: "Email already exist or the password is weak!"))
+                Result.failure(
+                    Exception(response.errorBody()?.string() ?: "Request failed")
+                )
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun checkEmail(email: String): Result<String> {
+        return try {
+            val response = apiService.checkEmail(email)
+
+            if (response.isSuccessful) {
+                Result.success(response.body()!!.message)
+            } else {
+                Result.failure(
+                    Exception(response.errorBody()?.string() ?: "Request failed")
+                )
             }
         } catch (e: Exception) {
             Result.failure(e)

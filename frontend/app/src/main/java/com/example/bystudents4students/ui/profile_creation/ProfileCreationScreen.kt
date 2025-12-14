@@ -23,7 +23,9 @@ import androidx.compose.foundation.verticalScroll
 @Composable
 fun ProfileCreationScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
-    facultyId: Int = 7
+    userId: Int,
+    facultyId: Int,
+    universityId: Int,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()

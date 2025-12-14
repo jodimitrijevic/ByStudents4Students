@@ -1,4 +1,5 @@
-﻿using backend.DTOs.TokenDirectory;
+﻿using backend.DTOs;
+using backend.DTOs.TokenDirectory;
 using backend.DTOs.UserDirectory;
 using backend.Models;
 using backend.Services.AuthDirectory;
@@ -19,13 +20,13 @@ namespace backend.Controllers
     {
 
         [HttpPost("register-email")]
-        public async Task<ActionResult> RegisterEmail([FromBody]string request)
+        public async Task<ActionResult<MessageResponse>> RegisterEmail([FromBody]StringRequest email)
         {
-            var isValid = await authService.CheckAndSaveEmailAsync(request);
+            var isValid = await authService.CheckAndSaveEmailAsync(email.Email);
             if (!isValid)
-                return BadRequest("Invalid email or domain.");
+                return BadRequest( new MessageResponse { Message = "Invalid email or domain." } );
 
-            return Ok("Activation email sent.");
+            return Ok(new MessageResponse { Message = "Activation email sent." } );
         }
 
         [HttpPost("register")]
@@ -82,13 +83,13 @@ namespace backend.Controllers
         }
 
         [HttpGet("check")]
-        public async Task<ActionResult> CheckUser(string email)
+        public async Task<ActionResult> CheckUser([FromQuery] string email)
         {
             var success = await authService.CheckUserAsync(email);
             if (!success)
-                return BadRequest("Expired token or email already exists.");
+                return BadRequest(new MessageResponse { Message = "Expired token or email already exists." });
 
-            return Ok("User checked successfully.");
+            return Ok(new MessageResponse { Message = "User checked successfully." });
         }
 
     }

@@ -21,7 +21,7 @@ class UserProfileViewModel @Inject constructor(
 
     init {
         // Hardkodovan ID za testiranje
-        loadUserProfile(1)
+        loadUserProfile(5)
     }
 
     fun loadUserProfile(userId: Int) {
