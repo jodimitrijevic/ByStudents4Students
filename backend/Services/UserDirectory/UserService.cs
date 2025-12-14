@@ -59,6 +59,11 @@ namespace backend.Services.UserDirectory
 
             _mapper.Map(dto, user);
 
+            if (!string.IsNullOrEmpty(dto.ProfileImage))
+            {
+                user.ProfileImage = dto.ProfileImage;
+            }
+
             if (dto.InterestIds != null)
             {
                 user.Interests.Clear();

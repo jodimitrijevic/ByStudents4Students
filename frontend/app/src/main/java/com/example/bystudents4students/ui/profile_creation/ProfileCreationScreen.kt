@@ -1,5 +1,9 @@
 package com.example.bystudents4students.ui.profile_creation
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -7,26 +11,63 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.example.bystudents4students.data.model.InterestCategory
 import com.example.bystudents4students.data.model.StudyProgram
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.launch
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileCreationScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
-    facultyId: Int = 7
+    userId: Int,
+    facultyId: Int,
+    universityId: Int,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
+
+    val firstNameError = viewModel.getNameErrorMessage(uiState.firstName)
+    val lastNameError = viewModel.getNameErrorMessage(uiState.lastName)
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = "Zatvori",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.clearErrorMessage()
+            }
+        }
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.setProfileImage(uri)
+        }
+    }
+
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.loadData(facultyId)
@@ -34,19 +75,20 @@ fun ProfileCreationScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Kreiraj Profil") },
-                // dodaj navigaciju nazad
+            CenterAlignedTopAppBar(
+                title = { Text("Kreiraj Profil") }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Button(
                 onClick = {
                     if (uiState.isFormValid) {
-                        val request = viewModel.gatherProfileData()
-                        viewModel.submitProfile(3, request) // Postavi pravi userId
+                        viewModel.submitProfile(userId = userId, context = context) 
                     } else {
-                        // ovde bi trebalo prikazati Snackbar ili Toast
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Molimo popunite sva obavezna polja.")
+                        }
                     }
                 },
                 modifier = Modifier
@@ -64,91 +106,175 @@ fun ProfileCreationScreen(
             modifier = Modifier
                 .padding(paddingValues)
                 .padding(horizontal = 24.dp)
-                .verticalScroll(scrollState),
+                .verticalScroll(scrollState)
+                .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            ProfileImagePicker()
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Otpremi profilnu sliku", style = MaterialTheme.typography.bodyMedium)
-            Spacer(modifier = Modifier.height(32.dp))
-
-            OutlinedTextField(
-                value = uiState.firstName,
-                onValueChange = viewModel::setFirstName,
-                label = { Text("Ime") },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            )
-
-            OutlinedTextField(
-                value = uiState.lastName,
-                onValueChange = viewModel::setLastName,
-                label = { Text("Prezime") },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            )
-
-            DropdownField(
-                label = "Nivo studija",
-                options = uiState.studyLevels,
-                selectedOption = uiState.studyLevel,
-                onSelect = { viewModel.setStudyLevel(it) }
-            )
-
-            ProgramDropdown(
-                programs = viewModel.filteredPrograms,
-                selectedId = uiState.selectedStudyProgramId,
-                onSelect = { viewModel.setStudyProgram(it) }
-            )
-
-            DropdownField(
-                label = "Godina studija",
-                options = viewModel.filteredYearsOfStudy.map { it.toString() },
-                selectedOption = if (uiState.yearOfStudy > 0) uiState.yearOfStudy.toString() else "",
-                onSelect = { viewModel.setYearOfStudy(it.toIntOrNull() ?: 0) }
-            )
-
-            DropdownField(
-                label = "Pol",
-                options = uiState.genders,
-                selectedOption = uiState.gender,
-                onSelect = { viewModel.setGender(it) }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            InterestsSelection(
-                categories = uiState.interestCategories,
-                selectedInterests = uiState.selectedInterestIds,
-                onToggle = viewModel::toggleInterest
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (uiState.errorMessage != null) {
-                Text(uiState.errorMessage!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                    ProfileImagePicker(
+                        imageUri = uiState.profileImageUri,
+                        onPickImage = { launcher.launch("image/*") },
+                        onRemoveImage = { viewModel.setProfileImage(null) }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = uiState.firstName,
+                        onValueChange = viewModel::setFirstName,
+                        label = { Text("Ime") },
+                        isError = firstNameError != null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (firstNameError != null) {
+                        Text(
+                            text = firstNameError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = uiState.lastName,
+                        onValueChange = viewModel::setLastName,
+                        label = { Text("Prezime") },
+                        isError = lastNameError != null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (lastNameError != null) {
+                        Text(
+                            text = lastNameError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(96.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    DropdownField(
+                        label = "nivo studija",
+                        options = uiState.studyLevels,
+                        selectedOption = uiState.studyLevel,
+                        onSelect = { viewModel.setStudyLevel(it) }
+                    )
+                    ProgramDropdown(
+                        programs = viewModel.filteredPrograms,
+                        selectedId = uiState.selectedStudyProgramId,
+                        onSelect = { viewModel.setStudyProgram(it) }
+                    )
+                    DropdownField(
+                        label = "godina studija",
+                        options = viewModel.filteredYearsOfStudy.map { it.toString() },
+                        selectedOption = if (uiState.yearOfStudy > 0) uiState.yearOfStudy.toString() else "",
+                        onSelect = { viewModel.setYearOfStudy(it.toIntOrNull() ?: 0) }
+                    )
+                    DropdownField(
+                        label = "pol",
+                        options = uiState.genders,
+                        selectedOption = uiState.gender,
+                        onSelect = { viewModel.setGender(it) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    InterestsSelection(
+                        categories = uiState.interestCategories,
+                        selectedInterests = uiState.selectedInterestIds,
+                        onToggle = viewModel::toggleInterest
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-fun ProfileImagePicker() {
+fun ProfileImagePicker(
+    imageUri: Uri?,
+    onPickImage: () -> Unit,
+    onRemoveImage: () -> Unit
+) {
     Box(
-        modifier = Modifier
-            .size(100.dp)
-            .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
-            .clickable { /* Pokreni logiku za odabir slike */ },
-        contentAlignment = Alignment.Center
+        modifier = Modifier.size(130.dp),
     ) {
-        Icon(
-            imageVector = Icons.Default.AddAPhoto,
-            contentDescription = "Upload Picture",
-            modifier = Modifier.size(40.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                .clickable(enabled = imageUri == null) { onPickImage() }
+                .align(Alignment.Center),
+            contentAlignment = Alignment.Center
+        ) {
+            if (imageUri == null) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Default profile image",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(80.dp)
+                )
+            } else {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = "Profile image",
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .background(
+                    color = if (imageUri == null)
+                        MaterialTheme.colorScheme.primary
+                    else
+                        Color.Black.copy(alpha = 0.35f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    if (imageUri == null) onPickImage() else onRemoveImage()
+                }
+                .align(Alignment.BottomEnd),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (imageUri == null) Icons.Default.Add else Icons.Default.Close,
+                contentDescription = if (imageUri == null) "Add image" else "Remove image",
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 
@@ -215,7 +341,7 @@ fun ProgramDropdown(
             value = selectedName,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Studijski program") },
+            label = { Text("studijski program") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor().fillMaxWidth()
         )
@@ -240,44 +366,54 @@ fun ProgramDropdown(
 
 @Composable
 fun InterestsSelection(
-    categories: List<com.example.bystudents4students.data.model.InterestCategory>,
+    categories: List<InterestCategory>,
     selectedInterests: Set<Int>,
     onToggle: (Int) -> Unit
 ) {
-    if (categories.isEmpty()) {
-        if (categories.isEmpty()) return
-    }
-
-    Text(
-        "Interesovanja",
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 8.dp)
-    )
+    if (categories.isEmpty()) return
 
     categories.forEach { category ->
         Text(
             category.name,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 4.dp)
+                .wrapContentWidth(Alignment.CenterHorizontally)
         )
 
-        Column {
-            category.interests.forEach { interest ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggle(interest.id) }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        val interests = category.interests
+        val chunked = interests.chunked((interests.size + 1) / 2)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            chunked.forEach { columnInterests ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Checkbox(
-                        checked = selectedInterests.contains(interest.id),
-                        onCheckedChange = { onToggle(interest.id) }
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(interest.name)
+                    columnInterests.forEach { interest ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggle(interest.id) }
+                                .padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = selectedInterests.contains(interest.id),
+                                onCheckedChange = { onToggle(interest.id) },
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                interest.name,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                 }
             }
         }
