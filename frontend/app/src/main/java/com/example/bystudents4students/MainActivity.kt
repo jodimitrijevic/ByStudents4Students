@@ -1,5 +1,6 @@
 package com.example.bystudents4students
 
+import CreateMeetingScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,7 +11,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
-import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 import com.example.bystudents4students.ui.theme.ByStudents4StudentsTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -29,8 +29,9 @@ class MainActivity : ComponentActivity() {
 //                    UserProfileScreen()
 //                    ProfileCreationScreen()
 //                    EmailRegistrationScreen();
-                    AppNavGraph()
+//                    AppNavGraph()
 //                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
+                    CreateMeetingScreen()
                 }
             }
         }

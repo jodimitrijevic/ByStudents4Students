@@ -1,0 +1,426 @@
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import com.example.bystudents4students.ui.meeting_creation.CreateMeetingUiState
+import java.time.Instant
+import java.time.ZoneId
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CreateMeetingScreen(
+    viewModel: CreateMeetingViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Kreiraj sastanak",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            )
+        }
+    ) { innerPadding ->
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CreateMeetingContent(uiState, viewModel)
+        }
+    }
+}
+
+@Composable
+fun CreateMeetingContent(
+    uiState: CreateMeetingUiState,
+    viewModel: CreateMeetingViewModel
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+
+        CardSection(title = "Osnovne informacije") {
+
+            OutlinedTextField(
+                value = uiState.title,
+                onValueChange = viewModel::setTitle,
+                label = { Text("Naziv sastanka") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            DropdownField(
+                label = "tip aktivnosti",
+                options = uiState.activityTypes.map { it.name },
+                selectedOption = uiState.selectedActivityType?.name ?: "",
+                onSelect = { name ->
+                    val selected = uiState.activityTypes.find { it.name == name }
+                    viewModel.selectActivityType(selected)
+                }
+            )
+
+            if (uiState.selectedActivityType?.name in listOf("Učenje", "Projekat")) {
+                DropdownField(
+                    label = "predmet",
+                    options = uiState.subjects.map { it.name },
+                    selectedOption = uiState.selectedSubject?.name ?: "",
+                    onSelect = { name ->
+                        val subject = uiState.subjects.find { it.name == name }
+                        viewModel.selectSubject(subject)
+                    }
+                )
+            }
+        }
+
+        CardSection(title = "Način sastanka") {
+
+            DropdownField(
+                label = "tip sastanka",
+                options = listOf("Onlajn", "Uživo"),
+                selectedOption = uiState.meetingMode ?: "",
+                onSelect = viewModel::setMeetingMode
+            )
+
+            if (uiState.meetingMode == "Uživo") {
+                OutlinedTextField(
+                    value = uiState.location,
+                    onValueChange = viewModel::setLocation,
+                    label = { Text("Lokacija") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (uiState.meetingMode == "Onlajn") {
+                DropdownField(
+                    label = "Aplikacija",
+                    options = listOf("Zoom", "Google Meet", "Teams", "Discord"),
+                    selectedOption = uiState.selectedOnlineApp ?: "",
+                    onSelect = viewModel::selectOnlineApp
+                )
+            }
+        }
+
+        CardSection(title = "Grupa") {
+
+            DropdownField(
+                label = "tip grupe",
+                options = uiState.groupTypes,
+                selectedOption = uiState.selectedGroupType ?: "",
+                onSelect = viewModel::selectGroupType
+            )
+
+            if (uiState.selectedGroupType != "1-na-1") {
+                Text("Broj učesnika")
+
+                ParticipantCountStepper(
+                    count = uiState.participantCount,
+                    groupType = uiState.selectedGroupType,
+                    onCountChange = viewModel::setParticipantCount
+                )
+            }
+
+            DropdownField(
+                label = "preferirani pol",
+                options = uiState.genderOptions,
+                selectedOption = uiState.selectedGender,
+                onSelect = viewModel::selectGender
+            )
+        }
+
+        CardSection(title = "Vreme sastanka") {
+
+            TimePickerField(
+                label = "Vreme od",
+                time = uiState.timeFrom,
+                onTimeSelected = viewModel::setTimeFrom
+            )
+
+            TimePickerField(
+                label = "Vreme do",
+                time = uiState.timeTo,
+                onTimeSelected = viewModel::setTimeTo
+            )
+
+            DatePickerField(
+                label = "Datum sastanka",
+                date = uiState.date,
+                onDateSelected = viewModel::setDate
+            )
+        }
+    }
+}
+
+@Composable
+fun CardSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                content()
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DropdownField(
+    label: String,
+    options: List<String>,
+    selectedOption: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val displayText = if (selectedOption.isNotBlank()) selectedOption else "Odaberite $label"
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier.padding(vertical = 8.dp)
+    ) {
+        OutlinedTextField(
+            value = displayText,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor().fillMaxWidth()
+        )
+
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerField(
+    label: String,
+    time: String,
+    onTimeSelected: (String) -> Unit
+) {
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        OutlinedTextField(
+            value = time,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = null,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.outline,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline
+            ),
+            modifier = Modifier.weight(1f)
+        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Icon(
+            Icons.Default.AccessTime,
+            contentDescription = "Pick time",
+            modifier = Modifier
+                .size(48.dp)
+                .clickable { showPicker = true }
+                .padding(12.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+    }
+
+    if (showPicker) {
+        val timeState = rememberTimePickerState()
+
+        Dialog(onDismissRequest = { showPicker = false }) {
+            Surface(shape = MaterialTheme.shapes.medium) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TimeInput(state = timeState)
+
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { showPicker = false }) { Text("Poništi") }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(
+                            onClick = {
+                                val formatted = "%02d:%02d".format(timeState.hour, timeState.minute)
+                                onTimeSelected(formatted)
+                                showPicker = false
+                            }
+                        ) {
+                            Text("OK")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerField(
+    label: String,
+    date: String,
+    onDateSelected: (String) -> Unit
+) {
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = date,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = null,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.outline,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline
+            ),
+            modifier = Modifier.weight(1f)
+        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Icon(
+            imageVector = Icons.Default.DateRange,
+            contentDescription = "Pick date",
+            modifier = Modifier
+                .size(48.dp)
+                .clickable { showPicker = true }
+                .padding(12.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+    }
+
+    if (showPicker) {
+        val dateState = rememberDatePickerState()
+
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val selectedDateMillis = dateState.selectedDateMillis
+                        if (selectedDateMillis != null) {
+                            val selectedDate = Instant.ofEpochMilli(selectedDateMillis)
+                                .atZone(ZoneId.systemDefault())
+                                .toLocalDate()
+                            onDateSelected(selectedDate.toString())
+                        }
+                        showPicker = false
+                    }
+                ) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text("Poništi")
+                }
+            }
+        ) {
+            DatePicker(state = dateState)
+        }
+    }
+}
+
+@Composable
+fun ParticipantCountStepper(
+    count: Int,
+    groupType: String?,
+    onCountChange: (Int) -> Unit
+) {
+    val (min, max) = when (groupType) {
+        "Mala grupa" -> 2 to 5
+        "Velika grupa" -> 6 to 50
+        else -> 2 to 2
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        IconButton(
+            onClick = {
+                if (count > min) onCountChange(count - 1)
+            }
+        ) {
+            Icon(Icons.Default.Remove, contentDescription = null)
+        }
+
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        IconButton(
+            onClick = {
+                if (count < max) onCountChange(count + 1)
+            }
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+        }
+    }
+}
