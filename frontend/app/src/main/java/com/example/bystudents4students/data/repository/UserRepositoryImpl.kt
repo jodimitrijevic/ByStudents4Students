@@ -8,6 +8,7 @@ import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -116,6 +117,30 @@ class UserRepositoryImpl @Inject constructor(
                             ?: "Registration failed"
                     )
                 )
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun login(email: String, password: String): Result<TokenResponse> {
+        return try {
+            val loginRequest = PasswordRequest(
+                Email = email,
+                PasswordHash = password
+            )
+            val response = apiService.login(loginRequest)
+
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null) {
+                    Result.success(body)
+                } else {
+                    Result.failure(Exception("Empty response body"))
+                }
+            } else {
+                val errorBody = response.errorBody()?.string()
+                Result.failure(Exception(errorBody ?: "Login failed"))
             }
         } catch (e: Exception) {
             Result.failure(e)

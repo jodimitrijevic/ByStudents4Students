@@ -13,6 +13,7 @@ import retrofit2.http.Part
 import retrofit2.http.PartMap
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
+import com.example.bystudents4students.data.model.TokenResponse
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Body
@@ -48,4 +49,6 @@ interface ApiService {
     @POST("Auth/register")
     suspend fun register(@Body request: PasswordRequest): Response<RegistrationResponse>
 
+    @POST("Auth/login")
+    suspend fun login(@Body request:PasswordRequest ) : Response<TokenResponse>
 }
