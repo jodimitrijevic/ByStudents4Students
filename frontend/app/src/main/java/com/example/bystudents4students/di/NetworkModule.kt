@@ -1,6 +1,7 @@
 package com.example.bystudents4students.di
 
 import com.example.bystudents4students.data.api.ApiService
+import com.example.bystudents4students.data.api.MeetingApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,4 +33,9 @@ object NetworkModule {
     @Singleton
     fun provideUserApi(retrofit: Retrofit): ApiService =
         retrofit.create(ApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideMeetingApi(retrofit: Retrofit): MeetingApi =
+        retrofit.create(MeetingApi::class.java)
 }

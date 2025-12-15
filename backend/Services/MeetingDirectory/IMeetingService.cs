@@ -1,5 +1,5 @@
 ﻿using backend.Models;
-using backend.DTOs;
+using backend.DTOs.MeetingDirectory;
 
 namespace backend.Services.MeetingDirectory
 {
@@ -7,8 +7,8 @@ namespace backend.Services.MeetingDirectory
     {
         Task<List<Meeting>> GetAllMeetingsAsync();
         Task<Meeting?> GetMeetingByIdAsync(int id);
-        Task<Meeting> CreateMeetingAsync(MeetingCreateUpdateDto meetingDto);
-        Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateUpdateDto meetingDto); // Dodali smo Update
+        Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto);
+        Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateDto meetingDto); 
         Task<bool> DeleteMeetingAsync(int id);
     }
 }

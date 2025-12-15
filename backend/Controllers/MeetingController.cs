@@ -1,5 +1,5 @@
 ﻿using backend.Models;
-using backend.DTOs;
+using backend.DTOs.MeetingDirectory;
 using backend.Services.MeetingDirectory;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,14 +32,14 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Meeting>> Create(MeetingCreateUpdateDto meetingDto) // Koristimo DTO
+        public async Task<ActionResult<Meeting>> Create([FromBody] MeetingCreateDto meetingDto)
         {
             var created = await _service.CreateMeetingAsync(meetingDto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Meeting>> Update(int id, MeetingCreateUpdateDto meetingDto) // Koristimo DTO
+        public async Task<ActionResult<Meeting>> Update(int id, [FromBody] MeetingCreateDto meetingDto)
         {
             var updated = await _service.UpdateMeetingAsync(id, meetingDto);
             if (updated == null) return NotFound();

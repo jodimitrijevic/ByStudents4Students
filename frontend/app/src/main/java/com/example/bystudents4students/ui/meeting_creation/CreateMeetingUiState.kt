@@ -15,25 +15,20 @@ data class CreateMeetingUiState(
     val meetingMode: String? = null,
 
     val location: String = "",
-    val selectedOnlineApp: String? = null,
 
     val timeFrom: String = "",
     val timeTo: String = "",
     val date: String = "",
 
+    val typeOptions: List<String> = listOf("Javni sastanak", "Privatni sastanak"),
+    val selectedType: String = "Javni sastanak",
+
+    val groupTypes: List<String> = listOf("1-na-1", "Mala grupa", "Velika grupa"),
+    val selectedGroupType: String? = null,
     val participantCount: Int = 2,
 
-    val genderOptions: List<String> = listOf(
-        "Nije bitno",
-        "Muško",
-        "Žensko"
-    ),
+    val genderOptions: List<String> = listOf("Nije bitno", "Muško", "Žensko"),
     val selectedGender: String = "Nije bitno",
 
-    val groupTypes: List<String> = listOf(
-        "1-na-1",
-        "Mala grupa",
-        "Velika grupa"
-    ),
-    val selectedGroupType: String? = null
+    val userId: Int = 1
 )

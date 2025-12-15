@@ -1,9 +1,12 @@
+package com.example.bystudents4students.ui.meeting_creation
+
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,10 +19,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
-import com.example.bystudents4students.ui.meeting_creation.CreateMeetingUiState
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
 import java.time.ZoneId
 
+@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateMeetingScreen(
@@ -54,11 +58,16 @@ fun CreateMeetingScreen(
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateMeetingContent(
     uiState: CreateMeetingUiState,
     viewModel: CreateMeetingViewModel
 ) {
+    var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -67,12 +76,18 @@ fun CreateMeetingContent(
     ) {
 
         CardSection(title = "Osnovne informacije") {
-
             OutlinedTextField(
                 value = uiState.title,
                 onValueChange = viewModel::setTitle,
                 label = { Text("Naziv sastanka") },
                 modifier = Modifier.fillMaxWidth()
+            )
+
+            DropdownField(
+                label = "Tip sastanka",
+                options = uiState.typeOptions,
+                selectedOption = uiState.selectedType,
+                onSelect = viewModel::setType
             )
 
             DropdownField(
@@ -115,19 +130,9 @@ fun CreateMeetingContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            if (uiState.meetingMode == "Onlajn") {
-                DropdownField(
-                    label = "Aplikacija",
-                    options = listOf("Zoom", "Google Meet", "Teams", "Discord"),
-                    selectedOption = uiState.selectedOnlineApp ?: "",
-                    onSelect = viewModel::selectOnlineApp
-                )
-            }
         }
 
         CardSection(title = "Grupa") {
-
             DropdownField(
                 label = "tip grupe",
                 options = uiState.groupTypes,
@@ -154,7 +159,6 @@ fun CreateMeetingContent(
         }
 
         CardSection(title = "Vreme sastanka") {
-
             TimePickerField(
                 label = "Vreme od",
                 time = uiState.timeFrom,
@@ -171,6 +175,36 @@ fun CreateMeetingContent(
                 label = "Datum sastanka",
                 date = uiState.date,
                 onDateSelected = viewModel::setDate
+            )
+        }
+
+        Button(onClick = {
+            errorMessage = null
+            successMessage = null
+            viewModel.createMeeting(
+                onSuccess = {
+                    successMessage = "Sastanak uspešno kreiran!"
+                },
+                onError = { error ->
+                    errorMessage = error
+                }
+            )
+        }) {
+            Text("Kreiraj sastanak")
+        }
+
+        errorMessage?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        successMessage?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
@@ -315,6 +349,7 @@ fun TimePickerField(
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatePickerField(

@@ -13,5 +13,7 @@ public partial class Subject
 
     public int StudyYear { get; set; }
 
+    public virtual ICollection<Meeting> Meetings { get; set; } = new List<Meeting>();
+
     public virtual StudyProgram StudyProgram { get; set; } = null!;
 }

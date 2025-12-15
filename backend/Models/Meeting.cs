@@ -11,7 +11,7 @@ public partial class Meeting
 
     public int ActivityTypeId { get; set; }
 
-    public string? Subject { get; set; }
+    public int? SubjectId { get; set; }
 
     public string Gender { get; set; } = null!;
 
@@ -23,6 +23,8 @@ public partial class Meeting
 
     public string Location { get; set; } = null!;
 
+    public string GroupType { get; set; } = null!;
+
     public int ParticipantCount { get; set; }
 
     public string Type { get; set; } = null!;
@@ -30,6 +32,8 @@ public partial class Meeting
     public int UserId { get; set; }
 
     public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
+
+    public virtual Subject? Subject { get; set; }
 
     public virtual User User { get; set; } = null!;
 

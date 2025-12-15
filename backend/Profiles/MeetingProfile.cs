@@ -1,5 +1,5 @@
 ﻿using AutoMapper;
-using backend.DTOs;
+using backend.DTOs.MeetingDirectory;
 using backend.Models;
 
 namespace backend.Profiles
@@ -8,7 +8,7 @@ namespace backend.Profiles
     {
         public MeetingProfile()
         {
-            CreateMap<MeetingCreateUpdateDto,Meeting>();
+            CreateMap<MeetingCreateDto,Meeting>();
         }
     }
 }

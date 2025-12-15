@@ -143,21 +143,28 @@ CREATE TABLE "Meeting" (
     "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     "Title" VARCHAR(255) NOT NULL,
     "ActivityTypeID" INT NOT NULL,
-    "Subject" VARCHAR(100),
+    "SubjectID" INT,
     "Gender" VARCHAR(50) NOT NULL,
     "TimeFrom" TIME NOT NULL,
     "TimeTo" TIME NOT NULL,
     "Date" DATE NOT NULL,
     "Location" VARCHAR(255) NOT NULL,
+	"GroupType" VARCHAR(50) NOT NULL,
     "ParticipantCount" INT NOT NULL,
-    "Type" VARCHAR(100) NOT NULL,
+    "Type" VARCHAR(50) NOT NULL,
     "UserID" INT NOT NULL,
 
     CONSTRAINT fk_meeting_user
         FOREIGN KEY ("UserID")
         REFERENCES "User" ("ID")
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_meeting_subject
+        FOREIGN KEY ("SubjectID")
+        REFERENCES "Subject" ("ID")
+        ON DELETE SET NULL
 );
+
 
 ------------------------------------------------------------
 -- MEETING USER (Many-to-Many)
