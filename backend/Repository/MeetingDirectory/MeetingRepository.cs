@@ -70,5 +70,19 @@ namespace backend.Repository.MeetingDirectory
                 .ThenByDescending(m => m.TimeFrom)
                 .ToListAsync();
         }
+        public async Task<List<Meeting>> GetActiveMeetingsForUserAsync(int userId)
+        {
+            var now = DateTime.Now;
+
+            return await _context.Meetings
+                .Include(m => m.User)
+                .Where(m => m.Users.Any(u => u.Id == userId))
+                .Where(m =>
+                    m.Date.ToDateTime(m.TimeFrom) > now
+                )
+                .OrderBy(m => m.Date)
+                .ThenBy(m => m.TimeFrom)
+                .ToListAsync();
+        }
     }
 }

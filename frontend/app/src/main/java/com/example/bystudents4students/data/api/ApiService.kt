@@ -4,6 +4,7 @@ import com.example.bystudents4students.data.model.BlockedUser
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
 import retrofit2.Response
@@ -36,4 +37,8 @@ interface ApiService {
 
     @GET("Meeting/history/{userId}")
     suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
+    @GET("Meeting/active/{userId}")
+    suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
+    @GET("Meeting/{id}")
+    suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
 }

@@ -1,5 +1,7 @@
 package com.example.bystudents4students.ui.meeting_history
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,11 +25,14 @@ import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.ui.my_profile.BottomNavigationBar
 import androidx.compose.ui.text.font.FontWeight
 
+@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    onNavigateToDetails: (Int) -> Unit = {},
+    onNavigateToStatistics: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -41,7 +46,7 @@ fun HistoryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: Prikaz statistike */ }) {
+                    IconButton(onClick = onNavigateToStatistics) {
                         Icon(Icons.Default.BarChart, contentDescription = "Statistika")
                     }
                 }
@@ -62,7 +67,7 @@ fun HistoryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(uiState.meetings, key = { it.id }) { meeting ->
-                    HistoryItem(meeting)
+                    HistoryItem(meeting,onNavigateToDetails)
                 }
             }
         }
@@ -70,11 +75,11 @@ fun HistoryScreen(
 }
 
 @Composable
-fun HistoryItem(meeting: MeetingHistory) {
+fun HistoryItem(meeting: MeetingHistory,onNavigateToDetails: (Int) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { /* TODO: Navigacija na detalje sastanka */ },
+            .clickable { onNavigateToDetails(meeting.id) },
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         shape = RoundedCornerShape(8.dp)

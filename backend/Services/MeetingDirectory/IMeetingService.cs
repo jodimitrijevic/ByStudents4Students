@@ -9,8 +9,9 @@ namespace backend.Services.MeetingDirectory
         Task<List<MeetingDetailsDto>> GetAllMeetingsAsync();
         Task<MeetingDetailsDto?> GetMeetingByIdAsync(int id);
         Task<MeetingDetailsDto> CreateMeetingAsync(MeetingCreateUpdateDto meetingDto);
-        Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateUpdateDto meetingDto); // Dodali smo Update
+        Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateUpdateDto meetingDto);
         Task<bool> DeleteMeetingAsync(int id);
         Task<List<MeetingDetailsDto>> GetMeetingHistoryForUserAsync(int userId);
+        Task<List<MeetingDetailsDto>> GetActiveMeetingsForUserAsync(int userId);
     }
 }

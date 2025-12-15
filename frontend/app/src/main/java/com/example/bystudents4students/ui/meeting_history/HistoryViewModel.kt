@@ -28,6 +28,7 @@ data class HistoryUiState(
     val isLoading: Boolean = false // Ostavljamo za buduću integraciju sa API-jem
 )
 
+@RequiresApi(Build.VERSION_CODES.O)
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     private val userRepository: UserRepository,
@@ -44,6 +45,7 @@ class HistoryViewModel @Inject constructor(
         loadMeetingHistory()
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun loadMeetingHistory() {
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {

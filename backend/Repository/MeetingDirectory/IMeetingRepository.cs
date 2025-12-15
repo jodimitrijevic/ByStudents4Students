@@ -8,8 +8,9 @@ namespace backend.Repository.MeetingDirectory
         Task<List<Meeting>> GetAllAsync();
         Task<Meeting?> GetByIdAsync(int id);
         Task<Meeting> CreateAsync(Meeting meeting);
-        Task<Meeting?> UpdateAsync(Meeting meeting); // Dodali smo Update
+        Task<Meeting?> UpdateAsync(Meeting meeting);
         Task<bool> DeleteAsync(int id);
         Task<List<Meeting>> GetMeetingHistoryForUserAsync(int userId);
+        Task<List<Meeting>> GetActiveMeetingsForUserAsync(int userId);
     }
 }

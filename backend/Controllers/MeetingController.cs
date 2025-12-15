@@ -60,5 +60,11 @@ namespace backend.Controllers
             var history = await _service.GetMeetingHistoryForUserAsync(userId);
             return Ok(history);
         }
+        [HttpGet("active/{userId}")]
+        public async Task<ActionResult<List<MeetingDetailsDto>>> GetActiveMeetings(int userId)
+        {
+            var activeMeetings = await _service.GetActiveMeetingsForUserAsync(userId);
+            return Ok(activeMeetings);
+        }
     }
 }

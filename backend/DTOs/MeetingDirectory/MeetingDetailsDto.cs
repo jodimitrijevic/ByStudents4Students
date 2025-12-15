@@ -4,6 +4,7 @@
     {
         public int Id { get; set; }
         public string Title { get; set; } = null!;
+        public string Subject { get; set; } = null!;
         public string Type { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public string Location { get; set; } = null!;

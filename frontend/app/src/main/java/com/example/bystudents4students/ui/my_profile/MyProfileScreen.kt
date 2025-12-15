@@ -38,7 +38,8 @@ val statuses = listOf("Dostupna za učenje", "Zauzeta", "Offline")
 fun MyProfileScreen(
     viewModel: MyProfileViewModel = hiltViewModel(),
     onNavigateToBlockedUsers: (Int) -> Unit,
-    onNavigateToHistory: (Int) -> Unit
+    onNavigateToHistory: (Int) -> Unit,
+    onNavigateToActiveMeetings: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -123,6 +124,10 @@ fun MyProfileScreen(
                     onNavigateToHistory = {
                         val userId = uiState.userProfile?.id ?: viewModel.currentUserId
                         onNavigateToHistory(userId)
+                    },
+                    onNavigateToActiveMeetings = {
+                        val userId = uiState.userProfile?.id ?: viewModel.currentUserId
+                        onNavigateToActiveMeetings(userId)
                     }
                 )
 
@@ -347,7 +352,7 @@ fun ReputationCard(uiState: MyProfileUiState) {
 }
 
 @Composable
-fun SettingsCard(onNavigateToBlockedUsers: () -> Unit, onNavigateToHistory: () -> Unit) {
+fun SettingsCard(onNavigateToBlockedUsers: () -> Unit, onNavigateToHistory: () -> Unit,onNavigateToActiveMeetings: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -358,7 +363,7 @@ fun SettingsCard(onNavigateToBlockedUsers: () -> Unit, onNavigateToHistory: () -
             Spacer(modifier = Modifier.height(8.dp))
 
             SettingsItem(Icons.Default.Block, "Blokirani korisnici", onClick = onNavigateToBlockedUsers)
-            SettingsItem(Icons.Default.ChatBubble, "Aktivni sastanci") {}
+            SettingsItem(Icons.Default.ChatBubble, "Aktivni sastanci", onClick = onNavigateToActiveMeetings)
             SettingsItem(Icons.Default.History, "Istorija sastanaka", onClick = onNavigateToHistory)
         }
     }
