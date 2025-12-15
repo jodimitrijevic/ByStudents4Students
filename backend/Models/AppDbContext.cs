@@ -155,11 +155,17 @@ public partial class AppDbContext : DbContext
                 .HasColumnName("ID");
             entity.Property(e => e.ActivityTypeId).HasColumnName("ActivityTypeID");
             entity.Property(e => e.Gender).HasMaxLength(50);
+            entity.Property(e => e.GroupType).HasMaxLength(50);
             entity.Property(e => e.Location).HasMaxLength(255);
-            entity.Property(e => e.Subject).HasMaxLength(100);
+            entity.Property(e => e.SubjectId).HasColumnName("SubjectID");
             entity.Property(e => e.Title).HasMaxLength(255);
-            entity.Property(e => e.Type).HasMaxLength(100);
+            entity.Property(e => e.Type).HasMaxLength(50);
             entity.Property(e => e.UserId).HasColumnName("UserID");
+
+            entity.HasOne(d => d.Subject).WithMany(p => p.Meetings)
+                .HasForeignKey(d => d.SubjectId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_meeting_subject");
 
             entity.HasOne(d => d.User).WithMany(p => p.Meetings)
                 .HasForeignKey(d => d.UserId)
