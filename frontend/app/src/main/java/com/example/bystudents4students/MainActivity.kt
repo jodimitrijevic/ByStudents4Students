@@ -32,9 +32,9 @@ class MainActivity : ComponentActivity() {
 //                    UserProfileScreen()
 //                    ProfileCreationScreen()
 //                    EmailRegistrationScreen();
-//                    AppNavGraph()
+                    AppNavGraph()
 //                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
-                    CreateMeetingScreen()
+//                    CreateMeetingScreen()
                 }
             }
         }

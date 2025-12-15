@@ -7,6 +7,7 @@ import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import retrofit2.Response
 import java.io.File
@@ -19,5 +20,5 @@ interface UserRepository {
     suspend fun registerEmail(email: String): Result<String>
     suspend fun checkEmail(email: String): Result<String>
     suspend fun register(passwordRequest: PasswordRequest): Result<RegistrationResponse>
-
+    suspend fun login(email: String, password: String): Result<TokenResponse>
 }

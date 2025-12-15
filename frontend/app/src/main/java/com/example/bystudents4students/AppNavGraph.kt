@@ -5,9 +5,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.bystudents4students.ui.login.LoginScreen
+import com.example.bystudents4students.ui.main.MainScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
+import com.example.bystudents4students.ui.start_page.HomeScreen
 
 @Composable
 fun AppNavGraph() {
@@ -15,12 +18,20 @@ fun AppNavGraph() {
 
     NavHost(
         navController = navController,
-        startDestination = "emailRegistration"
+        startDestination = "home"
     ) {
+        composable("login") {
+            LoginScreen(navController = navController)
+        }
+        composable("home") {
+            HomeScreen(navController = navController)
+        }
+        composable("main") {
+            MainScreen(navController = navController)
+        }
         composable("emailRegistration") {
             EmailRegistrationScreen(navController = navController)
         }
-
         composable(
             route = "registerPassword/{email}",
             arguments = listOf(
