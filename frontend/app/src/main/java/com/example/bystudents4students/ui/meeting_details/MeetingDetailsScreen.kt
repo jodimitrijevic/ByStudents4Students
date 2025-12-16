@@ -114,7 +114,7 @@ fun DetailsContent(meeting: MeetingHistoryDetails, modifier: Modifier = Modifier
 }
 
 @Composable
-fun DetailRow(label: String, value: String) {
+fun DetailRow(label: String, value: String?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -128,7 +128,7 @@ fun DetailRow(label: String, value: String) {
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = value,
+            text = value ?: "Nije specificirano",
             style = MaterialTheme.typography.bodyLarge,
             color = Color.Gray
         )

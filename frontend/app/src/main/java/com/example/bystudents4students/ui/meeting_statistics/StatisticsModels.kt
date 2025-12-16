@@ -5,7 +5,7 @@ data class TypeStatistic(
     val count: Int
 )
 data class SubjectStatistic(
-    val subjectName: String,
+    val subjectName: String?,
     val count: Int
 )
 

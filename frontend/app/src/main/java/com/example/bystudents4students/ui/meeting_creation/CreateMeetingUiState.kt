@@ -30,5 +30,5 @@ data class CreateMeetingUiState(
     val genderOptions: List<String> = listOf("Nije bitno", "Muško", "Žensko"),
     val selectedGender: String = "Nije bitno",
 
-    val userId: Int = 4
+    val userId: Int = 5
 )

@@ -12,7 +12,7 @@ namespace backend.Services.MeetingDirectory
         // Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateDto meetingDto); 
         Task<List<MeetingDetailsDto>> GetAllMeetingsAsync();
         Task<MeetingDetailsDto?> GetMeetingByIdAsync(int id);
-        Task<MeetingDetailsDto> CreateMeetingAsync(MeetingCreateDto meetingDto);
+        Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto);
         Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateDto meetingDto);
         Task<bool> DeleteMeetingAsync(int id);
         Task<List<MeetingDetailsDto>> GetMeetingHistoryForUserAsync(int userId);

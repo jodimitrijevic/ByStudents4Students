@@ -29,8 +29,8 @@ class ActiveMeetingsViewModel @Inject constructor(
     val filteredMeetings: StateFlow<List<ActiveMeeting>> = _uiState.map { state ->
         state.allMeetings.filter { meeting ->
             when (state.selectedType) {
-                MeetingType.PRIVATE -> meeting.type.equals("Privatni", ignoreCase = true)
-                MeetingType.PUBLIC -> meeting.type.equals("Javni", ignoreCase = true)
+                MeetingType.PRIVATE -> meeting.type.equals("Privatni sastanak", ignoreCase = true)
+                MeetingType.PUBLIC -> meeting.type.equals("Javni sastanak", ignoreCase = true)
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

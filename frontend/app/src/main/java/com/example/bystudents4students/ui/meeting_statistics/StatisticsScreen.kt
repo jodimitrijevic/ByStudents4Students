@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -126,18 +125,20 @@ fun TypeStatisticsChart(stats: List<TypeStatistic>) {
 }
 
 @Composable
-fun HorizontalBarItem(label: String, count: Int, percentage: Float) {
+fun HorizontalBarItem(label: String?, count: Int, percentage: Float) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.width(100.dp),
-            style = MaterialTheme.typography.bodyMedium
-        )
+        if (label != null) {
+            Text(
+                text = label,
+                modifier = Modifier.width(100.dp),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         Spacer(modifier = Modifier.width(8.dp))
 
         Box(

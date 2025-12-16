@@ -94,7 +94,7 @@ fun MeetingTypeSelector(selectedType: MeetingType, onTypeSelected: (MeetingType)
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TypeButton(
-            label = "Privatan sastanak",
+            label = "Privatni sastanak",
             isSelected = selectedType == MeetingType.PRIVATE,
             onClick = { onTypeSelected(MeetingType.PRIVATE) },
             modifier = Modifier.weight(1f)
@@ -138,7 +138,7 @@ fun ActiveMeetingItem(meeting: ActiveMeeting, onClick: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val icon = if (meeting.type.equals("Privatni", ignoreCase = true)) Icons.Default.Person else Icons.Default.Group
+            val icon = if (meeting.type.equals("Privatni sastanak", ignoreCase = true)) Icons.Default.Person else Icons.Default.Group
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -149,7 +149,7 @@ fun ActiveMeetingItem(meeting: ActiveMeeting, onClick: () -> Unit) {
 
             Column {
                 Text(
-                    text = meeting.title.ifEmpty { meeting.subject },
+                    text = meeting.title.ifEmpty { meeting.subject ?: "Nema naziva" },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )

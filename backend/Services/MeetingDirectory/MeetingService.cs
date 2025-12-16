@@ -33,7 +33,7 @@ namespace backend.Services.MeetingDirectory
         }
         // public async Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto)
 
-        public async Task<MeetingDetailsDto> CreateMeetingAsync(MeetingCreateDto meetingDto)
+        public async Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto)
         {
             if (meetingDto.TimeFrom >= meetingDto.TimeTo)
                 throw new ArgumentException("Vreme nije validno");
@@ -43,14 +43,7 @@ namespace backend.Services.MeetingDirectory
 
             var meeting = _mapper.Map<Meeting>(meetingDto);
 
-            var user = await _repository.GetUserByIdAsync(meetingDto.UserId);
-            if (user == null)
-                throw new Exception("User not found");
-
-            meeting.Users = new List<User> { user };
-
-            var created = await _repository.CreateAsync(meeting);
-            return _mapper.Map<MeetingDetailsDto>(created);
+            return await _repository.CreateAsync(meeting);
         }
         
         // public async Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateDto meetingDto)
