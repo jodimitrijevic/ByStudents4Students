@@ -36,8 +36,8 @@ class MainActivity : ComponentActivity() {
 //                    EmailRegistrationScreen();
 //                    AppNavGraph()
 //                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
-//                    CreateMeetingScreen()
-                    AppNavHost()
+                    CreateMeetingScreen()
+//                    AppNavHost()
                 }
             }
         }

@@ -36,5 +36,12 @@ namespace backend.Controllers
             return Ok(faculty);
         }
 
+        [HttpGet("university/{universityId}")]
+        public async Task<ActionResult<List<FacultyDTO>>> GetByUniversity(int universityId)
+        {
+            var faculties = await _service.GetFacultiesByUniversityIdAsync(universityId);
+            return Ok(faculties);
+        }
+
     }
 }

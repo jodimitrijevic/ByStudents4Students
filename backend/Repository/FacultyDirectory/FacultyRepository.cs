@@ -28,6 +28,15 @@ namespace backend.Repository.FacultyDirectory
                                 .Include(f => f.University)
                                 .FirstOrDefaultAsync(f => f.Id == id);
         }
-        
+
+        public async Task<List<Faculty>> GetByUniversityIdAsync(int universityId)
+        {
+            return await _context.Faculties
+                                .Where(f => f.UniversityId == universityId)
+                                .Include(f => f.University)
+                                .Include(f => f.City)
+                                .ToListAsync();
+        }
+
     }
 }

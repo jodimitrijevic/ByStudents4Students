@@ -91,7 +91,7 @@ fun CreateMeetingContent(
             )
 
             DropdownField(
-                label = "tip aktivnosti",
+                label = "Tip aktivnosti",
                 options = uiState.activityTypes.map { it.name },
                 selectedOption = uiState.selectedActivityType?.name ?: "",
                 onSelect = { name ->
@@ -101,8 +101,39 @@ fun CreateMeetingContent(
             )
 
             if (uiState.selectedActivityType?.name in listOf("Učenje", "Projekat")) {
+
                 DropdownField(
-                    label = "predmet",
+                    label = "Univerzitet",
+                    options = uiState.universities.map { it.name },
+                    selectedOption = uiState.selectedUniversity?.name ?: "",
+                    onSelect = { name ->
+                        val uni = uiState.universities.find { it.name == name }
+                        viewModel.selectUniversity(uni)
+                    }
+                )
+
+                DropdownField(
+                    label = "Fakultet",
+                    options = uiState.faculties.map { it.name },
+                    selectedOption = uiState.selectedFaculty?.name ?: "",
+                    onSelect = { name ->
+                        val faculty = uiState.faculties.find { it.name == name }
+                        viewModel.selectFaculty(faculty)
+                    }
+                )
+
+                DropdownField(
+                    label = "Studijski program",
+                    options = uiState.studyPrograms.map { it.name },
+                    selectedOption = uiState.selectedStudyProgram?.name ?: "",
+                    onSelect = { name ->
+                        val program = uiState.studyPrograms.find { it.name == name }
+                        viewModel.selectStudyProgram(program)
+                    }
+                )
+
+                DropdownField(
+                    label = "Predmet",
                     options = uiState.subjects.map { it.name },
                     selectedOption = uiState.selectedSubject?.name ?: "",
                     onSelect = { name ->
@@ -116,7 +147,7 @@ fun CreateMeetingContent(
         CardSection(title = "Način sastanka") {
 
             DropdownField(
-                label = "tip sastanka",
+                label = "Način sastanka",
                 options = listOf("Onlajn", "Uživo"),
                 selectedOption = uiState.meetingMode ?: "",
                 onSelect = viewModel::setMeetingMode
@@ -134,7 +165,7 @@ fun CreateMeetingContent(
 
         CardSection(title = "Grupa") {
             DropdownField(
-                label = "tip grupe",
+                label = "Tip grupe",
                 options = uiState.groupTypes,
                 selectedOption = uiState.selectedGroupType ?: "",
                 onSelect = viewModel::selectGroupType
@@ -151,7 +182,7 @@ fun CreateMeetingContent(
             }
 
             DropdownField(
-                label = "preferirani pol",
+                label = "Preferirani pol",
                 options = uiState.genderOptions,
                 selectedOption = uiState.selectedGender,
                 onSelect = viewModel::selectGender
@@ -178,18 +209,29 @@ fun CreateMeetingContent(
             )
         }
 
-        Button(onClick = {
-            errorMessage = null
-            successMessage = null
-            viewModel.createMeeting(
-                onSuccess = {
-                    successMessage = "Sastanak uspešno kreiran!"
-                },
-                onError = { error ->
-                    errorMessage = error
-                }
-            )
-        }) {
+        val isFormValid =
+            uiState.title.isNotBlank() &&
+                    uiState.selectedActivityType != null &&
+                    uiState.timeFrom.isNotBlank() &&
+                    uiState.timeTo.isNotBlank() &&
+                    uiState.date.isNotBlank()
+
+        Button(
+            onClick = {
+                errorMessage = null
+                successMessage = null
+
+                viewModel.createMeeting(
+                    onSuccess = {
+                        successMessage = "Sastanak uspešno kreiran!"
+                    },
+                    onError = { error ->
+                        errorMessage = error
+                    }
+                )
+            },
+            enabled = isFormValid
+        ) {
             Text("Kreiraj sastanak")
         }
 

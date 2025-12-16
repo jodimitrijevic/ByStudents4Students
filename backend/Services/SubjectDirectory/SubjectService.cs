@@ -29,6 +29,13 @@ namespace backend.Services.SubjectDirectory
             if (subject == null) return null;
             return _mapper.Map<SubjectDTO>(subject);
         }
-            
+
+        public async Task<List<SubjectDTO>> GetByStudyProgramIdAsync(int studyProgramId)
+        {
+            var subjects = await _repository.GetByStudyProgramIdAsync(studyProgramId);
+            return _mapper.Map<List<SubjectDTO>>(subjects);
+        }
+
+
     }
 }

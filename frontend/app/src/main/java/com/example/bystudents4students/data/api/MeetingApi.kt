@@ -1,7 +1,11 @@
 package com.example.bystudents4students.data.api
 
+import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.Subject
+import com.example.bystudents4students.data.model.University
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -20,4 +24,25 @@ interface MeetingApi {
 
     @GET("Interest")
     suspend fun getAllInterests(): List<Interest>
+
+    @GET("University")
+    suspend fun getUniversities(): List<University>
+
+    @GET("Faculty")
+    suspend fun getAllFaculties(): List<Faculty>
+
+    @GET("Faculty/university/{universityId}")
+    suspend fun getFacultiesByUniversity(@Path("universityId") universityId: Int): List<Faculty>
+
+    @GET("StudyProgram")
+    suspend fun getAllStudyPrograms(): List<StudyProgram>
+
+    @GET("StudyProgram/faculty/{facultyId}")
+    suspend fun getStudyProgramsByFaculty(@Path("facultyId") facultyId: Int): List<StudyProgram>
+
+    @GET("Subject")
+    suspend fun getAllSubjects(): List<Subject>
+
+    @GET("Subject/study-program/{programId}")
+    suspend fun getSubjectsByProgram(@Path("programId") programId: Int): List<Subject>
 }

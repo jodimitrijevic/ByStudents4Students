@@ -2,9 +2,12 @@ package com.example.bystudents4students.ui.meeting_creation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.Subject
+import com.example.bystudents4students.data.model.University
 import com.example.bystudents4students.data.repository.MeetingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +54,108 @@ class CreateMeetingViewModel @Inject constructor(
     }
 
     fun selectActivityType(activityType: Interest?) {
-        _uiState.value = _uiState.value.copy(selectedActivityType = activityType, selectedSubject = null)
+        _uiState.update {
+            it.copy(
+                selectedActivityType = activityType,
+                selectedUniversity = null,
+                selectedFaculty = null,
+                selectedStudyProgram = null,
+                selectedSubject = null,
+                universities = emptyList(),
+                faculties = emptyList(),
+                studyPrograms = emptyList(),
+                subjects = emptyList()
+            )
+        }
+
+        if (activityType?.name in listOf("Učenje", "Projekat")) {
+            loadUniversities()
+        }
+    }
+
+    private fun loadUniversities() {
+        viewModelScope.launch {
+            val universities = meetingRepository.getUniversities()
+            _uiState.update { it.copy(universities = universities) }
+        }
+    }
+
+    fun selectUniversity(university: University?) {
+        _uiState.update {
+            it.copy(
+                selectedUniversity = university,
+                selectedFaculty = null,
+                selectedStudyProgram = null,
+                selectedSubject = null,
+                faculties = emptyList(),
+                studyPrograms = emptyList(),
+                subjects = emptyList()
+            )
+        }
+
+        loadFaculties(university?.id)
+    }
+
+    private fun loadFaculties(universityId: Int?) {
+        viewModelScope.launch {
+            val faculties = if (universityId == null) {
+                meetingRepository.getAllFaculties()
+            } else {
+                meetingRepository.getFacultiesByUniversity(universityId)
+            }
+
+            _uiState.update { it.copy(faculties = faculties) }
+        }
+    }
+
+    fun selectFaculty(faculty: Faculty?) {
+        _uiState.update {
+            it.copy(
+                selectedFaculty = faculty,
+                selectedStudyProgram = null,
+                selectedSubject = null,
+                studyPrograms = emptyList(),
+                subjects = emptyList()
+            )
+        }
+
+        loadStudyPrograms(faculty?.id)
+    }
+
+    private fun loadStudyPrograms(facultyId: Int?) {
+        viewModelScope.launch {
+            val programs = if (facultyId == null) {
+                meetingRepository.getAllStudyPrograms()
+            } else {
+                meetingRepository.getStudyProgramsByFaculty(facultyId)
+            }
+
+            _uiState.update { it.copy(studyPrograms = programs) }
+        }
+    }
+
+    fun selectStudyProgram(program: StudyProgram?) {
+        _uiState.update {
+            it.copy(
+                selectedStudyProgram = program,
+                selectedSubject = null,
+                subjects = emptyList()
+            )
+        }
+
+        loadSubjects(program?.id)
+    }
+
+    private fun loadSubjects(programId: Int?) {
+        viewModelScope.launch {
+            val subjects = if (programId == null) {
+                meetingRepository.getAllSubjects()
+            } else {
+                meetingRepository.getSubjectsByProgram(programId)
+            }
+
+            _uiState.update { it.copy(subjects = subjects) }
+        }
     }
 
     fun setSubjects(subjects: List<Subject>) {
@@ -138,6 +242,20 @@ class CreateMeetingViewModel @Inject constructor(
         }
         if (ui.meetingMode == "Uživo" && ui.location.isBlank()) {
             onError("Lokacija je obavezna za uživo sastanke")
+            return
+        }
+        if (ui.selectedActivityType?.name in listOf("Učenje", "Projekat")) {
+            if (ui.selectedSubject == null) {
+                onError("Izaberite predmet")
+                return
+            }
+        }
+        if (ui.timeFrom.isBlank() || ui.timeTo.isBlank()) {
+            onError("Izaberite vreme sastanka")
+            return
+        }
+        if (ui.date.isBlank()) {
+            onError("Izaberite datum")
             return
         }
 

@@ -33,5 +33,12 @@ namespace backend.Controllers
             if (subject == null) return NotFound();
             return Ok(subject);
         }
+
+        [HttpGet("study-program/{studyProgramId}")]
+        public async Task<ActionResult<List<SubjectDTO>>> GetByStudyProgramId(int studyProgramId)
+        {
+            var subjects = await _service.GetByStudyProgramIdAsync(studyProgramId);
+            return Ok(subjects);
+        }
     }
 }

@@ -7,5 +7,6 @@ namespace backend.Services.FacultyDirectory
     {
         Task<List<FacultyDTO>> GetAllFacultyAsync();
 	    Task<FacultyDTO?> GetFacultyByIdAsync(int id);
+        Task<List<FacultyDTO>> GetFacultiesByUniversityIdAsync(int universityId);
     }
 }

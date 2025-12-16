@@ -1,8 +1,12 @@
 package com.example.bystudents4students.data.repository
 
 import com.example.bystudents4students.data.api.MeetingApi
+import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.Subject
+import com.example.bystudents4students.data.model.University
 import retrofit2.Response
 import javax.inject.Inject
 
@@ -21,5 +25,33 @@ class MeetingRepositoryImpl @Inject constructor(
 
     override suspend fun getInterests(): List<Interest> {
         return apiService.getAllInterests()
+    }
+
+    override suspend fun getUniversities(): List<University> {
+        return apiService.getUniversities()
+    }
+
+    override suspend fun getAllFaculties(): List<Faculty> {
+        return apiService.getAllFaculties()
+    }
+
+    override suspend fun getFacultiesByUniversity(universityId: Int): List<Faculty> {
+        return apiService.getFacultiesByUniversity(universityId)
+    }
+
+    override suspend fun getAllStudyPrograms(): List<StudyProgram> {
+        return apiService.getAllStudyPrograms()
+    }
+
+    override suspend fun getStudyProgramsByFaculty(facultyId: Int): List<StudyProgram> {
+        return apiService.getStudyProgramsByFaculty(facultyId)
+    }
+
+    override suspend fun getAllSubjects(): List<Subject> {
+        return apiService.getAllSubjects()
+    }
+
+    override suspend fun getSubjectsByProgram(programId: Int): List<Subject> {
+        return apiService.getSubjectsByProgram(programId)
     }
 }

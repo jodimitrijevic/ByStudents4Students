@@ -18,5 +18,12 @@ namespace backend.Repository.SubjectDirectory
         public async Task<Subject?> GetByIdAsync(int id)
             => await _context.Subjects.FindAsync(id);
 
+        public async Task<List<Subject>> GetByStudyProgramIdAsync(int studyProgramId)
+        {
+            return await _context.Subjects
+                .Where(s => s.StudyProgramId == studyProgramId)
+                .Include(s => s.StudyProgram)
+                .ToListAsync();
+        }
     }
 }

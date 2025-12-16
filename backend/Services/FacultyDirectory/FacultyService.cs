@@ -1,7 +1,8 @@
-using backend.Models;
-using backend.Repository.FacultyDirectory;
 using AutoMapper;
 using backend.DTOs.FacultyDirectory;
+using backend.Models;
+using backend.Repository.FacultyDirectory;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.FacultyDirectory
 {
@@ -34,6 +35,13 @@ namespace backend.Services.FacultyDirectory
             }
 
             return _mapper.Map<FacultyDTO>(faculty);
+        }
+
+        public async Task<List<FacultyDTO>> GetFacultiesByUniversityIdAsync(int universityId)
+        {
+            var faculties = await _repository.GetByUniversityIdAsync(universityId);
+
+            return _mapper.Map<List<FacultyDTO>>(faculties);
         }
     }
 }

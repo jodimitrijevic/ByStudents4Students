@@ -6,5 +6,6 @@ namespace backend.Repository.SubjectDirectory
     {
         Task<List<Subject>> GetAllAsync();
         Task<Subject?> GetByIdAsync(int id);
+        Task<List<Subject>> GetByStudyProgramIdAsync(int studyProgramId);
     }
 }
