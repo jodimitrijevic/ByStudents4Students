@@ -9,6 +9,7 @@ import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.RecommendedUser
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Multipart
@@ -70,4 +71,9 @@ interface ApiService {
     suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
     @GET("Meeting/{id}")
     suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
+
+    @GET("User/recommended/{userId}")
+    suspend fun getRecommendedUsers(
+        @Path("userId") userId: Int
+    ): List<RecommendedUser>
 }

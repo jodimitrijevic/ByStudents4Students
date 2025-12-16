@@ -27,6 +27,7 @@ import com.example.bystudents4students.data.model.UserProfile
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileScreen(
+    onNavigateBack: () -> Unit,
     viewModel: UserProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -42,7 +43,7 @@ fun UserProfileScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { /* TODO: Navigacija nazad */ }) {
+                    IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
                     }
                 }

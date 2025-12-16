@@ -13,5 +13,8 @@ object AppDestinations {
     fun meetingStatisticsRouteWithArg(userId: Int) = "meeting_statistics_route/$userId"
     const val ACTIVE_MEETINGS_ROUTE = "active_meetings_route/{userId}"
     fun activeMeetingsRouteWithArg(userId: Int) = "active_meetings_route/$userId"
+    const val HOME_ROUTE = "home"
+    fun userProfileRouteWithArg(userId: Int) = "userProfile/$userId"   
+    const val USER_PROFILE_ROUTE = "userProfile/{userId}"
 }
 const val MEETING_ID_ARG = "meetingId"

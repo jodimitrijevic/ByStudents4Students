@@ -13,6 +13,7 @@ import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
+import com.example.bystudents4students.data.model.RecommendedUser
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -167,5 +168,9 @@ class UserRepositoryImpl @Inject constructor(
     }
     override suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails> {
         return apiService.getActiveMeetings(userId)
+    }
+
+    override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>{
+        return apiService.getRecommendedUsers(userId);
     }
 }

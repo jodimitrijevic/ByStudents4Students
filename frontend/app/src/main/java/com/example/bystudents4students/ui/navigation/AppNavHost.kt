@@ -18,13 +18,19 @@ import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
 import com.example.bystudents4students.ui.navigation.MEETING_ID_ARG
 import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
 import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
+import com.example.bystudents4students.ui.navigation.AppNavHost
+import com.example.bystudents4students.ui.navigation.AppDestinations
+import com.example.bystudents4students.ui.home.HomeScreen
+import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    startDestination: String = AppDestinations.MY_PROFILE_ROUTE
+    //startDestination: String = AppDestinations.MY_PROFILE_ROUTE
+    startDestination: String = AppDestinations.HOME_ROUTE
+
 ) {
     NavHost(
         navController = navController,
@@ -97,6 +103,27 @@ fun AppNavHost(
             )
         }
 
-        // ... ostale rute (Početna, Poruke, Kreiraj)
+        //2. ruta za pocetnu
+        composable(AppDestinations.HOME_ROUTE) {
+            HomeScreen(
+                onUserClick = { userId ->
+                    navController.navigate(
+                        AppDestinations.userProfileRouteWithArg(userId)
+                    )
+                }
+            )
+        }
+        composable(
+            route = AppDestinations.USER_PROFILE_ROUTE,
+            arguments = listOf(navArgument(USER_ID_ARG) {
+                type = NavType.IntType
+            })
+        ) {
+            UserProfileScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // ... ostale rute (Poruke, Kreiraj)
     }
 }

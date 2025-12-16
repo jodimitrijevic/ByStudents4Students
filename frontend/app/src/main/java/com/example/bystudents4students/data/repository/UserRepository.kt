@@ -12,6 +12,7 @@ import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
+import com.example.bystudents4students.data.model.RecommendedUser
 import retrofit2.Response
 import java.io.File
 
@@ -29,4 +30,5 @@ interface UserRepository {
     suspend fun getMeetingHistory(userId: Int): List<MeetingHistory>
     suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails
     suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails>
+    suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>
 }
