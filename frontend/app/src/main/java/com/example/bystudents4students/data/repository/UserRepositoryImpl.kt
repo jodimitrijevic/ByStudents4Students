@@ -7,6 +7,9 @@ import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
+import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
@@ -145,5 +148,24 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+    override suspend fun getBlockedUsers(userId: Int): List<BlockedUser> {
+        return apiService.getBlockedUsers(userId)
+    }
+
+    override suspend fun unblockUser(blockerId: Int, blockedId: Int) {
+        val response = apiService.unblockUser(blockerId, blockedId)
+        if (!response.isSuccessful) {
+            throw Exception("API greška pri odblokiranju: ${response.code()}")
+        }
+    }
+    override suspend fun getMeetingHistory(userId: Int): List<MeetingHistory> {
+        return apiService.getMeetingHistory(userId)
+    }
+    override suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails {
+        return apiService.getMeetingDetails(meetingId)
+    }
+    override suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails> {
+        return apiService.getActiveMeetings(userId)
     }
 }

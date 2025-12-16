@@ -18,8 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.bystudents4students.data.model.UserProfile
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -34,7 +37,7 @@ fun UserProfileScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "${uiState.userProfile?.firstName} ${uiState.userProfile?.lastName}",
+                        text = "Profil studenta",
                         style = MaterialTheme.typography.titleMedium
                     )
                 },
@@ -62,118 +65,189 @@ fun UserProfileScreen(
                         modifier = Modifier.padding(16.dp)
                     )
                 }
-            }
-            else{uiState.userProfile?.let { profile ->
-                Column(
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .fillMaxSize()
-                        .background(Color(0xFFF5F5F5))
-                        .padding(16.dp)
-                        .verticalScroll(scrollState),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // 1. Header Kartica (Slika i Ime)
-                    ProfileHeaderCard(profile)
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // 2. Lični podaci
-                    InfoSectionCard(profile)
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // 3. Interesi
-                    InterestsSectionCard(profile)
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // 4. Ocene i reputacija
-                    ReputationSectionCard(profile)
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Dugmići
-                    OutlinedButton(
-                        onClick = { /* TODO */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2196F3))
+            } else {
+                uiState.userProfile?.let { profile ->
+                    Column(
+                        modifier = Modifier
+                            .padding(paddingValues)
+                            .fillMaxSize()
+                            .background(Color(0xFFF5F5F5))
+                            .padding(16.dp)
+                            .verticalScroll(scrollState),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Prijavi")
+                        // 1. Header
+                        ProfileHeaderCard(profile)
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // 2. Akademski podaci
+                        AcademicInfoCard(profile)
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // 3. Dodatni Lični podaci
+                        PersonalInfoCard(profile)
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // 4. Interesi
+                        InterestsSectionCard(profile)
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // 5. Ocene, reputacija i prijave
+                        ReputationSectionCard(profile)
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // Akcije
+                        ActionButtons()
+
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Button(
-                        onClick = { /* TODO */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
-                    ) {
-                        Text("Blokiraj")
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
-            }
             }
         }
     }
 }
 
 @Composable
-fun ProfileHeaderCard(profile: com.example.bystudents4students.data.model.UserProfile) {
+fun ProfileHeaderCard(profile: UserProfile) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(24.dp).fillMaxWidth(),
+            modifier = Modifier
+                .padding(24.dp)
+                .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Placeholder za sliku
             Box(
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFBBDEFB)),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.BottomEnd
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
+                // Placeholder za sliku
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFBBDEFB)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (profile.imageUrl != null) {
+                        Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
+                    } else {
+                        Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
+                    }
+                }
+
+                val statusColor = if (profile.status == "Active") Color(0xFF4CAF50) else Color.Gray
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .padding(2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(statusColor)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = "${profile.firstName} ${profile.lastName}",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
+
+            profile.email?.let {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray
+                )
+            }
+
+            profile.status?.let {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    color = if(it == "Active") Color(0xFFE8F5E9) else Color(0xFFEEEEEE),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = it,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if(it == "Active") Color(0xFF2E7D32) else Color.Gray
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-fun InfoSectionCard(profile: com.example.bystudents4students.data.model.UserProfile) {
+fun AcademicInfoCard(profile: UserProfile) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Lični podaci", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Akademski podaci", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp, color = Color.LightGray)
 
+            InfoItem(label = "Univerzitet", value = profile.universityName ?: "Nije navedeno")
             InfoItem(label = "Fakultet", value = profile.facultyName ?: "Nije navedeno")
-            InfoItem(label = "Studijski nivo", value = profile.studyLevel ?: "N/A")
+            InfoItem(label = "Studijski program", value = profile.studyProgramName ?: "Nije navedeno") // NOVO
 
-            val yearText = if (profile.studyYear != null && profile.studyYear > 0)
-                "${profile.studyYear}. godina"
-            else
-                "Nije navedeno"
-            InfoItem(label = "Godina studija", value = yearText)
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    InfoItem(label = "Nivo studija", value = profile.studyLevel ?: "N/A")
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    val yearText = if (profile.studyYear != null && profile.studyYear > 0) "${profile.studyYear}. godina" else "N/A"
+                    InfoItem(label = "Godina", value = yearText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PersonalInfoCard(profile: UserProfile) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Ostali podaci", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp, color = Color.LightGray)
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f)) {
+                    InfoItem(label = "Pol", value = profile.gender ?: "Nije navedeno")
+                }
+            }
         }
     }
 }
@@ -181,24 +255,29 @@ fun InfoSectionCard(profile: com.example.bystudents4students.data.model.UserProf
 @Composable
 fun InfoItem(label: String, value: String) {
     Column(modifier = Modifier.padding(bottom = 12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Color.Gray, fontSize = 12.sp)
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun InterestsSectionCard(profile: com.example.bystudents4students.data.model.UserProfile) {
+fun InterestsSectionCard(profile: UserProfile) {
     Card(
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Interesi i stil učenja", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Interesi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text("Akademski interesi", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
-            FlowRow(modifier = Modifier.padding(top = 8.dp)) {
-                profile.interestNames?.forEach { interest -> TagChip(text = interest) }
+            if (profile.interestNames.isNullOrEmpty()) {
+                Text("Nema unetih interesa", style = MaterialTheme.typography.bodyMedium, color = Color.Gray, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            } else {
+                FlowRow(modifier = Modifier.padding(top = 4.dp)) {
+                    profile.interestNames.forEach { interest -> TagChip(text = interest) }
+                }
             }
         }
     }
@@ -207,33 +286,58 @@ fun InterestsSectionCard(profile: com.example.bystudents4students.data.model.Use
 @Composable
 fun TagChip(text: String) {
     Surface(
-        color = Color(0xFFEEEEEE),
-        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFFF0F4C3),
+        shape = RoundedCornerShape(8.dp),
         modifier = Modifier.padding(end = 8.dp, bottom = 8.dp)
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodyMedium
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF33691E)
         )
     }
 }
 
 @Composable
-fun ReputationSectionCard(profile: com.example.bystudents4students.data.model.UserProfile) {
+fun ReputationSectionCard(profile: UserProfile) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Ocene i reputacija", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Reputacija", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+
+                if (profile.reportCount != null && profile.reportCount > 0) {
+                    Surface(
+                        color = Color(0xFFFFEBEE),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD32F2F), modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Prijave: ${profile.reportCount}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFD32F2F)
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
-            ReputationRow("Kvalitet komunikacije", profile.rating1)
+            ReputationRow("Komunikacija", profile.rating1)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
 
-            ReputationRow("Tačnost i pouzdanost", profile.rating2)
+            ReputationRow("Pouzdanost", profile.rating2)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
 
             ReputationRow("Timski rad", profile.rating3)
@@ -242,17 +346,51 @@ fun ReputationSectionCard(profile: com.example.bystudents4students.data.model.Us
 }
 
 @Composable
-fun ReputationRow(label: String, value: Int?) {
+fun ReputationRow(label: String, value: Double?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = value?.toString() ?: "N/A",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = value?.let { String.format("%.1f", it) } ?: "N/A", // Formatira double na 1 decimalu
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun ActionButtons() {
+    Column {
+        OutlinedButton(
+            onClick = { /* TODO */ },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2196F3))
+        ) {
+            Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Prijavi korisnika")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = { /* TODO */ },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+        ) {
+            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Blokiraj")
+        }
     }
 }
 
@@ -280,7 +418,7 @@ fun BottomNavigationBar() {
         NavigationBarItem(
             icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
             label = { Text("Profil") },
-            selected = true,
+            selected = false,
             onClick = { }
         )
     }

@@ -55,5 +55,52 @@ namespace backend.Repository.UserDirectory
             await _context.SaveChangesAsync();
             return true;
         }
+        public async Task<List<User>> GetBlockedUsersAsync(int blockerId)
+        {
+            var blockedUserIds = await _context.BlockedUsers
+                .Where(b => b.BlockerUserId == blockerId)
+                .Select(b => b.BlockedUserId)
+                .ToListAsync();
+
+            var blockedUsers = await _context.Users
+                .Where(u => blockedUserIds.Contains(u.Id))
+                .Include(u => u.Faculty)
+                .Include(u => u.University)
+                .Include(u => u.Interests)
+                .Include(u => u.StudyProgram)
+                .ToListAsync();
+
+            return blockedUsers;
+        }
+
+        public async Task BlockUserAsync(int blockerId, int blockedId)
+        {
+            var newBlock = new BlockedUser
+            {
+                BlockerUserId = blockerId,
+                BlockedUserId = blockedId
+            };
+
+            var existingBlock = await _context.BlockedUsers
+                .FirstOrDefaultAsync(b => b.BlockerUserId == blockerId && b.BlockedUserId == blockedId);
+
+            if (existingBlock == null)
+            {
+                _context.BlockedUsers.Add(newBlock);
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        public async Task UnblockUserAsync(int blockerId, int blockedId)
+        {
+            var blockEntry = await _context.BlockedUsers
+                .FirstOrDefaultAsync(b => b.BlockerUserId == blockerId && b.BlockedUserId == blockedId);
+
+            if (blockEntry != null)
+            {
+                _context.BlockedUsers.Remove(blockEntry);
+                await _context.SaveChangesAsync();
+            }
+        }
     }
 }

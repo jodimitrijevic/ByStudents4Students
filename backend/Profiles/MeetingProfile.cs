@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using backend.DTOs;
 using backend.DTOs.MeetingDirectory;
 using backend.Models;
 
@@ -9,6 +10,13 @@ namespace backend.Profiles
         public MeetingProfile()
         {
             CreateMap<MeetingCreateDto,Meeting>();
+            // CreateMap<MeetingCreateUpdateDto,Meeting>();
+            CreateMap<Meeting, MeetingDetailsDto>()
+                .ForMember(dest => dest.Subject,
+                    opt => opt.MapFrom(src => src.Subject != null ? src.Subject.Name : null))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
+                .ForMember(dest => dest.UserFullName, opt => opt.MapFrom(src =>
+                    src.User != null ? src.User.FirstName + " " + src.User.LastName : "Unknown"));
         }
     }
 }

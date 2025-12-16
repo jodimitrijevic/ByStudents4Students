@@ -1,10 +1,13 @@
 package com.example.bystudents4students.data.api
 
 import com.example.bystudents4students.data.model.EmailRequest
-import com.example.bystudents4students.data.model.UserProfile
-import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
+import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.UserProfile
+import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -18,8 +21,9 @@ import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Body
 import retrofit2.http.POST
-import retrofit2.http.Path
 import retrofit2.Response
+import retrofit2.http.DELETE
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
@@ -51,4 +55,19 @@ interface ApiService {
 
     @POST("Auth/login")
     suspend fun login(@Body request:PasswordRequest ) : Response<TokenResponse>
+    @GET("BlockedUser/list/{userId}")
+    suspend fun getBlockedUsers(@Path("userId") userId: Int): List<BlockedUser>
+
+    @DELETE("BlockedUser/unblock/{blockerId}/{blockedId}")
+    suspend fun unblockUser(
+        @Path("blockerId") blockerId: Int,
+        @Path("blockedId") blockedId: Int
+    ): Response<Unit>
+
+    @GET("Meeting/history/{userId}")
+    suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
+    @GET("Meeting/active/{userId}")
+    suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
+    @GET("Meeting/{id}")
+    suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
 }
