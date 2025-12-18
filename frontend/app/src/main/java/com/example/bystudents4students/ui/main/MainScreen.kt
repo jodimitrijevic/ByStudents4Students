@@ -1,42 +1,61 @@
-package com.example.bystudents4students.ui.main
+@file:OptIn(ExperimentalMaterial3Api::class)
+package com.example.bystudents4students.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
-fun MainScreen(navController: NavController) {
+fun HomeScreen(
+    onUserClick: (Int) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadRecommendedUsers(userId = 3)
+    }
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
+        topBar = {
+            HomeTopBar(userName = "Ana Petrović")
+        }
+    ) { paddingValues ->
+
         Column(
             modifier = Modifier
+                .padding(paddingValues)
                 .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "Dobrodošli!",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary
+
+            HomeTabs(
+                selectedTab = uiState.selectedTab,
+                onTabSelected = viewModel::onTabSelected
             )
 
-            Text(
-                text = "Uspešno ste se prijavili",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            when {
+                uiState.isLoading -> {
+                    LoadingState()
+                }
+
+                uiState.error != null -> {
+                    ErrorState(message = uiState.error!!)
+                }
+
+                uiState.selectedTab == HomeTab.RECOMMENDED -> {
+                    RecommendedUsersList(
+                        users = uiState.users,
+                        onUserClick = onUserClick
+                    )
+                }
+
+                else -> {
+                    PublicMeetingsPlaceholder()
+                }
+            }
         }
     }
 }

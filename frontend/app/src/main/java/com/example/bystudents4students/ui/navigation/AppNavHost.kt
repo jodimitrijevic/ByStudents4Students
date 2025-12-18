@@ -22,6 +22,11 @@ import com.example.bystudents4students.ui.navigation.AppNavHost
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -125,5 +130,19 @@ fun AppNavHost(
         }
 
         // ... ostale rute (Poruke, Kreiraj)
+            composable("messages") {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Poruke – uskoro")
+            }
+        }
+
+        composable("create") {
+            CreateMeetingScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
     }
 }

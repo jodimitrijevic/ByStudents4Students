@@ -1,4 +1,5 @@
 package com.example.bystudents4students
+
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,39 +21,42 @@ fun AppNavGraph() {
         navController = navController,
         startDestination = "home"
     ) {
-        composable("login") {
-            LoginScreen(navController = navController)
-        }
+
         composable("home") {
             HomeScreen(navController = navController)
         }
-        composable("main") {
-            MainScreen(navController = navController)
+
+        composable("login") {
+            LoginScreen(navController = navController)
         }
+
+        composable("main") {
+            MainScreen()
+        }
+
         composable("emailRegistration") {
             EmailRegistrationScreen(navController = navController)
         }
+
         composable(
             route = "registerPassword/{email}",
             arguments = listOf(
                 navArgument("email") { type = NavType.StringType }
             )
-        ) {
-            backStackEntry ->
+        ) { backStackEntry ->
             val email = backStackEntry.arguments?.getString("email")!!
-            RegisterPasswordScreen( email = email,
-                onSuccess = {
-                    response -> navController.navigate (
-                    "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"
-                    )
-                    {
-                        popUpTo("emailRegistration") {
-                            inclusive = true
+            RegisterPasswordScreen(
+                email = email,
+                onSuccess = { response ->
+                    navController.navigate(
+                        "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"
+                    ) {
+                        popUpTo("emailRegistration") { inclusive = true }
                     }
                 }
-            }
             )
         }
+
         composable(
             route = "profileCreation/{userId}/{facultyId}/{universityId}",
             arguments = listOf(

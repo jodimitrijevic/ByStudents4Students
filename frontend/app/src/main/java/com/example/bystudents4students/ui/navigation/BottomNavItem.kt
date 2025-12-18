@@ -1,0 +1,35 @@
+package com.example.bystudents4students.ui.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.vector.ImageVector
+
+sealed class BottomNavItem(
+    val route: String,
+    val icon: ImageVector,
+    val label: String
+) {
+    object Home : BottomNavItem(
+        route = AppDestinations.HOME_ROUTE,
+        icon = Icons.Default.Home,
+        label = "Početna"
+    )
+
+    object Messages : BottomNavItem(
+        route = "messages",
+        icon = Icons.Default.Chat,
+        label = "Poruke"
+    )
+
+    object Create : BottomNavItem(
+        route = "create",
+        icon = Icons.Default.AddCircle,
+        label = "Kreiraj"
+    )
+
+    object Profile : BottomNavItem(
+        route = AppDestinations.MY_PROFILE_ROUTE,
+        icon = Icons.Default.Person,
+        label = "Profil"
+    )
+}

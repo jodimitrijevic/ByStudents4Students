@@ -14,10 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.RecommendedUser
 
-
 @Composable
-fun
-HomeScreen(
+fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onUserClick: (Int) -> Unit
 ) {
@@ -29,86 +27,41 @@ HomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Preporučeni korisnici") }
-            )
+            HomeTopBar(userName = "Ana Petrović")
         }
-    ) { paddingValues ->
+    ) { padding ->
+
+            Column(
+        modifier = Modifier
+            .padding(padding)
+            .fillMaxSize()
+    ) {
+
+        HomeTabs(
+            selectedTab = uiState.selectedTab,
+            onTabSelected = viewModel::onTabSelected
+        )
 
         when {
             uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingState()
             }
 
             uiState.error != null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = uiState.error!!,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                ErrorState(uiState.error!!)
+            }
+
+            uiState.selectedTab == HomeTab.RECOMMENDED -> {
+                RecommendedUsersList(
+                    users = uiState.users,
+                    onUserClick = onUserClick
+                )
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .fillMaxSize()
-                ) {
-                    items(uiState.users) { user ->
-                        RecommendedUserItem(
-                            user = user,
-                            onUserClick = onUserClick
-                        )
-                    }
-                }
+                PublicMeetingsPlaceholder()
             }
         }
     }
-}
-
-@Composable
-fun RecommendedUserItem(
-    user: RecommendedUser,
-    onUserClick: (Int) -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp)
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = "${user.firstName} ${user.lastName}",
-                modifier = Modifier.weight(1f)
-            )
-
-            Button(onClick = { onUserClick(user.id) }) {
-                Text("Detalji")
-            }
-        }
     }
 }

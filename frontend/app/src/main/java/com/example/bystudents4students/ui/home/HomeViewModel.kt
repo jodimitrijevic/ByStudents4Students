@@ -33,4 +33,9 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+    fun onTabSelected(tab: HomeTab) {
+        _uiState.update {
+            it.copy(selectedTab = tab)
+        }
+    }
 }

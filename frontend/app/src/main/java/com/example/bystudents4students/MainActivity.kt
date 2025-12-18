@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.bystudents4students.ui.my_profile.MyProfileScreen
 import com.example.bystudents4students.ui.home.HomeScreen
+import com.example.bystudents4students.ui.main.MainScreen
 import com.example.bystudents4students.ui.navigation.AppNavHost
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
@@ -38,7 +39,8 @@ class MainActivity : ComponentActivity() {
 //                    AppNavGraph()
 //                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
 //                    CreateMeetingScreen()
-                    AppNavHost()
+                    //AppNavHost()
+                    MainScreen()
                 }
             }
         }
