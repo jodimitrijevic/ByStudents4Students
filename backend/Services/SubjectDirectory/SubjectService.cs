@@ -36,6 +36,17 @@ namespace backend.Services.SubjectDirectory
             return _mapper.Map<List<SubjectDTO>>(subjects);
         }
 
+        public async Task<List<int>> GetYearsByProgramAsync(int programId)
+        {
+            return await _repository.GetYearsByProgramAsync(programId);
+        }
+
+        public async Task<List<SubjectDTO>> GetSubjectsByProgramAndYearAsync(int programId, int year)
+        {
+            var subjects = await _repository.GetSubjectsByProgramAndYearAsync(programId, year);
+            return _mapper.Map<List<SubjectDTO>>(subjects);
+        }
+
 
     }
 }

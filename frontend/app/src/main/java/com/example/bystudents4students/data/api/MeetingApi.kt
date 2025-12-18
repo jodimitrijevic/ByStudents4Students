@@ -12,6 +12,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface MeetingApi {
     @POST("meeting")
@@ -45,4 +46,26 @@ interface MeetingApi {
 
     @GET("Subject/study-program/{programId}")
     suspend fun getSubjectsByProgram(@Path("programId") programId: Int): List<Subject>
+
+    @GET("StudyProgram/faculty/{facultyId}/levels")
+    suspend fun getStudyLevelsByFaculty(
+        @Path("facultyId") facultyId: Int
+    ): List<String>
+
+    @GET("StudyProgram/faculty/{facultyId}/level/{level}")
+    suspend fun getStudyProgramsByFacultyAndLevel(
+        @Path("facultyId") facultyId: Int,
+        @Path("level") level: String
+    ): List<StudyProgram>
+
+    @GET("Subject/study-programs/{programId}/years")
+    suspend fun getStudyYearsByProgram(
+        @Path("programId") programId: Int
+    ): List<Int>
+
+    @GET("Subject/study-programs/{programId}/subjects")
+    suspend fun getSubjectsByProgramAndYear(
+        @Path("programId") programId: Int,
+        @Query("year") year: Int
+    ): List<Subject>
 }

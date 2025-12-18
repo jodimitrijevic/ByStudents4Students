@@ -7,5 +7,7 @@ namespace backend.Repository.StudyProgramDirectory
         Task<List<StudyProgram>> GetAllAsync();
         Task<StudyProgram?> GetByIdAsync(int id);
         Task<List<StudyProgram>> GetByFacultyIdAsync(int facultyId);
+        Task<List<StudyProgram>> GetByFacultyAndLevelAsync(int facultyId, string studyLevel);
+        Task<List<string>> GetStudyLevelsByFacultyAsync(int facultyId);
     }
 }

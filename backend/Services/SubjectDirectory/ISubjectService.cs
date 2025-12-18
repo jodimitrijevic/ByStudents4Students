@@ -8,5 +8,7 @@ namespace backend.Services.SubjectDirectory
         Task<List<SubjectDTO>> GetAllSubjectsAsync();
         Task<SubjectDTO?> GetSubjectByIdAsync(int id);
         Task<List<SubjectDTO>> GetByStudyProgramIdAsync(int studyProgramId);
+        Task<List<int>> GetYearsByProgramAsync(int programId);
+        Task<List<SubjectDTO>> GetSubjectsByProgramAndYearAsync(int programId, int year);
     }
 }

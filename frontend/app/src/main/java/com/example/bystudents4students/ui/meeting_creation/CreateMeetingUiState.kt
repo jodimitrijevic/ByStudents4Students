@@ -18,8 +18,14 @@ data class CreateMeetingUiState(
     val faculties: List<Faculty> = emptyList(),
     val selectedFaculty: Faculty? = null,
 
+    val studyLevels: List<String> = emptyList(),
+    val selectedStudyLevel: String? = null,
+
     val studyPrograms: List<StudyProgram> = emptyList(),
     val selectedStudyProgram: StudyProgram? = null,
+
+    val studyYears: List<Int> = emptyList(),
+    val selectedStudyYear: Int? = null,
 
     val subjects: List<Subject> = emptyList(),
     val selectedSubject: Subject? = null,

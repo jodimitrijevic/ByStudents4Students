@@ -25,5 +25,22 @@ namespace backend.Repository.SubjectDirectory
                 .Include(s => s.StudyProgram)
                 .ToListAsync();
         }
+
+        public async Task<List<int>> GetYearsByProgramAsync(int programId)
+        {
+            return await _context.Subjects
+                .Where(s => s.StudyProgramId == programId)
+                .Select(s => s.StudyYear)
+                .Distinct()
+                .OrderBy(y => y)
+                .ToListAsync();
+        }
+
+        public async Task<List<Subject>> GetSubjectsByProgramAndYearAsync(int programId, int year)
+        {
+            return await _context.Subjects
+                .Where(s => s.StudyProgramId == programId && s.StudyYear == year)
+                .ToListAsync();
+        }
     }
 }

@@ -38,5 +38,19 @@ namespace backend.Controllers
             var programs = await _service.GetByFacultyIdAsync(facultyId);
             return Ok(programs);
         }
+
+        [HttpGet("faculty/{facultyId}/levels")]
+        public async Task<ActionResult<List<string>>> GetStudyLevelsByFaculty(int facultyId)
+        {
+            var levels = await _service.GetStudyLevelsByFacultyAsync(facultyId);
+            return Ok(levels);
+        }
+
+        [HttpGet("faculty/{facultyId}/level/{studyLevel}")]
+        public async Task<ActionResult<List<StudyProgramDTO>>> GetByFacultyAndLevel(int facultyId, string studyLevel)
+        {
+            var programs = await _service.GetByFacultyAndLevelAsync(facultyId, studyLevel);
+            return Ok(programs);
+        }
     }
 }

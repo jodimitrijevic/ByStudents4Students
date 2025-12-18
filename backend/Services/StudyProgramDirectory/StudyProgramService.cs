@@ -35,5 +35,17 @@ namespace backend.Services.StudyProgramDirectory
             var programs = await _repository.GetByFacultyIdAsync(facultyId);
             return _mapper.Map<List<StudyProgramDTO>>(programs);
         }
+
+        public async Task<List<StudyProgramDTO>> GetByFacultyAndLevelAsync(int facultyId, string studyLevel)
+        {
+
+            var programs = await _repository.GetByFacultyAndLevelAsync(facultyId, studyLevel);
+            return _mapper.Map<List<StudyProgramDTO>>(programs);
+        }
+
+        public async Task<List<string>> GetStudyLevelsByFacultyAsync(int facultyId)
+        {
+            return await _repository.GetStudyLevelsByFacultyAsync(facultyId);
+        }
     }
 }

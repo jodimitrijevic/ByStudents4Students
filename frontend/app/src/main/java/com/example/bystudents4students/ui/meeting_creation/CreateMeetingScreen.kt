@@ -76,6 +76,7 @@ fun CreateMeetingContent(
     ) {
 
         CardSection(title = "Osnovne informacije") {
+
             OutlinedTextField(
                 value = uiState.title,
                 onValueChange = viewModel::setTitle,
@@ -86,7 +87,7 @@ fun CreateMeetingContent(
             DropdownField(
                 label = "Tip sastanka",
                 options = uiState.typeOptions,
-                selectedOption = uiState.selectedType,
+                selectedOption = uiState.selectedType ?: "",
                 onSelect = viewModel::setType
             )
 
@@ -101,46 +102,72 @@ fun CreateMeetingContent(
             )
 
             if (uiState.selectedActivityType?.name in listOf("Učenje", "Projekat")) {
+                CardSection(title = "Detalji o predmetu") {
 
-                DropdownField(
-                    label = "Univerzitet",
-                    options = uiState.universities.map { it.name },
-                    selectedOption = uiState.selectedUniversity?.name ?: "",
-                    onSelect = { name ->
-                        val uni = uiState.universities.find { it.name == name }
-                        viewModel.selectUniversity(uni)
-                    }
-                )
+                    DropdownField(
+                        label = "Univerzitet",
+                        options = uiState.universities.map { it.name },
+                        selectedOption = uiState.selectedUniversity?.name ?: "",
+                        onSelect = { name ->
+                            val uni = uiState.universities.find { it.name == name }
+                            viewModel.selectUniversity(uni)
+                        }
+                    )
 
-                DropdownField(
-                    label = "Fakultet",
-                    options = uiState.faculties.map { it.name },
-                    selectedOption = uiState.selectedFaculty?.name ?: "",
-                    onSelect = { name ->
-                        val faculty = uiState.faculties.find { it.name == name }
-                        viewModel.selectFaculty(faculty)
-                    }
-                )
+                    DropdownField(
+                        label = "Fakultet",
+                        options = uiState.faculties.map { it.name },
+                        selectedOption = uiState.selectedFaculty?.name ?: "",
+                        onSelect = { name ->
+                            val faculty = uiState.faculties.find { it.name == name }
+                            viewModel.selectFaculty(faculty)
+                        }
+                    )
 
-                DropdownField(
-                    label = "Studijski program",
-                    options = uiState.studyPrograms.map { it.name },
-                    selectedOption = uiState.selectedStudyProgram?.name ?: "",
-                    onSelect = { name ->
-                        val program = uiState.studyPrograms.find { it.name == name }
-                        viewModel.selectStudyProgram(program)
-                    }
-                )
+                    DropdownField(
+                        label = "Nivo studija",
+                        options = uiState.studyLevels,
+                        selectedOption = uiState.selectedStudyLevel ?: "",
+                        onSelect = { level ->
+                            viewModel.selectStudyLevel(level)
+                        }
+                    )
 
-                DropdownField(
-                    label = "Predmet",
-                    options = uiState.subjects.map { it.name },
-                    selectedOption = uiState.selectedSubject?.name ?: "",
-                    onSelect = { name ->
-                        val subject = uiState.subjects.find { it.name == name }
-                        viewModel.selectSubject(subject)
+                    DropdownField(
+                        label = "Studijski program",
+                        options = uiState.studyPrograms.map { it.name },
+                        selectedOption = uiState.selectedStudyProgram?.name ?: "",
+                        onSelect = { name ->
+                            val program = uiState.studyPrograms.find { it.name == name }
+                            viewModel.selectStudyProgram(program)
+                        }
+                    )
+
+                    if (uiState.studyYears.isNotEmpty()) {
+                        DropdownField(
+                            label = "Godina studija",
+                            options = uiState.studyYears.map { it.toString() },
+                            selectedOption = uiState.selectedStudyYear?.toString() ?: "",
+                            onSelect = { yearString ->
+                                yearString.toIntOrNull()?.let { year ->
+                                    viewModel.selectStudyYear(year)
+                                }
+                            }
+                        )
+                    } else {
+                        Text(text = "Nema dostupnih godina")
                     }
-                )
+
+                    DropdownField(
+                        label = "Predmet",
+                        options = uiState.subjects.map { it.name },
+                        selectedOption = uiState.selectedSubject?.name ?: "",
+                        onSelect = { name ->
+                            val subject = uiState.subjects.find { it.name == name }
+                            viewModel.selectSubject(subject)
+                        }
+                    )
+                }
             }
         }
 

@@ -34,5 +34,23 @@ namespace backend.Repository.StudyProgramDirectory
                 .Where(sp => sp.FacultyId == facultyId)
                 .ToListAsync();
         }
+
+        public async Task<List<StudyProgram>> GetByFacultyAndLevelAsync(int facultyId, string studyLevel)
+        {
+            return await _context.StudyPrograms
+                .Where(sp => sp.FacultyId == facultyId &&
+                             sp.StudyLevel == studyLevel)
+                .ToListAsync();
+        }
+
+        public async Task<List<string>> GetStudyLevelsByFacultyAsync(int facultyId)
+        {
+            return await _context.StudyPrograms
+                .Where(sp => sp.FacultyId == facultyId)
+                .Select(sp => sp.StudyLevel)
+                .Distinct()
+                .OrderBy(level => level)
+                .ToListAsync();
+        }
     }
 }

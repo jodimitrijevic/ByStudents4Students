@@ -112,6 +112,31 @@ class CreateMeetingViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedFaculty = faculty,
+                selectedStudyLevel = null,
+                selectedStudyProgram = null,
+                selectedSubject = null,
+                studyLevels = emptyList(),
+                studyPrograms = emptyList(),
+                subjects = emptyList()
+            )
+        }
+
+        faculty?.id?.let { loadStudyLevels(it) }
+    }
+
+    private fun loadStudyLevels(facultyId: Int) {
+        viewModelScope.launch {
+            val levels = meetingRepository.getStudyLevelsByFaculty(facultyId)
+            _uiState.update { it.copy(studyLevels = levels) }
+        }
+    }
+
+    fun selectStudyLevel(level: String) {
+        val facultyId = _uiState.value.selectedFaculty?.id ?: return
+
+        _uiState.update {
+            it.copy(
+                selectedStudyLevel = level,
                 selectedStudyProgram = null,
                 selectedSubject = null,
                 studyPrograms = emptyList(),
@@ -119,16 +144,13 @@ class CreateMeetingViewModel @Inject constructor(
             )
         }
 
-        loadStudyPrograms(faculty?.id)
+        loadStudyProgramsByLevel(facultyId, level)
     }
 
-    private fun loadStudyPrograms(facultyId: Int?) {
+    private fun loadStudyProgramsByLevel(facultyId: Int, level: String) {
         viewModelScope.launch {
-            val programs = if (facultyId == null) {
-                meetingRepository.getAllStudyPrograms()
-            } else {
-                meetingRepository.getStudyProgramsByFaculty(facultyId)
-            }
+            val programs =
+                meetingRepository.getStudyProgramsByFacultyAndLevel(facultyId, level)
 
             _uiState.update { it.copy(studyPrograms = programs) }
         }
@@ -138,23 +160,50 @@ class CreateMeetingViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedStudyProgram = program,
+                selectedStudyYear = null,  // resetuj godinu
+                selectedSubject = null,
+                studyYears = emptyList(),  // resetuj godine
+                subjects = emptyList()
+            )
+        }
+
+        program?.id?.let { loadStudyYears(it) }
+    }
+
+    private fun loadStudyYears(programId: Int) {
+        viewModelScope.launch {
+            try {
+                val years = meetingRepository.getStudyYearsByProgram(programId)
+                _uiState.update { it.copy(studyYears = years) }
+            } catch (e: Exception) {
+                // obradi grešku ako treba
+                _uiState.update { it.copy(studyYears = emptyList()) }
+            }
+        }
+    }
+
+    fun selectStudyYear(year: Int) {
+        val programId = _uiState.value.selectedStudyProgram?.id ?: return
+
+        _uiState.update {
+            it.copy(
+                selectedStudyYear = year,
                 selectedSubject = null,
                 subjects = emptyList()
             )
         }
 
-        loadSubjects(program?.id)
+        loadSubjectsByProgramAndYear(programId, year)
     }
 
-    private fun loadSubjects(programId: Int?) {
+    private fun loadSubjectsByProgramAndYear(programId: Int, year: Int) {
         viewModelScope.launch {
-            val subjects = if (programId == null) {
-                meetingRepository.getAllSubjects()
-            } else {
-                meetingRepository.getSubjectsByProgram(programId)
+            try {
+                val subjects = meetingRepository.getSubjectsByProgramAndYear(programId, year)
+                _uiState.update { it.copy(subjects = subjects) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(subjects = emptyList()) }
             }
-
-            _uiState.update { it.copy(subjects = subjects) }
         }
     }
 
@@ -249,6 +298,10 @@ class CreateMeetingViewModel @Inject constructor(
                 onError("Izaberite predmet")
                 return
             }
+        }
+        if (ui.selectedStudyLevel == null) {
+            onError("Izaberite nivo studija")
+            return
         }
         if (ui.timeFrom.isBlank() || ui.timeTo.isBlank()) {
             onError("Izaberite vreme sastanka")

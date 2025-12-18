@@ -54,4 +54,20 @@ class MeetingRepositoryImpl @Inject constructor(
     override suspend fun getSubjectsByProgram(programId: Int): List<Subject> {
         return apiService.getSubjectsByProgram(programId)
     }
+
+    override suspend fun getStudyLevelsByFaculty(facultyId: Int): List<String> {
+        return apiService.getStudyLevelsByFaculty(facultyId)
+    }
+
+    override suspend fun getStudyProgramsByFacultyAndLevel(facultyId: Int, level: String): List<StudyProgram> {
+        return apiService.getStudyProgramsByFacultyAndLevel(facultyId, level)
+    }
+
+    override suspend fun getStudyYearsByProgram(programId: Int): List<Int> {
+        return apiService.getStudyYearsByProgram(programId)
+    }
+
+    override suspend fun getSubjectsByProgramAndYear(programId: Int, year: Int): List<Subject> {
+        return apiService.getSubjectsByProgramAndYear(programId, year)
+    }
 }

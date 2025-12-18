@@ -19,4 +19,12 @@ interface MeetingRepository {
     suspend fun getStudyProgramsByFaculty(facultyId: Int): List<StudyProgram>
     suspend fun getAllSubjects(): List<Subject>
     suspend fun getSubjectsByProgram(programId: Int): List<Subject>
+
+    suspend fun getStudyLevelsByFaculty(facultyId: Int): List<String>
+
+    suspend fun getStudyProgramsByFacultyAndLevel(facultyId: Int, level: String): List<StudyProgram>
+
+    suspend fun getStudyYearsByProgram(programId: Int): List<Int>
+
+    suspend fun getSubjectsByProgramAndYear(programId: Int, year: Int): List<Subject>
 }
