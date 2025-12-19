@@ -2,38 +2,43 @@
 package com.example.bystudents4students.ui.home
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.data.model.RecommendedUser
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.FilterList
 
 @Composable
-fun HomeTopBar(userName: String) {
+fun HomeTopBar(
+    userName: String,
+    onMapClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
+    onFilterClick: () -> Unit = {}
+) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background
         ),
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
+                // Avatar
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Profil",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(8.dp)
                     )
@@ -41,6 +46,7 @@ fun HomeTopBar(userName: String) {
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                // Ime korisnika
                 Text(
                     text = userName,
                     style = MaterialTheme.typography.bodyLarge,
@@ -49,17 +55,30 @@ fun HomeTopBar(userName: String) {
             }
         },
         actions = {
-            IconButton(onClick = { }) {
+
+            // MAPA
+            IconButton(onClick = onMapClick) {
                 Icon(
-                    Icons.Default.Notifications,
-                    contentDescription = null,
+                    imageVector = Icons.Default.Map,
+                    contentDescription = "Mapa",
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
-            IconButton(onClick = { }) {
+
+            // OBAVEŠTENJA
+            IconButton(onClick = onNotificationsClick) {
                 Icon(
-                    Icons.Default.FilterList,
-                    contentDescription = null,
+                    imageVector = Icons.Default.Notifications,
+                    contentDescription = "Obaveštenja",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // FILTER
+            IconButton(onClick = onFilterClick) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = "Filter",
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
