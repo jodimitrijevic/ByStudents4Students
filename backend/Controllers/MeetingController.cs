@@ -34,7 +34,6 @@ namespace backend.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Meeting>> Create([FromBody] MeetingCreateDto meetingDto)
-        // public async Task<ActionResult<MeetingDetailsDto>> Create(MeetingCreateUpdateDto meetingDto)
         {
             var created = await _service.CreateMeetingAsync(meetingDto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);

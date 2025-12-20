@@ -1,12 +1,9 @@
 package com.example.bystudents4students.ui.meeting_creation
 
-import com.example.bystudents4students.data.model.Faculty
-import com.example.bystudents4students.data.model.Interest
-import com.example.bystudents4students.data.model.StudyProgram
-import com.example.bystudents4students.data.model.Subject
-import com.example.bystudents4students.data.model.University
+import com.example.bystudents4students.data.model.*
 
 data class CreateMeetingUiState(
+
     val title: String = "",
 
     val activityTypes: List<Interest> = emptyList(),
@@ -14,24 +11,29 @@ data class CreateMeetingUiState(
 
     val universities: List<University> = emptyList(),
     val selectedUniversity: University? = null,
+    val isLoadingUniversities: Boolean = false,
 
     val faculties: List<Faculty> = emptyList(),
     val selectedFaculty: Faculty? = null,
+    val isLoadingFaculties: Boolean = false,
 
     val studyLevels: List<String> = emptyList(),
     val selectedStudyLevel: String? = null,
 
     val studyPrograms: List<StudyProgram> = emptyList(),
     val selectedStudyProgram: StudyProgram? = null,
+    val isLoadingPrograms: Boolean = false,
 
     val studyYears: List<Int> = emptyList(),
     val selectedStudyYear: Int? = null,
+    val isLoadingYears: Boolean = false,
 
     val subjects: List<Subject> = emptyList(),
     val selectedSubject: Subject? = null,
+    val isLoadingSubjects: Boolean = false,
+    val subjectError: String? = null,
 
     val meetingMode: String? = null,
-
     val location: String = "",
 
     val timeFrom: String = "",
@@ -48,5 +50,7 @@ data class CreateMeetingUiState(
     val genderOptions: List<String> = listOf("Nije bitno", "Muško", "Žensko"),
     val selectedGender: String = "Nije bitno",
 
-    val userId: Int = 1
+    val userId: Int = 1,
+
+    val globalError: String? = null
 )
