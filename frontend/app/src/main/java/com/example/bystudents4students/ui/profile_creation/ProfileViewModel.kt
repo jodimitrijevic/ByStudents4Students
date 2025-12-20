@@ -3,11 +3,8 @@ package com.example.bystudents4students.ui.profile_creation
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.example.bystudents4students.data.model.InterestCategory
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
@@ -30,20 +27,13 @@ class ProfileViewModel @Inject constructor(
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
 
-    var profileImageUri by mutableStateOf<Uri?>(null)
-        private set
-
     val filteredPrograms: List<StudyProgram>
         get() = uiState.value.studyPrograms.filter { it.studyLevel == uiState.value.studyLevel }
 
     val filteredYearsOfStudy: List<Int>
         get() {
             val selectedProgram = uiState.value.studyPrograms.find { it.id == uiState.value.selectedStudyProgramId }
-            return if (selectedProgram != null) {
-                (1..selectedProgram.duration).toList()
-            } else {
-                emptyList()
-            }
+            return selectedProgram?.let { (1..it.duration).toList() } ?: emptyList()
         }
 
     fun loadData(facultyId: Int) {
@@ -63,7 +53,7 @@ class ProfileViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(errorMessage = "Greška pri učitavanju programa: ${e.localizedMessage}") }
+                _uiState.update { it.copy(generalErrorMessage = "Greška pri učitavanju programa: ${e.localizedMessage}") }
             }
 
             try {
@@ -83,7 +73,7 @@ class ProfileViewModel @Inject constructor(
                     it.copy(interestCategories = categories)
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(errorMessage = "Greška pri učitavanju interesovanja: ${e.localizedMessage}") }
+                _uiState.update { it.copy(generalErrorMessage = "Greška pri učitavanju interesovanja: ${e.localizedMessage}") }
             }
 
             _uiState.update { it.copy(isLoading = false) }
@@ -91,21 +81,25 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun setFirstName(name: String) {
+        val error = getNameErrorMessage(name)
         _uiState.update {
             it.copy(
                 firstName = name,
-                isFormValid = validateForm(it.copy(firstName = name))
+                firstNameError = error
             )
         }
+        validateFormAndSetErrors()
     }
 
     fun setLastName(name: String) {
+        val error = getNameErrorMessage(name)
         _uiState.update {
             it.copy(
                 lastName = name,
-                isFormValid = validateForm(it.copy(lastName = name))
+                lastNameError = error
             )
         }
+        validateFormAndSetErrors()
     }
 
     fun setStudyLevel(level: String) {
@@ -113,37 +107,31 @@ class ProfileViewModel @Inject constructor(
             it.copy(
                 studyLevel = level,
                 selectedStudyProgramId = 0,
-                yearOfStudy = 0,
-                isFormValid = validateForm(it.copy(studyLevel = level, selectedStudyProgramId = 0, yearOfStudy = 0))
+                yearOfStudy = 0
             )
         }
+        validateFormAndSetErrors()
     }
 
     fun setYearOfStudy(year: Int) {
         _uiState.update {
-            it.copy(
-                yearOfStudy = year,
-                isFormValid = validateForm(it.copy(yearOfStudy = year))
-            )
+            it.copy(yearOfStudy = year)
         }
+        validateFormAndSetErrors()
     }
 
     fun setGender(gender: String) {
         _uiState.update {
-            it.copy(
-                gender = gender,
-                isFormValid = validateForm(it.copy(gender = gender))
-            )
+            it.copy(gender = gender)
         }
+        validateFormAndSetErrors()
     }
 
     fun setStudyProgram(programId: Int) {
         _uiState.update {
-            it.copy(
-                selectedStudyProgramId = programId,
-                isFormValid = validateForm(it.copy(selectedStudyProgramId = programId))
-            )
+            it.copy(selectedStudyProgramId = programId)
         }
+        validateFormAndSetErrors()
     }
 
     fun toggleInterest(id: Int) {
@@ -153,39 +141,65 @@ class ProfileViewModel @Inject constructor(
             else
                 it.selectedInterestIds + id
 
+            it.copy(selectedInterestIds = updated)
+        }
+        validateFormAndSetErrors()
+    }
+
+    fun setProfileImage(uri: Uri?) {
+        _uiState.update {
             it.copy(
-                selectedInterestIds = updated,
-                isFormValid = validateForm(it.copy(selectedInterestIds = updated))
+                profileImageUri = uri,
+                profileImageTouched = true
+            )
+        }
+        validateFormAndSetErrors()
+    }
+
+    fun setProfileImageTouched() {
+        _uiState.update {
+            it.copy(profileImageTouched = true)
+        }
+        validateFormAndSetErrors()
+    }
+
+    private fun validateFormAndSetErrors() {
+        val state = _uiState.value
+
+        val profileImageError = if (state.profileImageUri == null && state.profileImageTouched) {
+            "Profilna slika je obavezna"
+        } else null
+
+        val firstNameError = getNameErrorMessage(state.firstName)
+        val lastNameError = getNameErrorMessage(state.lastName)
+        val isStudyProgramSelected = state.selectedStudyProgramId != 0
+        val isStudyLevelSet = state.studyLevel.isNotBlank()
+        val isYearOfStudyValid = state.yearOfStudy > 0
+
+        val isValid = firstNameError == null &&
+                lastNameError == null &&
+                isStudyProgramSelected &&
+                isStudyLevelSet &&
+                isYearOfStudyValid &&
+                profileImageError == null
+
+        _uiState.update {
+            it.copy(
+                firstNameError = firstNameError,
+                lastNameError = lastNameError,
+                profileImageError = profileImageError,
+                isFormValid = isValid,
+                generalErrorMessage = null
             )
         }
     }
 
     fun getNameErrorMessage(name: String): String? {
-        return when {
-            name.isEmpty() -> null
-            name.length < 2 -> "Mora imati najmanje 2 karaktera"
-            !name[0].isUpperCase() -> "Prvo slovo mora biti veliko"
-            name.drop(1).any { !it.isLowerCase() } -> "Ostala slova moraju biti mala"
-            else -> null
-        }
-    }
-
-    private fun validateForm(state: ProfileUiState): Boolean {
-        val isFirstNameValid = isNameValid(state.firstName)
-        val isLastNameValid = isNameValid(state.lastName)
-
-        return isFirstNameValid &&
-                isLastNameValid &&
-                state.selectedStudyProgramId != 0 &&
-                state.studyLevel.isNotBlank() &&
-                state.yearOfStudy > 0
-    }
-
-    private fun isNameValid(name: String): Boolean {
-        if (name.length < 2) return false
-        if (!name[0].isUpperCase()) return false
-        if (name.drop(1).any { !it.isLowerCase() }) return false
-        return true
+        if (name.isEmpty()) return "Polje je obavezno"
+        if (name.length < 2) return "Mora imati najmanje 2 karaktera"
+        if (!name[0].isUpperCase()) return "Prvo slovo mora biti veliko"
+        if (name.drop(1).any { !it.isLowerCase() }) return "Ostala slova moraju biti mala"
+        return null
     }
 
     fun gatherProfileData(): UserCreateRequest {
@@ -201,10 +215,6 @@ class ProfileViewModel @Inject constructor(
         )
     }
 
-    fun setProfileImage(uri: Uri?) {
-        _uiState.update { it.copy(profileImageUri = uri) }
-    }
-
     private fun uriToFile(uri: Uri, context: Context): File {
         val inputStream = context.contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Ne može da se otvori URI")
@@ -217,9 +227,15 @@ class ProfileViewModel @Inject constructor(
 
     fun submitProfile(userId: Int, context: Context) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            val currentState = uiState.value
+            if (!currentState.isFormValid) {
+                _uiState.update { it.copy(generalErrorMessage = "Forma nije validna, proverite podatke.") }
+                return@launch
+            }
+
+            _uiState.update { it.copy(isLoading = true, generalErrorMessage = null) }
             try {
-                val imageFile = uiState.value.profileImageUri?.let { uriToFile(it, context) }
+                val imageFile = currentState.profileImageUri?.let { uriToFile(it, context) }
                 val request = gatherProfileData()
 
                 val response = userRepository.updateUserProfile(userId, request, imageFile)
@@ -227,15 +243,29 @@ class ProfileViewModel @Inject constructor(
                     _uiState.update { it.copy(isSubmitted = true, isLoading = false) }
                 } else {
                     val errorBody = response.errorBody()?.string()
-                    _uiState.update { it.copy(isLoading = false, errorMessage = "Greška: ${response.code()} ${response.message()} - $errorBody") }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            generalErrorMessage = "Greška: ${response.code()} ${response.message()} - $errorBody"
+                        )
+                    }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.localizedMessage ?: "Nepoznata greška") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        generalErrorMessage = e.localizedMessage ?: "Nepoznata greška"
+                    )
+                }
             }
         }
     }
 
+    fun setGeneralErrorMessage(message: String?) {
+        _uiState.update { it.copy(generalErrorMessage = message) }
+    }
+
     fun clearErrorMessage() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update { it.copy(generalErrorMessage = null) }
     }
 }

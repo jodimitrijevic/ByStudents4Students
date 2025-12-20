@@ -7,23 +7,26 @@ import com.example.bystudents4students.data.model.StudyProgram
 data class ProfileUiState(
     val firstName: String = "",
     val lastName: String = "",
-    val gender: String = "",
     val studyLevel: String = "",
-    val yearOfStudy: Int = 0,
     val selectedStudyProgramId: Int = 0,
-
-    val studyLevels: List<String> = emptyList(),
-    val yearsOfStudyOptions: List<Int> = emptyList(),
+    val yearOfStudy: Int = 0,
+    val gender: String = "",
     val genders: List<String> = emptyList(),
-
+    val studyLevels: List<String> = emptyList(),
+    val studyPrograms: List<StudyProgram> = emptyList(),
+    val yearsOfStudyOptions: List<Int> = emptyList(),
     val interestCategories: List<InterestCategory> = emptyList(),
     val selectedInterestIds: Set<Int> = emptySet(),
-    val studyPrograms: List<StudyProgram> = emptyList(),
-
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null,
-    val isFormValid: Boolean = false,
-    val isSubmitted: Boolean = false,
-
     val profileImageUri: Uri? = null,
+    val profileImageTouched: Boolean = false,
+
+    val firstNameError: String? = null,
+    val lastNameError: String? = null,
+    val profileImageError: String? = null,
+
+    val generalErrorMessage: String? = null,
+
+    val isFormValid: Boolean = false,
+    val isLoading: Boolean = false,
+    val isSubmitted: Boolean = false
 )

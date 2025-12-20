@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.InterestCategory
 import com.example.bystudents4students.data.model.StudyProgram
-import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,25 +38,8 @@ fun ProfileCreationScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
-
-    val firstNameError = viewModel.getNameErrorMessage(uiState.firstName)
-    val lastNameError = viewModel.getNameErrorMessage(uiState.lastName)
-
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(uiState.errorMessage) {
-        uiState.errorMessage?.let { message ->
-            val result = snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = "Zatvori",
-                duration = SnackbarDuration.Short
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.clearErrorMessage()
-            }
-        }
-    }
+    val context = LocalContext.current
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -67,9 +49,7 @@ fun ProfileCreationScreen(
         }
     }
 
-    val context = LocalContext.current
-
-    LaunchedEffect(Unit) {
+    LaunchedEffect(facultyId) {
         viewModel.loadData(facultyId)
     }
 
@@ -79,25 +59,35 @@ fun ProfileCreationScreen(
                 title = { Text("Kreiraj Profil") }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            Button(
-                onClick = {
-                    if (uiState.isFormValid) {
-                        viewModel.submitProfile(userId = userId, context = context) 
-                    } else {
-                        scope.launch {
-                            snackbarHostState.showSnackbar("Molimo popunite sva obavezna polja.")
-                        }
-                    }
-                },
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
-                    .navigationBarsPadding(),
-                enabled = uiState.isFormValid && !uiState.isLoading
+                    .navigationBarsPadding()
             ) {
-                Text(if (uiState.isLoading) "Čuvanje..." else "Sačuvaj i nastavi")
+                uiState.generalErrorMessage?.let { error ->
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, top = 8.dp)
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (uiState.isFormValid) {
+                            viewModel.submitProfile(userId = userId, context = context)
+                        } else {
+                            viewModel.setGeneralErrorMessage("Molimo popunite sva obavezna polja.")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = uiState.isFormValid && !uiState.isLoading
+                ) {
+                    Text(if (uiState.isLoading) "Čuvanje..." else "Sačuvaj i nastavi")
+                }
             }
         }
     ) { paddingValues ->
@@ -120,38 +110,67 @@ fun ProfileCreationScreen(
                 Column(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                ) {
                     ProfileImagePicker(
                         imageUri = uiState.profileImageUri,
-                        onPickImage = { launcher.launch("image/*") },
-                        onRemoveImage = { viewModel.setProfileImage(null) }
+                        onPickImage = {
+                            viewModel.setProfileImageTouched()
+                            launcher.launch("image/*")
+                        },
+                        onRemoveImage = {
+                            viewModel.setProfileImage(null)
+                            viewModel.setProfileImageTouched()
+                        }
                     )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    if (uiState.profileImageTouched && uiState.profileImageUri == null) {
+                        Text(
+                            text = uiState.profileImageError ?: "Profilna slika je obavezna",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    } else {
+                        Text(
+                            text = "Profilna slika je obavezna",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
+
                     OutlinedTextField(
                         value = uiState.firstName,
                         onValueChange = viewModel::setFirstName,
                         label = { Text("Ime") },
-                        isError = firstNameError != null,
+                        isError = uiState.firstNameError != null,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (firstNameError != null) {
+                    uiState.firstNameError?.let { error ->
                         Text(
-                            text = firstNameError,
+                            text = error,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(start = 16.dp)
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     OutlinedTextField(
                         value = uiState.lastName,
                         onValueChange = viewModel::setLastName,
                         label = { Text("Prezime") },
-                        isError = lastNameError != null,
+                        isError = uiState.lastNameError != null,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (lastNameError != null) {
+                    uiState.lastNameError?.let { error ->
                         Text(
-                            text = lastNameError,
+                            text = error,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(start = 16.dp)
@@ -169,7 +188,7 @@ fun ProfileCreationScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     DropdownField(
-                        label = "nivo studija",
+                        label = "Nivo studija",
                         options = uiState.studyLevels,
                         selectedOption = uiState.studyLevel,
                         onSelect = { viewModel.setStudyLevel(it) }
@@ -180,13 +199,13 @@ fun ProfileCreationScreen(
                         onSelect = { viewModel.setStudyProgram(it) }
                     )
                     DropdownField(
-                        label = "godina studija",
+                        label = "Godina studija",
                         options = viewModel.filteredYearsOfStudy.map { it.toString() },
                         selectedOption = if (uiState.yearOfStudy > 0) uiState.yearOfStudy.toString() else "",
                         onSelect = { viewModel.setYearOfStudy(it.toIntOrNull() ?: 0) }
                     )
                     DropdownField(
-                        label = "pol",
+                        label = "Pol",
                         options = uiState.genders,
                         selectedOption = uiState.gender,
                         onSelect = { viewModel.setGender(it) }
@@ -229,7 +248,7 @@ fun ProfileImagePicker(
                 .size(120.dp)
                 .clip(CircleShape)
                 .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                .clickable(enabled = imageUri == null) { onPickImage() }
+                .clickable(enabled = imageUri == null) { onPickImage() } // može samo ako slike nema
                 .align(Alignment.Center),
             contentAlignment = Alignment.Center
         ) {
@@ -293,7 +312,9 @@ fun DropdownField(
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = modifier.padding(vertical = 8.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
     ) {
         OutlinedTextField(
             value = selectionText,
@@ -327,7 +348,8 @@ fun DropdownField(
 fun ProgramDropdown(
     programs: List<StudyProgram>,
     selectedId: Int,
-    onSelect: (Int) -> Unit
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedName = programs.find { it.id == selectedId }?.name ?: "Odaberite studijski program"
@@ -335,7 +357,9 @@ fun ProgramDropdown(
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
     ) {
         OutlinedTextField(
             value = selectedName,
