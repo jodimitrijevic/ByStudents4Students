@@ -44,17 +44,6 @@ interface ApiService {
     @GET("User/{id}")
     suspend fun getUserProfile(@Path("id") userId: Int): UserProfile
 
-    @POST("Auth/register-email")
-    suspend fun registerEmail(@Body request: EmailRequest): Response<MessageResponse>
-
-    @GET("Auth/check")
-    suspend fun checkEmail(@Query ("email") email: String): Response<MessageResponse>
-
-    @POST("Auth/register")
-    suspend fun register(@Body request: PasswordRequest): Response<RegistrationResponse>
-
-    @POST("Auth/login")
-    suspend fun login(@Body request:PasswordRequest ) : Response<TokenResponse>
     @GET("BlockedUser/list/{userId}")
     suspend fun getBlockedUsers(@Path("userId") userId: Int): List<BlockedUser>
 
