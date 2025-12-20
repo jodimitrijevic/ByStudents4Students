@@ -42,6 +42,12 @@ class TokenManager @Inject constructor(
             preferences[REFRESH_TOKEN_KEY]
         }
     }
+    suspend fun clearTokensAll() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(ACCESS_TOKEN_KEY)
+            preferences.remove(REFRESH_TOKEN_KEY)
+        }
+    }
 
 
     suspend fun clearTokens() {
