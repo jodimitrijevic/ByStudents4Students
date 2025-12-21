@@ -1,4 +1,5 @@
-﻿using backend.Models;
+﻿using backend.DTOs.MeetingDirectory;
+using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repository.MeetingDirectory
@@ -86,6 +87,11 @@ namespace backend.Repository.MeetingDirectory
                 .OrderBy(m => m.Date)
                 .ThenBy(m => m.TimeFrom)
                 .ToListAsync();
+        }
+
+        public async Task<Meeting?> GetByIdForUpdateAsync(int id)
+        {
+            return await _context.Meetings.FindAsync(id);
         }
     }
 }

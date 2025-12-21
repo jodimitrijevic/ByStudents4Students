@@ -1,9 +1,12 @@
 package com.example.bystudents4students.data.repository
 
+import android.util.Log
 import com.example.bystudents4students.data.api.MeetingApi
 import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.MeetingUpdateDto
+import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.Subject
 import com.example.bystudents4students.data.model.University
@@ -70,4 +73,29 @@ class MeetingRepositoryImpl @Inject constructor(
     override suspend fun getSubjectsByProgramAndYear(programId: Int, year: Int): List<Subject> {
         return apiService.getSubjectsByProgramAndYear(programId, year)
     }
+
+    override suspend fun getMeetingById(id: Int): Result<MeetingUpdateResponse> =
+        runCatching { apiService.getMeetingById(id) }
+
+    override suspend fun updateMeeting(id: Int, dto: MeetingUpdateDto): Result<Unit> {
+        return try {
+            Log.d("MeetingRepository", "Poziv updateMeeting za id=$id sa dto=$dto")
+            val response = apiService.updateMeeting(id, dto)
+            Log.d("MeetingRepository", "Response: ${response.code()} - ${response.message()}")
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Error: ${response.code()} ${response.message()}"))
+            }
+        } catch (e: Exception) {
+            Log.e("MeetingRepository", "Greška pri updateMeeting", e)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getInterestById(id: Int): Result<Interest> =
+        runCatching { apiService.getInterestById(id) }
+
+    override suspend fun getSubjectById(id: Int): Result<Subject> =
+        runCatching { apiService.getSubjectById(id) }
 }

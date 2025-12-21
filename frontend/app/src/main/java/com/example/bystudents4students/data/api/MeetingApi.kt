@@ -3,6 +3,8 @@ package com.example.bystudents4students.data.api
 import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.MeetingUpdateDto
+import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.Subject
 import com.example.bystudents4students.data.model.University
@@ -11,6 +13,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -68,4 +71,21 @@ interface MeetingApi {
         @Path("programId") programId: Int,
         @Query("year") year: Int
     ): List<Subject>
+
+    @GET("Meeting/update/{id}")
+    suspend fun getMeetingById(
+        @Path("id") id: Int
+    ): MeetingUpdateResponse
+
+    @PUT("Meeting/{id}")
+    suspend fun updateMeeting(
+        @Path("id") id: Int,
+        @Body dto: MeetingUpdateDto
+    ): Response<Unit>
+
+    @GET("Interest/{id}")
+    suspend fun getInterestById(@Path("id") id: Int): Interest
+
+    @GET("Subject/{id}")
+    suspend fun getSubjectById(@Path("id") id: Int): Subject
 }

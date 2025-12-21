@@ -3,6 +3,8 @@ package com.example.bystudents4students.data.repository
 import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.MeetingUpdateDto
+import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.Subject
 import com.example.bystudents4students.data.model.University
@@ -27,4 +29,12 @@ interface MeetingRepository {
     suspend fun getStudyYearsByProgram(programId: Int): List<Int>
 
     suspend fun getSubjectsByProgramAndYear(programId: Int, year: Int): List<Subject>
+
+    suspend fun getMeetingById(id: Int): Result<MeetingUpdateResponse>
+
+    suspend fun updateMeeting(id: Int, dto: MeetingUpdateDto): Result<Unit>
+
+    suspend fun getInterestById(id: Int): Result<Interest>
+
+    suspend fun getSubjectById(id: Int): Result<Subject>
 }

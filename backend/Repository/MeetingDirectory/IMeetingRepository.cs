@@ -1,4 +1,5 @@
-﻿using backend.Models;
+﻿using backend.DTOs.MeetingDirectory;
+using backend.Models;
 
 namespace backend.Repository.MeetingDirectory
 {
@@ -7,6 +8,7 @@ namespace backend.Repository.MeetingDirectory
         Task<User?> GetUserByIdAsync(int userId);
         Task<List<Meeting>> GetAllAsync();
         Task<Meeting?> GetByIdAsync(int id);
+        Task<Meeting?> GetByIdForUpdateAsync(int id);
         Task<Meeting> CreateAsync(Meeting meeting);
         Task<Meeting?> UpdateAsync(Meeting meeting);
         Task<bool> DeleteAsync(int id);

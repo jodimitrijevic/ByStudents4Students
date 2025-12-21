@@ -31,12 +31,9 @@ namespace backend.Services.MeetingDirectory
 
             return _mapper.Map<MeetingDetailsDto>(meeting);
         }
-        // public async Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto)
 
         public async Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto)
         {
-            if (meetingDto.TimeFrom >= meetingDto.TimeTo)
-                throw new ArgumentException("Vreme nije validno");
 
             if (meetingDto.GroupType == "1-na-1")
                 meetingDto.ParticipantCount = 2;
@@ -45,16 +42,46 @@ namespace backend.Services.MeetingDirectory
 
             return await _repository.CreateAsync(meeting);
         }
-        
-        // public async Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateDto meetingDto)
 
 
-        public async Task<Meeting?> UpdateMeetingAsync(int id, MeetingCreateDto meetingDto)
+        public async Task<Meeting?> UpdateMeetingAsync(int id, MeetingUpdateDto dto)
         {
-            var meetingToUpdate = _mapper.Map<Meeting>(meetingDto);
-            meetingToUpdate.Id = id;
+            var existingMeeting = await _repository.GetByIdAsync(id);
+            if (existingMeeting == null) return null;
 
-            return await _repository.UpdateAsync(meetingToUpdate);
+            try
+            {
+                existingMeeting.Title = dto.Title;
+                existingMeeting.Gender = dto.Gender;
+                existingMeeting.TimeFrom = dto.TimeFrom;
+                existingMeeting.TimeTo = dto.TimeTo;
+                existingMeeting.Date = dto.Date;
+
+                if (dto.IsOnline)
+                {
+                    existingMeeting.Location = "";
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(dto.Location))
+                        throw new InvalidOperationException("Lokacija je obavezna za uživo sastanke.");
+
+                    existingMeeting.Location = dto.Location.Trim();
+                }
+
+                existingMeeting.GroupType = dto.GroupType;
+                existingMeeting.ParticipantCount = dto.ParticipantCount;
+                existingMeeting.Type = dto.Type;
+
+                await _repository.UpdateAsync(existingMeeting);
+
+                return existingMeeting;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"UpdateMeetingAsync error: {ex.Message}");
+                throw; 
+            }
         }
 
         public async Task<bool> DeleteMeetingAsync(int id)
@@ -68,6 +95,12 @@ namespace backend.Services.MeetingDirectory
         {
             var meetings = await _repository.GetActiveMeetingsForUserAsync(userId);
             return _mapper.Map<List<MeetingDetailsDto>>(meetings);
+        }
+
+        public async Task<MeetingViewUpdateDto?> GetMeetingByIdForUpdateAsync(int id)
+        {
+            var meeting = await _repository.GetByIdAsync(id);
+            return _mapper.Map<MeetingViewUpdateDto>(meeting);
         }
     }
 }
