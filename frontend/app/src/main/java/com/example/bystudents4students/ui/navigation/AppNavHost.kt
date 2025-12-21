@@ -34,36 +34,17 @@ import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavHost(
-    modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     startDestination: String = AppDestinations.HOME_ROUTE
 ) {
-
-    val bottomBarRoutes = listOf(
-        AppDestinations.HOME_ROUTE,
-        "messages",
-        "create",
-        AppDestinations.MY_PROFILE_ROUTE
-    )
-
-    val navBackStackEntry = navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry.value?.destination?.route
-
     Scaffold(
-        bottomBar = {
-            if (currentRoute in bottomBarRoutes) {
-                BottomBar(navController)
-            }
-        }
+        bottomBar = { BottomBar(navController) }
     ) { padding ->
-
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = modifier.padding(padding)
+            modifier = Modifier.padding(padding)
         ) {
-
-            // --- HOME ---
             composable(AppDestinations.HOME_ROUTE) {
                 HomeScreen(
                     onUserClick = { userId ->
@@ -73,7 +54,6 @@ fun AppNavHost(
                     }
                 )
             }
-
             // --- MESSAGES ---
             composable("messages") {
                 Box(

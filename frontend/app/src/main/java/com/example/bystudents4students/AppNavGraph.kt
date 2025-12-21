@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.login.LoginScreen
+import com.example.bystudents4students.ui.navigation.AppNavHost
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
@@ -22,20 +23,23 @@ fun AppNavGraph() {
         startDestination = "start"
     ) {
 
-        // START / LANDING PAGE
+
         composable("start") {
             StartHomeScreen(navController = navController)
         }
 
         composable("login") {
-            LoginScreen(navController = navController)
-        }
-
-        // GLAVNI EKRAN POSLE LOGINA
-        composable("main") {
-            HomeScreen(
-                onUserClick = { userId ->
-                    // kasnije: navController.navigate("profile/$userId")
+            LoginScreen(
+                onLoginSuccess = {
+                    navController.navigate("app") {
+                        popUpTo("start") { inclusive = true }
+                    }
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onRegisterClick = {
+                    navController.navigate("emailRegistration")
                 }
             )
         }
@@ -46,11 +50,9 @@ fun AppNavGraph() {
 
         composable(
             route = "registerPassword/{email}",
-            arguments = listOf(
-                navArgument("email") { type = NavType.StringType }
-            )
+            arguments = listOf(navArgument("email") { type = NavType.StringType })
         ) { backStackEntry ->
-            val email = backStackEntry.arguments?.getString("email")!!
+            val email = backStackEntry.arguments!!.getString("email")!!
             RegisterPasswordScreen(
                 email = email,
                 onSuccess = { response ->
@@ -76,6 +78,10 @@ fun AppNavGraph() {
                 facultyId = backStackEntry.arguments!!.getInt("facultyId"),
                 universityId = backStackEntry.arguments!!.getInt("universityId")
             )
+        }
+
+        composable("app") {
+            AppNavHost()
         }
     }
 }
