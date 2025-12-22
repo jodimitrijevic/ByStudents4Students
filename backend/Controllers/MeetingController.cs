@@ -81,5 +81,22 @@ namespace backend.Controllers
 
             return Ok(meeting);
         }
+
+        [HttpGet("{meetingId}/participants")]
+        public async Task<ActionResult<List<MeetingParticipantDto>>> GetParticipants(int meetingId)
+        {
+            return Ok(await _service.GetParticipantsAsync(meetingId));
+        }
+
+        [HttpDelete("{meetingId}/participants/{userId}")]
+        public async Task<IActionResult> RemoveParticipant(int meetingId, int userId)
+        {
+            var success = await _service.RemoveParticipantAsync(meetingId, userId);
+
+            if (!success)
+                return NotFound("Učesnik ili sastanak nisu pronađeni.");
+
+            return NoContent();
+        }
     }
 }

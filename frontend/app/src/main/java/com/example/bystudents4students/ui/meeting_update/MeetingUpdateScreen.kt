@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -13,12 +14,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.ui.common.DatePickerField
 import com.example.bystudents4students.ui.common.TimePickerField
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
+import com.example.bystudents4students.ui.meeting_creation.CardSection
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +34,7 @@ fun EditMeetingScreen(
 ) {
     LaunchedEffect(meetingId) {
         viewModel.loadMeeting(meetingId)
+        viewModel.loadParticipants(meetingId)
     }
 
     val uiState by viewModel.uiState.collectAsState()
@@ -52,100 +58,106 @@ fun EditMeetingScreen(
                 .verticalScroll(scrollState)
                 .padding(16.dp)
         ) {
-            OutlinedTextField(
-                value = uiState.title,
-                onValueChange = viewModel::onTitleChange,
-                label = { Text("Naslov") },
-                isError = uiState.errors.containsKey("title"),
-                modifier = Modifier.fillMaxWidth()
-            )
-            uiState.errors["title"]?.let { errorMsg ->
-                Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = uiState.activityTypeName,
-                onValueChange = {},
-                label = { Text("Tip aktivnosti") },
-                modifier = Modifier.fillMaxWidth(),
-                readOnly = true,
-                enabled = false
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (uiState.subjectName.isNotEmpty()) {
+            CardSection(title = "Osnovni podaci") {
                 OutlinedTextField(
-                    value = uiState.subjectName,
+                    value = uiState.title,
+                    onValueChange = viewModel::onTitleChange,
+                    label = { Text("Naslov") },
+                    isError = uiState.errors.containsKey("title"),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                uiState.errors["title"]?.let { errorMsg ->
+                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = uiState.activityTypeName,
                     onValueChange = {},
-                    label = { Text("Predmet") },
+                    label = { Text("Tip aktivnosti") },
                     modifier = Modifier.fillMaxWidth(),
                     readOnly = true,
                     enabled = false
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
 
-            DatePickerField(
-                label = "Datum",
-                date = uiState.date,
-                onDateSelected = viewModel::onDateChange
-            )
-            uiState.errors["date"]?.let { errorMsg ->
-                Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            TimePickerField(
-                label = "Vreme od",
-                time = viewModel.getFormattedTimeForDisplay(uiState.timeFrom),
-                onTimeSelected = viewModel::onTimeFromChange
-            )
-            uiState.errors["timeFrom"]?.let { errorMsg ->
-                Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            TimePickerField(
-                label = "Vreme do",
-                time = viewModel.getFormattedTimeForDisplay(uiState.timeTo),
-                onTimeSelected = viewModel::onTimeToChange
-            )
-            uiState.errors["timeTo"]?.let { errorMsg ->
-                Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (!uiState.isOnline) {
-                OutlinedTextField(
-                    value = uiState.location ?: "",
-                    onValueChange = viewModel::onLocationChange,
-                    label = { Text("Lokacija") },
-                    isError = uiState.errors.containsKey("location"),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                uiState.errors["location"]?.let { errorMsg ->
-                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (uiState.subjectName.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = uiState.subjectName,
+                        onValueChange = {},
+                        label = { Text("Predmet") },
+                        modifier = Modifier.fillMaxWidth(),
+                        readOnly = true,
+                        enabled = false
+                    )
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = uiState.isOnline,
-                    onCheckedChange = viewModel::onIsOnlineChange
+            Spacer(modifier = Modifier.height(12.dp))
+
+            CardSection(title = "Vreme i Lokacija") {
+                DatePickerField(
+                    label = "Datum",
+                    date = uiState.date,
+                    onDateSelected = viewModel::onDateChange
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Online sastanak")
+                uiState.errors["date"]?.let { errorMsg ->
+                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                TimePickerField(
+                    label = "Vreme od",
+                    time = viewModel.getFormattedTimeForDisplay(uiState.timeFrom),
+                    onTimeSelected = viewModel::onTimeFromChange
+                )
+                uiState.errors["timeFrom"]?.let { errorMsg ->
+                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                TimePickerField(
+                    label = "Vreme do",
+                    time = viewModel.getFormattedTimeForDisplay(uiState.timeTo),
+                    onTimeSelected = viewModel::onTimeToChange
+                )
+                uiState.errors["timeTo"]?.let { errorMsg ->
+                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (!uiState.isOnline) {
+                    OutlinedTextField(
+                        value = uiState.location ?: "",
+                        onValueChange = viewModel::onLocationChange,
+                        label = { Text("Lokacija") },
+                        isError = uiState.errors.containsKey("location"),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    uiState.errors["location"]?.let { errorMsg ->
+                        Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = uiState.isOnline,
+                        onCheckedChange = viewModel::onIsOnlineChange
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Online sastanak")
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column {
+            CardSection(title = "Detalji sastanka") {
                 DropdownSelector(
                     label = "Tip sastanka",
                     selectedValue = uiState.type,
@@ -155,11 +167,9 @@ fun EditMeetingScreen(
                 uiState.errors["type"]?.let { errorMsg ->
                     Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Column {
                 DropdownSelector(
                     label = "Tip grupe",
                     selectedValue = uiState.groupType,
@@ -169,24 +179,21 @@ fun EditMeetingScreen(
                 uiState.errors["groupType"]?.let { errorMsg ->
                     Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // Participant count
-            if (uiState.groupType == "1-na-1") {
-                Text("Broj učesnika: 2", style = MaterialTheme.typography.bodyLarge)
-            } else {
-                ParticipantCountStepper(
-                    count = uiState.participantCount,
-                    groupType = uiState.groupType,
-                    onCountChange = viewModel::onParticipantCountChange
-                )
-            }
+                if (uiState.groupType == "1-na-1") {
+                    Text("Broj učesnika: 2", style = MaterialTheme.typography.bodyLarge)
+                } else {
+                    ParticipantCountStepper(
+                        count = uiState.participantCount,
+                        groupType = uiState.groupType,
+                        onCountChange = viewModel::onParticipantCountChange
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Column {
                 DropdownSelector(
                     label = "Pol",
                     selectedValue = uiState.gender,
@@ -198,7 +205,7 @@ fun EditMeetingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (uiState.errors.isNotEmpty()) {
                 val combinedErrors = uiState.errors.values.joinToString(separator = "\n")
@@ -209,6 +216,41 @@ fun EditMeetingScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
+
+            CardSection(title = "Učesnici") {
+                if (uiState.isParticipantsLoading) {
+                    CircularProgressIndicator()
+                }
+
+                uiState.participantError?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                if (uiState.participants.isEmpty()) {
+                    Text(
+                        text = "Nema učesnika",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    uiState.participants.forEach { participant ->
+                        ParticipantRow(
+                            participant = participant,
+                            onRemoveClick = {
+                                viewModel.removeParticipant(
+                                    meetingId = meetingId,
+                                    userId = participant.userId
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = viewModel::updateMeeting,
@@ -303,5 +345,58 @@ fun BottomNavigationBar() {
             selected = false,
             onClick = { }
         )
+    }
+}
+
+@Composable
+fun ParticipantRow(
+    participant: MeetingParticipantDto,
+    onRemoveClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (participant.profileImage.isNullOrBlank()) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = "Profilna slika nije dostupna",
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            AsyncImage(
+                model = participant.profileImage,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "${participant.firstName} ${participant.lastName}",
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = listOfNotNull(participant.university, participant.faculty)
+                    .joinToString(" • "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        IconButton(onClick = onRemoveClick) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Ukloni učesnika",
+                tint = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }

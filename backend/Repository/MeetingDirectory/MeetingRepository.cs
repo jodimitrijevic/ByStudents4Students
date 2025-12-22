@@ -93,5 +93,35 @@ namespace backend.Repository.MeetingDirectory
         {
             return await _context.Meetings.FindAsync(id);
         }
+
+        public async Task<List<User>> GetParticipantsAsync(int meetingId)
+        {
+            var meeting = await _context.Meetings
+            .Include(m => m.UsersNavigation)
+            .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            return meeting?.UsersNavigation.ToList() ?? new List<User>();
+        }
+
+        public async Task<bool> RemoveParticipantAsync(int meetingId, int userId)
+        {
+            var meeting = await _context.Meetings
+                .Include(m => m.UsersNavigation)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null)
+                return false;
+
+            var user = meeting.UsersNavigation
+                .FirstOrDefault(u => u.Id == userId);
+
+            if (user == null)
+                return false;
+
+            meeting.UsersNavigation.Remove(user);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
     }
 }

@@ -92,5 +92,16 @@ namespace backend.Services.MeetingDirectory
             var meeting = await _repository.GetByIdAsync(id);
             return _mapper.Map<MeetingViewUpdateDto>(meeting);
         }
+
+        public async Task<List<MeetingParticipantDto>> GetParticipantsAsync(int meetingId)
+        {
+            var users = await _repository.GetParticipantsAsync(meetingId);
+            return _mapper.Map<List<MeetingParticipantDto>>(users);
+        }
+
+        public async Task<bool> RemoveParticipantAsync(int meetingId, int userId)
+        {
+            return await _repository.RemoveParticipantAsync(meetingId, userId);
+        }
     }
 }

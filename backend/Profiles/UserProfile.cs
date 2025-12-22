@@ -1,5 +1,6 @@
 using AutoMapper;
 using backend.DTOs.InterestCategoryDirectory;
+using backend.DTOs.MeetingDirectory;
 using backend.DTOs.UserDirectory;
 using backend.Models;
 
@@ -21,6 +22,9 @@ namespace backend.Profiles
 
             CreateMap<UserUpdateDTO, User>()
             .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+
+            CreateMap<User, MeetingParticipantDto>()
+            .ForMember(d => d.UserId, o => o.MapFrom(s => s.Id));
         }
 
     }

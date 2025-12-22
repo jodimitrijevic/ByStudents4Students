@@ -18,5 +18,7 @@ namespace backend.Services.MeetingDirectory
         Task<bool> DeleteMeetingAsync(int id);
         Task<List<MeetingDetailsDto>> GetMeetingHistoryForUserAsync(int userId);
         Task<List<MeetingDetailsDto>> GetActiveMeetingsForUserAsync(int userId);
+        Task<List<MeetingParticipantDto>> GetParticipantsAsync(int meetingId);
+        Task<bool> RemoveParticipantAsync(int meetingId, int userId);
     }
 }

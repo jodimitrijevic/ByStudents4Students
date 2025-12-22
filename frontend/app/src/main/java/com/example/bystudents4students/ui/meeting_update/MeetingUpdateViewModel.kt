@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.meeting_update
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingUpdateDto
@@ -207,6 +208,62 @@ class UpdateMeetingViewModel @Inject constructor(
 
         _uiState.value = s.copy(errors = errors)
         return errors.isEmpty()
+    }
+
+    fun loadParticipants(meetingId: Int) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isParticipantsLoading = true,
+                participantError = null
+            )
+
+            val result = repository.getMeetingParticipants(meetingId)
+
+            _uiState.value = if (result.isSuccess) {
+                _uiState.value.copy(
+                    participants = result.getOrNull() ?: emptyList(),
+                    isParticipantsLoading = false
+                )
+            } else {
+                _uiState.value.copy(
+                    isParticipantsLoading = false,
+                    participantError = "Greška pri učitavanju učesnika"
+                )
+            }
+        }
+    }
+
+    fun removeParticipant(meetingId: Int, userId: Int) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
+
+            val result = repository.removeParticipant(meetingId, userId)
+
+            if (result.isSuccess) {
+                val updatedList = _uiState.value.participants.filterNot { it.userId == userId }
+                _uiState.value = _uiState.value.copy(
+                    participants = updatedList,
+                    isLoading = false,
+                    successMessage = "Učesnik uspešno uklonjen"
+                )
+                Log.i("UpdateMeetingVM", "Participant $userId removed successfully from meeting $meetingId")
+            } else {
+                val exception = result.exceptionOrNull()
+                val errorMsg = when (exception) {
+                    null -> "Nepoznata greška pri brisanju učesnika"
+                    else -> {
+                        "Greška: ${exception::class.simpleName} - ${exception.message}"
+                    }
+                }
+
+                Log.e("UpdateMeetingVM", "Failed to remove participant $userId from meeting $meetingId", exception)
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = errorMsg
+                )
+            }
+        }
     }
 
     fun updateMeeting() {

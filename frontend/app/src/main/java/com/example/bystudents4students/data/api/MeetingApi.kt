@@ -3,6 +3,7 @@ package com.example.bystudents4students.data.api
 import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.data.model.MeetingUpdateDto
 import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.StudyProgram
@@ -88,4 +89,15 @@ interface MeetingApi {
 
     @GET("Subject/{id}")
     suspend fun getSubjectById(@Path("id") id: Int): Subject
+
+    @GET("Meeting/{meetingId}/participants")
+    suspend fun getMeetingParticipants(
+        @Path("meetingId") meetingId: Int
+    ): List<MeetingParticipantDto>
+
+    @DELETE("Meeting/{meetingId}/participants/{userId}")
+    suspend fun removeParticipant(
+        @Path("meetingId") meetingId: Int,
+        @Path("userId") userId: Int
+    ): Response<Unit>
 }

@@ -1,5 +1,7 @@
 package com.example.bystudents4students.ui.meeting_update
 
+import com.example.bystudents4students.data.model.MeetingParticipantDto
+
 data class MeetingUpdateUiState(
     val id: Int = 0,
     val title: String = "",
@@ -19,6 +21,10 @@ data class MeetingUpdateUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
+
+    val participants: List<MeetingParticipantDto> = emptyList(),
+    val isParticipantsLoading: Boolean = false,
+    val participantError: String? = null,
 
     val errors: Map<String, String> = emptyMap()
 )

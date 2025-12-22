@@ -5,6 +5,7 @@ import com.example.bystudents4students.data.api.MeetingApi
 import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
+import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.data.model.MeetingUpdateDto
 import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.StudyProgram
@@ -98,4 +99,25 @@ class MeetingRepositoryImpl @Inject constructor(
 
     override suspend fun getSubjectById(id: Int): Result<Subject> =
         runCatching { apiService.getSubjectById(id) }
+
+    override suspend fun getMeetingParticipants(meetingId: Int): Result<List<MeetingParticipantDto>> {
+        return try {
+            Result.success(apiService.getMeetingParticipants(meetingId))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun removeParticipant(meetingId: Int, userId: Int): Result<Unit> {
+        return try {
+            val response = apiService.removeParticipant(meetingId, userId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Neuspelo brisanje učesnika. Pokušajte ponovo kasnije."))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Greška u komunikaciji sa serverom. Proverite konekciju."))
+        }
+    }
 }
