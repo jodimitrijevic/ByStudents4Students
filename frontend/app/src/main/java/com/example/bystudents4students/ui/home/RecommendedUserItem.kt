@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.home
 
 import androidx.compose.foundation.layout.*

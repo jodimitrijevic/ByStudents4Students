@@ -1,67 +1,50 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.home
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.RecommendedUser
+import com.example.bystudents4students.data.repository.UserRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-@Composable
-fun HomeScreen(
-    viewModel: HomeViewModel = hiltViewModel(),
-    onUserClick: (Int) -> Unit
-) {
-    val uiState by viewModel.uiState.collectAsState()
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val userRepository: UserRepository
+) : ViewModel() {
 
-    LaunchedEffect(Unit) {
-        viewModel.loadRecommendedUsers(userId = 3)
-    }
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState
 
-    Scaffold(
-        topBar = {
-            HomeTopBar(userName = "Ana Petrović")
-        }
-    ) { padding ->
-
-            Column(
-        modifier = Modifier
-            .padding(padding)
-            .fillMaxSize()
-    ) {
-
-        HomeTabs(
-            selectedTab = uiState.selectedTab,
-            onTabSelected = viewModel::onTabSelected
-        )
-
-        when {
-            uiState.isLoading -> {
-                LoadingState()
-            }
-
-            uiState.error != null -> {
-                ErrorState(uiState.error!!)
-            }
-
-            uiState.selectedTab == HomeTab.RECOMMENDED -> {
-                RecommendedUsersList(
-                    users = uiState.users,
-                    onUserClick = onUserClick
+    fun loadRecommendedUsers(userId: Int) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null
                 )
             }
 
-            else -> {
-                PublicMeetingsPlaceholder()
+            try {
+                val users = userRepository.getRecommendedUsers(userId)
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedUsers = users
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.message ?: "Greška pri učitavanju preporučenih korisnika"
+                    )
+                }
             }
         }
-    }
     }
 }

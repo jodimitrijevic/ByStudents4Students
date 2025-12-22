@@ -1,21 +1,20 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.home
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun HomeScreen(
-    userId: Int,                       // 👈 BITNO
     onUserClick: (Int) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    LaunchedEffect(userId) {
-        viewModel.loadRecommendedUsers(userId)
+    
+    LaunchedEffect(Unit) {
+        viewModel.loadRecommendedUsers(userId = 1)
     }
 
     Scaffold(
@@ -30,29 +29,20 @@ fun HomeScreen(
                 .fillMaxSize()
         ) {
 
-            HomeTabs(
-                selectedTab = uiState.selectedTab,
-                onTabSelected = viewModel::onTabSelected
-            )
-
             when {
                 uiState.isLoading -> {
                     LoadingState()
                 }
 
-                uiState.error != null -> {
-                    ErrorState(uiState.error!!)
-                }
-
-                uiState.selectedTab == HomeTab.RECOMMENDED -> {
-                    RecommendedUsersList(
-                        users = uiState.users,
-                        onUserClick = onUserClick
-                    )
+                uiState.errorMessage != null -> {
+                    ErrorState(uiState.errorMessage!!)
                 }
 
                 else -> {
-                    PublicMeetingsPlaceholder()
+                    RecommendedUsersList(
+                        users = uiState.recommendedUsers,
+                        onUserClick = onUserClick
+                    )
                 }
             }
         }

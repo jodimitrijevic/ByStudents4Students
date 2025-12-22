@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.user_profile
 
 import androidx.compose.foundation.background
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.UserProfile
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UserProfileScreen(
     onNavigateBack: () -> Unit,
