@@ -25,9 +25,6 @@ fun RecommendedUserItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
@@ -35,30 +32,20 @@ fun RecommendedUserItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
+            Icon(
+                Icons.Default.Person,
+                contentDescription = null
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(
                 text = "${user.firstName} ${user.lastName}",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                modifier = Modifier.weight(1f)
             )
 
             OutlinedButton(
-                onClick = { onUserClick(user.id) }
+                onClick = { onUserClick(user.userId) } // ✅ TAČNO
             ) {
                 Text("Detalji")
             }

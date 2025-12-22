@@ -39,28 +39,31 @@ namespace backend.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<UserDTO>> Update(int id, [FromForm] UserUpdateDTO dto, IFormFile profileImage)
+        public async Task<ActionResult<UserDTO>> Update(
+            int id,
+            [FromForm] UserUpdateDTO dto,
+            IFormFile? profileImage
+        )
         {
             if (profileImage != null)
             {
                 var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads/profiles");
+
                 if (!Directory.Exists(uploadsFolder))
                     Directory.CreateDirectory(uploadsFolder);
 
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(profileImage.FileName);
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(profileImage.FileName)}";
                 var filePath = Path.Combine(uploadsFolder, fileName);
 
-                using (var stream = new FileStream(filePath, FileMode.Create))
-                {
-                    await profileImage.CopyToAsync(stream);
-                }
+                using var stream = new FileStream(filePath, FileMode.Create);
+                await profileImage.CopyToAsync(stream);
 
-                var imageUrl = $"/uploads/profiles/{fileName}";
-                dto.ProfileImage = imageUrl;
+                dto.ProfileImage = $"/uploads/profiles/{fileName}";
             }
 
             var updated = await _service.UpdateAsync(id, dto);
             if (updated == null) return NotFound();
+
             return Ok(updated);
         }
 
@@ -70,6 +73,13 @@ namespace backend.Controllers
             var ok = await _service.DeleteAsync(id);
             if (!ok) return NotFound();
             return NoContent();
+        }
+
+        [HttpGet("{id}/recommended")]
+        public async Task<IActionResult> GetRecommendedUsers(int id)
+        {
+            var users = await _service.GetRecommendedUsersAsync(id);
+            return Ok(users);
         }
     }
 }

@@ -11,7 +11,10 @@ fun RecommendedUsersList(
     onUserClick: (Int) -> Unit
 ) {
     LazyColumn {
-        items(users) { user ->
+        items(
+            items = users,
+            key = { it.userId }   // 👈 BITNO
+        ) { user ->
             RecommendedUserItem(
                 user = user,
                 onUserClick = onUserClick

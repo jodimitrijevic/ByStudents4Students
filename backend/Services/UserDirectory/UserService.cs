@@ -48,7 +48,6 @@ namespace backend.Services.UserDirectory
             }
 
             var created = await _repository.AddAsync(user);
-
             return _mapper.Map<UserDTO>(created);
         }
 
@@ -79,7 +78,6 @@ namespace backend.Services.UserDirectory
             }
 
             await _repository.UpdateAsync(user);
-
             return _mapper.Map<UserDTO>(user);
         }
 
@@ -87,6 +85,7 @@ namespace backend.Services.UserDirectory
         {
             return await _repository.DeleteAsync(id);
         }
+
         public async Task<List<UserDTO>> GetBlockedUsersAsync(int blockerId)
         {
             var blockedUsers = await _repository.GetBlockedUsersAsync(blockerId);
@@ -96,15 +95,78 @@ namespace backend.Services.UserDirectory
         public async Task BlockUserAsync(int blockerId, int blockedId)
         {
             if (blockerId == blockedId)
-            {
-                throw new ArgumentException("Ne moûete blokirati sebe.");
-            }
+                throw new ArgumentException("Ne mo≈æete blokirati sebe.");
+
             await _repository.BlockUserAsync(blockerId, blockedId);
         }
 
         public async Task UnblockUserAsync(int blockerId, int blockedId)
         {
             await _repository.UnblockUserAsync(blockerId, blockedId);
+        }
+
+        public async Task<List<RecommendedUserDto>> GetRecommendedUsersAsync(int userId)
+        {
+            var currentUser = await _repository.GetByIdAsync(userId);
+            if (currentUser == null)
+                return new List<RecommendedUserDto>();
+
+            var candidates = await _repository.GetRecommendedCandidatesAsync(userId);
+            if (!candidates.Any())
+                return new List<RecommendedUserDto>();
+
+            var result = new List<RecommendedUserDto>();
+
+            foreach (var candidate in candidates)
+            {
+                var dto = _mapper.Map<RecommendedUserDto>(candidate);
+                dto.MatchScore = CalculateMatchScore(candidate, currentUser);
+                result.Add(dto);
+            }
+
+            return result
+                .OrderByDescending(r => r.MatchScore)
+                .ToList();
+        }
+
+        private int CalculateMatchScore(User candidate, User current)
+        {
+            int score = 0;
+
+            if (candidate.Faculty.CityId == current.Faculty.CityId)
+                score += 15;
+
+            if (candidate.FacultyId == current.FacultyId)
+                score += 30;
+
+            if (candidate.StudyProgramId == current.StudyProgramId)
+                score += 40;
+
+            score += candidate.Interests
+                .Where(i => i.InterestCategoryId == 1)
+                .Select(i => i.Id)
+                .Intersect(current.Interests
+                    .Where(x => x.InterestCategoryId == 1)
+                    .Select(x => x.Id))
+                .Count() * 5;
+
+            score += candidate.Interests
+                .Where(i => i.InterestCategoryId == 2)
+                .Select(i => i.Id)
+                .Intersect(current.Interests
+                    .Where(x => x.InterestCategoryId == 2)
+                    .Select(x => x.Id))
+                .Count() * 5;
+
+            score += candidate.Interests
+                .Where(i => i.InterestCategoryId == 3)
+                .Select(i => i.Id)
+                .Intersect(current.Interests
+                    .Where(x => x.InterestCategoryId == 3)
+                    .Select(x => x.Id))
+                .Count() * 5;
+
+            return score;
         }
     }
 }

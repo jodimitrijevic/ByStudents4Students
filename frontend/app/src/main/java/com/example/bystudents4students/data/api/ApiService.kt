@@ -72,7 +72,7 @@ interface ApiService {
     @GET("Meeting/{id}")
     suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
 
-    @GET("User/recommended/{userId}")
+    @GET("User/{userId}/recommended")
     suspend fun getRecommendedUsers(
         @Path("userId") userId: Int
     ): List<RecommendedUser>

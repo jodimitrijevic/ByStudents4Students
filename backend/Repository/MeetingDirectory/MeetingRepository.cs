@@ -11,25 +11,31 @@ namespace backend.Repository.MeetingDirectory
         {
             _context = context;
         }
+
         public async Task<User?> GetUserByIdAsync(int userId)
         {
             return await _context.Users.FindAsync(userId);
         }
-
 
         public async Task<List<Meeting>> GetAllAsync()
         {
             return await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
+                .Include(m => m.Participants)
+                    .ThenInclude(p => p.User)
                 .ToListAsync();
         }
 
         public async Task<Meeting?> GetByIdAsync(int id)
-            => await _context.Meetings
+        {
+            return await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
+                .Include(m => m.Participants)
+                    .ThenInclude(p => p.User)
                 .FirstOrDefaultAsync(m => m.Id == id);
+        }
 
         public async Task<Meeting> CreateAsync(Meeting meeting)
         {
@@ -57,6 +63,7 @@ namespace backend.Repository.MeetingDirectory
             await _context.SaveChangesAsync();
             return true;
         }
+
         public async Task<List<Meeting>> GetMeetingHistoryForUserAsync(int userId)
         {
             var now = DateTime.Now;
@@ -64,14 +71,13 @@ namespace backend.Repository.MeetingDirectory
             return await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
-                .Where(m => m.Users.Any(u => u.Id == userId))
-                .Where(m =>
-                    m.Date.ToDateTime(m.TimeTo) < now
-                )
-                .OrderByDescending(m => m.Date)
-                .ThenByDescending(m => m.TimeFrom)
+                .Include(m => m.Participants)
+                .Where(m => m.Participants.Any(p => p.UserId == userId))
+                .Where(m => m.EndTime < now)
+                .OrderByDescending(m => m.StartTime)
                 .ToListAsync();
         }
+
         public async Task<List<Meeting>> GetActiveMeetingsForUserAsync(int userId)
         {
             var now = DateTime.Now;
@@ -79,12 +85,10 @@ namespace backend.Repository.MeetingDirectory
             return await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
-                .Where(m => m.Users.Any(u => u.Id == userId))
-                .Where(m =>
-                    m.Date.ToDateTime(m.TimeFrom) > now
-                )
-                .OrderBy(m => m.Date)
-                .ThenBy(m => m.TimeFrom)
+                .Include(m => m.Participants)
+                .Where(m => m.Participants.Any(p => p.UserId == userId))
+                .Where(m => m.StartTime > now)
+                .OrderBy(m => m.StartTime)
                 .ToListAsync();
         }
     }

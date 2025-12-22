@@ -1,5 +1,4 @@
 using AutoMapper;
-using backend.DTOs.InterestCategoryDirectory;
 using backend.DTOs.UserDirectory;
 using backend.Models;
 
@@ -10,18 +9,28 @@ namespace backend.Profiles
         public UserProfile()
         {
             CreateMap<User, UserDTO>()
-            .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty.Name))
-            .ForMember(dest => dest.UniversityName, opt => opt.MapFrom(src => src.University.Name))
-            .ForMember(dest => dest.InterestIds, opt => opt.MapFrom(src => src.Interests.Select(i => i.Id)))
-            .ForMember(dest => dest.InterestNames, opt => opt.MapFrom(src => src.Interests.Select(i => i.Name)));
-            
+                .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty.Name))
+                .ForMember(dest => dest.UniversityName, opt => opt.MapFrom(src => src.University.Name))
+                .ForMember(dest => dest.InterestIds, opt => opt.MapFrom(src => src.Interests.Select(i => i.Id)))
+                .ForMember(dest => dest.InterestNames, opt => opt.MapFrom(src => src.Interests.Select(i => i.Name)));
+
             CreateMap<UserCreateDTO, User>();
 
             CreateMap<User, UserRegisterDTO>();
 
             CreateMap<UserUpdateDTO, User>()
-            .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-        }
+                .ForAllMembers(opts =>
+                    opts.Condition((src, dest, srcMember) => srcMember != null));
 
+            CreateMap<User, RecommendedUserDto>()
+                .ForMember(d => d.UserId, opt => opt.MapFrom(s => s.Id))
+                .ForMember(d => d.FirstName, opt => opt.MapFrom(s => s.FirstName))
+                .ForMember(d => d.LastName, opt => opt.MapFrom(s => s.LastName))
+                .ForMember(d => d.ProfileImage, opt => opt.MapFrom(s => s.ProfileImage))
+                .ForMember(d => d.FacultyName, opt => opt.MapFrom(s => s.Faculty.Name))
+                .ForMember(d => d.StudyProgramName, opt => opt.MapFrom(s => s.StudyProgram.Name))
+                .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name));
+
+        }
     }
 }

@@ -2,27 +2,20 @@
 package com.example.bystudents4students.ui.home
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.data.model.RecommendedUser
 
 @Composable
 fun HomeScreen(
-    viewModel: HomeViewModel = hiltViewModel(),
-    onUserClick: (Int) -> Unit
+    userId: Int,                       // 👈 BITNO
+    onUserClick: (Int) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.loadRecommendedUsers(userId = 3)
+    LaunchedEffect(userId) {
+        viewModel.loadRecommendedUsers(userId)
     }
 
     Scaffold(
@@ -31,37 +24,37 @@ fun HomeScreen(
         }
     ) { padding ->
 
-            Column(
-        modifier = Modifier
-            .padding(padding)
-            .fillMaxSize()
-    ) {
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+        ) {
 
-        HomeTabs(
-            selectedTab = uiState.selectedTab,
-            onTabSelected = viewModel::onTabSelected
-        )
+            HomeTabs(
+                selectedTab = uiState.selectedTab,
+                onTabSelected = viewModel::onTabSelected
+            )
 
-        when {
-            uiState.isLoading -> {
-                LoadingState()
-            }
+            when {
+                uiState.isLoading -> {
+                    LoadingState()
+                }
 
-            uiState.error != null -> {
-                ErrorState(uiState.error!!)
-            }
+                uiState.error != null -> {
+                    ErrorState(uiState.error!!)
+                }
 
-            uiState.selectedTab == HomeTab.RECOMMENDED -> {
-                RecommendedUsersList(
-                    users = uiState.users,
-                    onUserClick = onUserClick
-                )
-            }
+                uiState.selectedTab == HomeTab.RECOMMENDED -> {
+                    RecommendedUsersList(
+                        users = uiState.users,
+                        onUserClick = onUserClick
+                    )
+                }
 
-            else -> {
-                PublicMeetingsPlaceholder()
+                else -> {
+                    PublicMeetingsPlaceholder()
+                }
             }
         }
-    }
     }
 }

@@ -1,8 +1,12 @@
 package com.example.bystudents4students.data.model
 
 data class RecommendedUser(
-    val id: Int,
+    val userId: Int,
     val firstName: String,
     val lastName: String,
-    val imageUrl: String?
+    val profileImage: String?,
+    val facultyName: String,
+    val studyProgramName: String,
+    val cityName: String,
+    val matchScore: Double
 )
