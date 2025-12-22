@@ -15,11 +15,8 @@ import com.example.bystudents4students.ui.blocked_users.BlockedUsersScreen
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
 import com.example.bystudents4students.ui.meeting_history.HistoryScreen
 import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
-import com.example.bystudents4students.ui.navigation.MEETING_ID_ARG
 import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
 import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
-import com.example.bystudents4students.ui.navigation.AppNavHost
-import com.example.bystudents4students.ui.navigation.AppDestinations
 import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import androidx.compose.foundation.layout.Box
@@ -28,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
-import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -45,16 +42,36 @@ fun AppNavHost(
             startDestination = startDestination,
             modifier = Modifier.padding(padding)
         ) {
+
             composable(AppDestinations.HOME_ROUTE) {
                 HomeScreen(
                     onUserClick = { userId ->
                         navController.navigate(
                             AppDestinations.userProfileRouteWithArg(userId)
                         )
+                    },
+                    onFilterClick = {
+                        navController.navigate(AppDestinations.FILTER_ROUTE)
                     }
                 )
             }
-            // --- MESSAGES ---
+
+            composable(AppDestinations.FILTER_ROUTE) {
+                FilterScreen(
+                    onApplyFilters = { filters ->
+                        navController
+                            .getBackStackEntry(AppDestinations.HOME_ROUTE)
+                            .savedStateHandle
+                            .set("filters", filters)
+
+                        navController.popBackStack()
+                    },
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable("messages") {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -64,14 +81,12 @@ fun AppNavHost(
                 }
             }
 
-            // --- CREATE ---
             composable("create") {
                 CreateMeetingScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
 
-            // --- MY PROFILE ---
             composable(AppDestinations.MY_PROFILE_ROUTE) {
                 MyProfileScreen(
                     onNavigateToBlockedUsers = { userId ->
@@ -92,7 +107,6 @@ fun AppNavHost(
                 )
             }
 
-            // --- OSTALO (bez bottom bara) ---
             composable(
                 route = AppDestinations.USER_PROFILE_ROUTE,
                 arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })

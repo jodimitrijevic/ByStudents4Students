@@ -1,5 +1,6 @@
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
+using backend.DTOs.UserDirectory;
 
 namespace backend.Repository.UserDirectory
 {
@@ -88,6 +89,66 @@ namespace backend.Repository.UserDirectory
                 )
                 .ToListAsync();
         }
+
+        public async Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
+        {
+            var query = _context.Users
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.University)
+                .Include(u => u.StudyProgram)
+                .Include(u => u.Interests)
+                .Where(u => u.Id != currentUserId && u.Activated)
+                .AsQueryable();
+
+            if (filters.CityId.HasValue)
+                query = query.Where(u => u.Faculty.CityId == filters.CityId);
+
+            if (filters.UniversityId.HasValue)
+                query = query.Where(u => u.UniversityId == filters.UniversityId);
+
+            if (filters.FacultyId.HasValue)
+                query = query.Where(u => u.FacultyId == filters.FacultyId);
+
+            if (filters.StudyProgramId.HasValue)
+                query = query.Where(u => u.StudyProgramId == filters.StudyProgramId);
+
+            if (!string.IsNullOrEmpty(filters.Gender))
+                query = query.Where(u => u.Gender == filters.Gender);
+
+            if (!string.IsNullOrEmpty(filters.StudyLevel))
+                query = query.Where(u => u.StudyLevel == filters.StudyLevel);
+
+            if (filters.StudyYear.HasValue)
+                query = query.Where(u => u.StudyYear == filters.StudyYear);
+
+            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
+            {
+                query = query.Where(u =>
+                    u.Interests.Any(i =>
+                        filters.ActivityTypeInterestIds.Contains(i.Id)
+                        && i.InterestCategoryId == 2
+                    )
+                );
+            }
+
+            if (filters.SubjectId.HasValue)
+            {
+                var subject = await _context.Subjects
+                    .FirstOrDefaultAsync(s => s.Id == filters.SubjectId.Value);
+
+                if (subject != null)
+                {
+                    query = query.Where(u =>
+                        u.StudyProgramId == subject.StudyProgramId &&
+                        u.StudyYear == subject.StudyYear
+                    );
+                }
+            }
+
+            return await query.ToListAsync();
+        }
+
 
         public async Task<List<User>> GetBlockedUsersAsync(int blockerId)
         {

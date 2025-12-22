@@ -8,6 +8,7 @@ import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
@@ -172,5 +173,14 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>{
         return apiService.getRecommendedUsers(userId);
+    }
+    override suspend fun getFilteredRecommendedUsers(
+        userId: Int,
+        filter: FilterRequest
+    ): List<RecommendedUser> {
+        return apiService.getFilteredRecommendedUsers(
+            userId = userId,
+            filter = filter
+        )
     }
 }

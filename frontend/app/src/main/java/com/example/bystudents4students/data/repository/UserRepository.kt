@@ -7,6 +7,7 @@ import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
@@ -31,4 +32,5 @@ interface UserRepository {
     suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails
     suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails>
     suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>
+    suspend fun getFilteredRecommendedUsers(userId: Int, filters: FilterRequest): List<RecommendedUser>
 }

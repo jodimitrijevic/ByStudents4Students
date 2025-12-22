@@ -81,5 +81,14 @@ namespace backend.Controllers
             var users = await _service.GetRecommendedUsersAsync(id);
             return Ok(users);
         }
+        [HttpPost("{id}/recommended/filter")]
+        public async Task<IActionResult> FilterRecommendedUsers(int id,[FromBody] RecommendedUserFilterDto filters)
+        {
+            var users = await _service
+                .GetFilteredRecommendedUsersAsync(id, filters);
+
+            return Ok(users);
+        }
+
     }
 }

@@ -10,6 +10,10 @@ import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.RecommendedUser
+import com.example.bystudents4students.data.model.City
+import com.example.bystudents4students.data.model.University
+import com.example.bystudents4students.data.model.Faculty
+import com.example.bystudents4students.data.model.Subject
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Multipart
@@ -26,6 +30,7 @@ import retrofit2.Response
 import retrofit2.http.DELETE
 import retrofit2.http.Path
 import retrofit2.http.Query
+import com.example.bystudents4students.data.model.FilterRequest
 
 interface ApiService {
     @GET("StudyProgram/faculty/{facultyId}")
@@ -76,4 +81,32 @@ interface ApiService {
     suspend fun getRecommendedUsers(
         @Path("userId") userId: Int
     ): List<RecommendedUser>
+ 
+    @GET("City")
+    suspend fun getCities(): List<City>
+
+    @GET("University/by-city/{cityId}")
+    suspend fun getUniversitiesByCity(
+        @Path("cityId") cityId: Int
+    ): List<University>
+
+    @GET("Faculty/by-university/{universityId}")
+    suspend fun getFacultiesByUniversity(
+        @Path("universityId") universityId: Int
+    ): List<Faculty>
+
+    @GET("Subject/by-study-program/{studyProgramId}")
+    suspend fun getSubjectsByStudyProgram(
+        @Path("studyProgramId") studyProgramId: Int
+    ): List<Subject>
+
+    @GET("Interest/category/2")
+    suspend fun getActivityTypes(): List<Interest>
+    
+    @POST("User/{userId}/recommended/filter")
+    suspend fun getFilteredRecommendedUsers(
+        @Path("userId") userId: Int,
+        @Body filter: FilterRequest
+    ): List<RecommendedUser>
+
 }

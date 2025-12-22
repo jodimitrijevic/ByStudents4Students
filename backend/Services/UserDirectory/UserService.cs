@@ -129,6 +129,28 @@ namespace backend.Services.UserDirectory
                 .ToList();
         }
 
+        public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
+        {
+            var currentUser = await _repository.GetByIdAsync(userId);
+            if (currentUser == null)
+                return new List<RecommendedUserDto>();
+
+            var users = await _repository
+                .GetFilteredRecommendedUsersAsync(userId, filters);
+
+            var result = users.Select(u =>
+            {
+                var dto = _mapper.Map<RecommendedUserDto>(u);
+                dto.MatchScore = CalculateMatchScore(u, currentUser);
+                return dto;
+            });
+
+            return result
+                .OrderByDescending(r => r.MatchScore)
+                .ToList();
+        }
+
+
         private int CalculateMatchScore(User candidate, User current)
         {
             int score = 0;

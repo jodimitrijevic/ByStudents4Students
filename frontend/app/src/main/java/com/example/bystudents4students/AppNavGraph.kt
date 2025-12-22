@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.navigation.AppNavHost
@@ -82,6 +83,21 @@ fun AppNavGraph() {
 
         composable("app") {
             AppNavHost()
+        }
+
+        composable("filter") {
+            FilterScreen(
+                onApplyFilters = { filters ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("filters", filters)
+
+                    navController.popBackStack()
+                },
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }

@@ -9,17 +9,29 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun HomeScreen(
     onUserClick: (Int) -> Unit,
+    onFilterClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    
-    LaunchedEffect(Unit) {
-        viewModel.loadRecommendedUsers(userId = 1)
+    val filters by viewModel.filters.collectAsState()
+
+    LaunchedEffect(filters) {
+        if (filters != null) {
+            viewModel.loadFilteredRecommendedUsers(
+                userId = 1,
+                filters = filters!!
+            )
+        } else {
+            viewModel.loadRecommendedUsers(userId = 1)
+        }
     }
 
     Scaffold(
         topBar = {
-            HomeTopBar(userName = "Ana Petrović")
+            HomeTopBar(
+                userName = "Ana Petrović",
+                onFilterClick = onFilterClick
+            )
         }
     ) { padding ->
 
@@ -28,7 +40,6 @@ fun HomeScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-
             when {
                 uiState.isLoading -> {
                     LoadingState()
