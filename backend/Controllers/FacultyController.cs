@@ -2,9 +2,11 @@ using backend.Models;
 using backend.Services.FacultyDirectory;
 using Microsoft.AspNetCore.Mvc;
 using backend.DTOs.FacultyDirectory;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")] 
     public class FacultyController : ControllerBase

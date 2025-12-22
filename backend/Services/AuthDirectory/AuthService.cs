@@ -114,7 +114,13 @@ namespace backend.Services.AuthDirectory
             
             await context.SaveChangesAsync();
 
-            return _mapper.Map<UserRegisterDTO>(user);
+            var userDto =  _mapper.Map<UserRegisterDTO>(user);
+            var tokenResponse = await CreateTokenResponse(user);
+
+            userDto.AccessToken = tokenResponse.AccessToken;
+            userDto.RefreshToken = tokenResponse.RefreshToken;
+
+            return userDto;
         }
 
         private string CreateToken(User user)

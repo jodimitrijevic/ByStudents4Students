@@ -27,12 +27,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
-    @GET("StudyProgram/faculty/{facultyId}")
-    suspend fun getStudyProgramsByFaculty(@Path("facultyId") facultyId: Int): List<StudyProgram>
-
-    @GET("Interest")
-    suspend fun getAllInterests(): List<Interest>
-
     @Multipart
     @PUT("User/{id}")
     suspend fun updateUserProfile(
@@ -53,10 +47,4 @@ interface ApiService {
         @Path("blockedId") blockedId: Int
     ): Response<Unit>
 
-    @GET("Meeting/history/{userId}")
-    suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
-    @GET("Meeting/active/{userId}")
-    suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
-    @GET("Meeting/{id}")
-    suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
 }

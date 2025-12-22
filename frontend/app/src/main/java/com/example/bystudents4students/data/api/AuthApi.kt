@@ -6,6 +6,7 @@ import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.TokenResponse
+import retrofit2.Call
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -26,5 +27,8 @@ interface AuthApi {
     suspend fun login(@Body request:PasswordRequest ) : Response<TokenResponse>
 
     @POST("Auth/refresh-token")
-    suspend fun refreshToken(@Body request: RefreshTokenRequest): TokenResponse  // Bez Response wrapper jer mora da uspe
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): TokenResponse
+
+    @POST("Auth/refresh-token")
+    fun refreshTokenSync(@Body request: RefreshTokenRequest): Call<TokenResponse>
 }

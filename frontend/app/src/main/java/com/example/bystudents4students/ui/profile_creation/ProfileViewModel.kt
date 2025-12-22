@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import com.example.bystudents4students.data.model.InterestCategory
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
+import com.example.bystudents4students.data.repository.InterestRepository
+import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val studyProgramRepository: StudyProgramRepository,
+    private val interestRepository: InterestRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -50,7 +54,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                val programs = userRepository.getStudyProgramsByFaculty(facultyId)
+                val programs = studyProgramRepository.getStudyProgramsByFaculty(facultyId)
                 val studyLevels = programs.map { it.studyLevel }.distinct()
                 Log.d("facID", "$facultyId")
 
@@ -67,7 +71,7 @@ class ProfileViewModel @Inject constructor(
             }
 
             try {
-                val interests = userRepository.getAllInterests()
+                val interests = interestRepository.getAllInterests()
 
                 val categories = interests
                     .groupBy { it.interestCategoryId }

@@ -2,7 +2,10 @@ package com.example.bystudents4students.di
 
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
+import com.example.bystudents4students.data.api.InterestApi
 import com.example.bystudents4students.data.api.MeetingApi
+import com.example.bystudents4students.data.api.StudyProgramApi
+import com.example.bystudents4students.data.helpers.AuthAuthentificator
 import com.example.bystudents4students.data.helpers.AuthInterceptor
 import dagger.Module
 import dagger.Provides
@@ -12,7 +15,6 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -31,87 +33,76 @@ object NetworkModule {
     private const val BASE_URL = "http://10.0.2.2:5049/api/"
     @Provides
     @Singleton
-    @AuthRetrofit
-    fun provideAuthOkHttpClient(
-        loggingInterceptor: HttpLoggingInterceptor
-    ): OkHttpClient {
-        return OkHttpClient.Builder()
-            .addInterceptor(loggingInterceptor)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .build()
+    fun provideLoggingInterceptor(): HttpLoggingInterceptor {
+        return HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
     }
 
+    @Provides
+    @Singleton
+    @AuthRetrofit
+    fun providePublicOkHttpClient(logging: HttpLoggingInterceptor): OkHttpClient {
+        return OkHttpClient.Builder()
+            .addInterceptor(logging)
+            .build()
+    }
 
     @Provides
     @Singleton
     @RegularRetrofit
-    fun provideRegularOkHttpClient(
+    fun provideAuthenticatedOkHttpClient(
         authInterceptor: AuthInterceptor,
-        loggingInterceptor: HttpLoggingInterceptor
+        authenticator: AuthAuthentificator,
+        logging: HttpLoggingInterceptor
     ): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
-            .addInterceptor(loggingInterceptor)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+            .authenticator(authenticator)
+            .addInterceptor(logging)
             .build()
     }
 
+    private fun createRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
 
     @Provides
     @Singleton
     @AuthRetrofit
-    fun provideAuthRetrofit(
-        @AuthRetrofit okHttpClient: OkHttpClient
-    ): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
+    fun provideAuthApi(@AuthRetrofit okHttpClient: OkHttpClient): AuthApi {
+        return createRetrofit(okHttpClient).create(AuthApi::class.java)
     }
-
 
     @Provides
     @Singleton
     @RegularRetrofit
-    fun provideRegularRetrofit(
-        @RegularRetrofit okHttpClient: OkHttpClient
-    ): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
+    fun provideApiService(@RegularRetrofit okHttpClient: OkHttpClient): ApiService {
+        return createRetrofit(okHttpClient).create(ApiService::class.java)
     }
-
 
     @Provides
     @Singleton
-    fun provideAuthApi(
-        @AuthRetrofit retrofit: Retrofit
-    ): AuthApi {
-        return retrofit.create(AuthApi::class.java)
+    @RegularRetrofit
+    fun provideMeetingApi(@RegularRetrofit okHttpClient: OkHttpClient): MeetingApi {
+        return createRetrofit(okHttpClient).create(MeetingApi::class.java)
     }
-
 
     @Provides
     @Singleton
-    fun provideApiService(
-        @RegularRetrofit retrofit: Retrofit
-    ): ApiService {
-        return retrofit.create(ApiService::class.java)
+    @RegularRetrofit
+    fun provideInterestApi(@RegularRetrofit okHttpClient: OkHttpClient): InterestApi {
+        return createRetrofit(okHttpClient).create(InterestApi::class.java)
     }
-
 
     @Provides
     @Singleton
-    fun provideMeetingApi(
-        @RegularRetrofit retrofit: Retrofit
-    ): MeetingApi {
-        return retrofit.create(MeetingApi::class.java)
+    @RegularRetrofit
+    fun provideStudyProgramApi(@RegularRetrofit okHttpClient: OkHttpClient): StudyProgramApi {
+        return createRetrofit(okHttpClient).create(StudyProgramApi::class.java)
     }
 }

@@ -13,6 +13,7 @@ import java.util.Locale
 import javax.inject.Inject
 import java.text.SimpleDateFormat
 import androidx.lifecycle.SavedStateHandle
+import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ActiveMeetingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
+    private val meetingRepository: MeetingRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     val currentUserId: Int = checkNotNull(savedStateHandle[USER_ID_ARG])
@@ -44,7 +46,7 @@ class ActiveMeetingsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val futureMeetingsDetails: List<MeetingHistoryDetails> = userRepository.getActiveMeetings(currentUserId)
+                val futureMeetingsDetails: List<MeetingHistoryDetails> = meetingRepository.getActiveMeetings(currentUserId)
                 val activeMeetings = futureMeetingsDetails
                     .map { details ->
                         ActiveMeeting(

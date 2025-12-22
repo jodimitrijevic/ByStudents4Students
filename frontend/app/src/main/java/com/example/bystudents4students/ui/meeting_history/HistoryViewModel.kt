@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,13 +26,13 @@ private val INPUT_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE // YYYY-MM-DD
 
 data class HistoryUiState(
     val meetings: List<MeetingHistory> = emptyList(),
-    val isLoading: Boolean = false // Ostavljamo za buduću integraciju sa API-jem
+    val isLoading: Boolean = false
 )
 
 @RequiresApi(Build.VERSION_CODES.O)
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
-    private val userRepository: UserRepository,
+    private val meetingRepository: MeetingRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -50,11 +51,9 @@ class HistoryViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
             try {
-                val rawMeetings = userRepository.getMeetingHistory(currentUserId)
+                val rawMeetings = meetingRepository.getMeetingHistory(currentUserId)
 
-                // Formatiranje datuma
                 val formattedMeetings = rawMeetings.map { meeting ->
-                    // Pretpostavljamo da server vraća 'YYYY-MM-DD' format unutar stringa
                     val date = LocalDate.parse(meeting.date, INPUT_FORMATTER)
 
                     val day = date.dayOfMonth
@@ -63,13 +62,11 @@ class HistoryViewModel @Inject constructor(
 
                     val formattedDate = "$day. $month $year."
 
-                    meeting.copy(date = formattedDate) // Ažurirajte DTO sa formatiranim datumom
+                    meeting.copy(date = formattedDate)
                 }
 
                 _uiState.update { it.copy(isLoading = false, meetings = formattedMeetings) }
             } catch (e: Exception) {
-                // Dodajte ErrorMessage u HistoryUiState ako je potrebno
-                // Radi jednostavnosti, ovde samo logujemo:
                 println("ERROR loading history: ${e.localizedMessage}")
                 _uiState.update { it.copy(isLoading = false) }
             }

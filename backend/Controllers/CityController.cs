@@ -3,9 +3,11 @@ using backend.Services.FacultyDirectory;
 using Microsoft.AspNetCore.Mvc;
 using backend.DTOs.CityDirectory;
 using backend.Services.CityDirectory;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
 

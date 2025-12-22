@@ -2,10 +2,12 @@
 using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using backend.Services.MeetingDirectory;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class MeetingController : ControllerBase

@@ -3,6 +3,8 @@ package com.example.bystudents4students.ui.my_profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.*
+import com.example.bystudents4students.data.repository.InterestRepository
+import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,8 @@ data class MyProfileUiState(
 
 @HiltViewModel
 class MyProfileViewModel @Inject constructor(
+    private val studyProgramRepository: StudyProgramRepository,
+    private val interestRepository: InterestRepository,
     private val userRepository: UserRepository
 ) : ViewModel() {
     val currentUserId: Int = CURRENT_USER_ID
@@ -56,9 +60,9 @@ class MyProfileViewModel @Inject constructor(
             try {
                 val profile = userRepository.getUserProfile(CURRENT_USER_ID)
 
-                val programs = profile.facultyId?.let { userRepository.getStudyProgramsByFaculty(it) } ?: emptyList()
+                val programs = profile.facultyId?.let { studyProgramRepository.getStudyProgramsByFaculty(it) } ?: emptyList()
 
-                val interests = userRepository.getAllInterests()
+                val interests = interestRepository.getAllInterests()
 
                 _uiState.update { currentState ->
                     currentState.copy(

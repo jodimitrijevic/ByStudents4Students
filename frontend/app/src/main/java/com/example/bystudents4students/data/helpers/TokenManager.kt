@@ -1,65 +1,48 @@
 package com.example.bystudents4students.data.helpers
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_prefs")
 
 @Singleton
 class TokenManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+
+    private val masterKey = MasterKey.Builder(context)
+        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+        .build()
+
+    private val sharedPrefs = EncryptedSharedPreferences.create(
+        context,
+        "secure_auth_prefs",
+        masterKey,
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+    )
     companion object {
-        private val ACCESS_TOKEN_KEY = stringPreferencesKey("access_token")
-        private val REFRESH_TOKEN_KEY = stringPreferencesKey("refresh_token")
+        private const val ACCESS_TOKEN = "access_token"
+        private const val REFRESH_TOKEN = "refresh_token"
+        private const val USER_ID = "user_id"
     }
-
-    suspend fun saveTokens(accessToken: String, refreshToken: String) {
-        context.dataStore.edit { preferences ->
-            preferences[ACCESS_TOKEN_KEY] = accessToken
-            preferences[REFRESH_TOKEN_KEY] = refreshToken
+    fun saveTokens(accessToken: String, refreshToken: String, userId: Int) {
+        sharedPrefs.edit().apply {
+            putString(ACCESS_TOKEN, accessToken)
+            putString(REFRESH_TOKEN, refreshToken)
+            putInt(USER_ID, userId)
+            apply()
         }
     }
+    fun getAccessToken(): String? = sharedPrefs.getString(ACCESS_TOKEN, null)
 
+    fun getRefreshToken(): String? = sharedPrefs.getString(REFRESH_TOKEN, null)
 
-    fun getAccessToken(): Flow<String?> {
-        return context.dataStore.data.map { preferences ->
-            preferences[ACCESS_TOKEN_KEY]
-        }
-    }
+    fun getUserId(): Int = sharedPrefs.getInt(USER_ID, -1)
 
-
-    fun getRefreshToken(): Flow<String?> {
-        return context.dataStore.data.map { preferences ->
-            preferences[REFRESH_TOKEN_KEY]
-        }
-    }
-    suspend fun clearTokensAll() {
-        context.dataStore.edit { preferences ->
-            preferences.remove(ACCESS_TOKEN_KEY)
-            preferences.remove(REFRESH_TOKEN_KEY)
-        }
-    }
-
-
-    suspend fun clearTokens() {
-        context.dataStore.edit { preferences ->
-            preferences.remove(ACCESS_TOKEN_KEY)
-            preferences.remove(REFRESH_TOKEN_KEY)
-        }
-    }
-
-    fun isLoggedIn(): Flow<Boolean> {
-        return context.dataStore.data.map { preferences ->
-            preferences[ACCESS_TOKEN_KEY] != null
-        }
+    fun clearData() {
+        sharedPrefs.edit().clear().apply()
     }
 }
