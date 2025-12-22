@@ -14,7 +14,7 @@ namespace backend.Services.MeetingDirectory
         Task<MeetingDetailsDto?> GetMeetingByIdAsync(int id);
         Task<MeetingViewUpdateDto?> GetMeetingByIdForUpdateAsync(int id);
         Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto);
-        Task<Meeting?> UpdateMeetingAsync(int id, MeetingUpdateDto meetingDto);
+        Task<bool> UpdateMeetingAsync(int id, MeetingUpdateDto dto);
         Task<bool> DeleteMeetingAsync(int id);
         Task<List<MeetingDetailsDto>> GetMeetingHistoryForUserAsync(int userId);
         Task<List<MeetingDetailsDto>> GetActiveMeetingsForUserAsync(int userId);

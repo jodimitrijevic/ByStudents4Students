@@ -18,5 +18,7 @@ data class MeetingUpdateUiState(
 
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+
+    val errors: Map<String, String> = emptyMap()
 )

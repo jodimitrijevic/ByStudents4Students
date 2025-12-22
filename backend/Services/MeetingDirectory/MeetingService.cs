@@ -44,44 +44,34 @@ namespace backend.Services.MeetingDirectory
         }
 
 
-        public async Task<Meeting?> UpdateMeetingAsync(int id, MeetingUpdateDto dto)
+        public async Task<bool> UpdateMeetingAsync(int id, MeetingUpdateDto dto)
         {
-            var existingMeeting = await _repository.GetByIdAsync(id);
-            if (existingMeeting == null) return null;
+            var meeting = await _repository.GetByIdAsync(id);
+            if (meeting == null) return false;
 
-            try
+            meeting.Title = dto.Title;
+            meeting.Gender = dto.Gender;
+            meeting.TimeFrom = dto.TimeFrom;
+            meeting.TimeTo = dto.TimeTo;
+            meeting.Date = dto.Date;
+            meeting.GroupType = dto.GroupType;
+            meeting.ParticipantCount = dto.ParticipantCount;
+            meeting.Type = dto.Type;
+
+            if (dto.IsOnline)
             {
-                existingMeeting.Title = dto.Title;
-                existingMeeting.Gender = dto.Gender;
-                existingMeeting.TimeFrom = dto.TimeFrom;
-                existingMeeting.TimeTo = dto.TimeTo;
-                existingMeeting.Date = dto.Date;
-
-                if (dto.IsOnline)
-                {
-                    existingMeeting.Location = "";
-                }
-                else
-                {
-                    if (string.IsNullOrWhiteSpace(dto.Location))
-                        throw new InvalidOperationException("Lokacija je obavezna za uživo sastanke.");
-
-                    existingMeeting.Location = dto.Location.Trim();
-                }
-
-                existingMeeting.GroupType = dto.GroupType;
-                existingMeeting.ParticipantCount = dto.ParticipantCount;
-                existingMeeting.Type = dto.Type;
-
-                await _repository.UpdateAsync(existingMeeting);
-
-                return existingMeeting;
+                meeting.Location = "";
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"UpdateMeetingAsync error: {ex.Message}");
-                throw; 
+                if (string.IsNullOrWhiteSpace(dto.Location))
+                    throw new InvalidOperationException("Lokacija je obavezna.");
+
+                meeting.Location = dto.Location.Trim();
             }
+
+            await _repository.UpdateAsync(meeting);
+            return true;
         }
 
         public async Task<bool> DeleteMeetingAsync(int id)

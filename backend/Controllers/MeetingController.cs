@@ -40,23 +40,14 @@ namespace backend.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Meeting>> Update(int id, [FromBody] MeetingUpdateDto meetingDto)
+        public async Task<IActionResult> UpdateMeeting(int id, MeetingUpdateDto dto)
         {
-            if (id != meetingDto.Id)
-                return BadRequest("ID u ruti i u telu ne poklapaju se.");
+            var updated = await _service.UpdateMeetingAsync(id, dto);
 
-            try
-            {
-                var updated = await _service.UpdateMeetingAsync(id, meetingDto);
-                if (updated == null)
-                    return NotFound();
+            if (!updated)
+                return NotFound();
 
-                return Ok(updated);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return NoContent(); 
         }
 
         [HttpDelete("{id}")]

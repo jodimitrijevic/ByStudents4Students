@@ -1,10 +1,8 @@
 package com.example.bystudents4students.ui.meeting_update
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingUpdateDto
-import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.repository.MeetingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,8 +29,6 @@ class UpdateMeetingViewModel @Inject constructor(
                     val activityTypeId = meeting.activityTypeId
                     val subjectId = meeting.subjectId
 
-                    Log.d("UpdateMeetingVM", "Loaded meeting with activityTypeId=$activityTypeId and subjectId=$subjectId")
-
                     val interestName = activityTypeId?.let {
                         repository.getInterestById(it).getOrNull()?.name ?: ""
                     } ?: ""
@@ -54,7 +50,8 @@ class UpdateMeetingViewModel @Inject constructor(
                         participantCount = meeting.participantCount,
                         activityTypeName = interestName,
                         subjectName = subject?.name ?: "",
-                        isLoading = false
+                        isLoading = false,
+                        errors = emptyMap()
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
@@ -73,58 +70,154 @@ class UpdateMeetingViewModel @Inject constructor(
 
     fun onTitleChange(newTitle: String) {
         _uiState.value = _uiState.value.copy(title = newTitle)
+        clearErrorIfValid("title", newTitle.isNotBlank())
     }
 
     fun onDateChange(newDate: String) {
         _uiState.value = _uiState.value.copy(date = newDate)
+        clearErrorIfValid("date", newDate.isNotBlank())
     }
 
     fun onTimeFromChange(newTimeFrom: String) {
         _uiState.value = _uiState.value.copy(timeFrom = newTimeFrom)
+        clearErrorIfValid("timeFrom", newTimeFrom.isNotBlank())
     }
 
     fun onTimeToChange(newTimeTo: String) {
         _uiState.value = _uiState.value.copy(timeTo = newTimeTo)
+        clearErrorIfValid("timeTo", newTimeTo.isNotBlank())
+    }
+
+    fun getFormattedTimeForDisplay(time: String): String {
+        return if (time.length == 8 && time.endsWith(":00")) {
+            time.substring(0, 5)
+        } else {
+            time
+        }
     }
 
     fun onLocationChange(newLocation: String) {
-        _uiState.value = _uiState.value.copy(location = newLocation, isOnline = newLocation.isEmpty())
+        _uiState.value = _uiState.value.copy(location = newLocation)
+        if (!_uiState.value.isOnline) {
+            if (newLocation.isBlank()) {
+                addError("location", "Lokacija je obavezna ako sastanak nije online")
+            } else {
+                clearErrorIfValid("location", true)
+            }
+        } else {
+            clearErrorIfValid("location", true)
+        }
     }
 
-    fun onIsOnlineChange(newIsOnline: Boolean) {
-        _uiState.value = _uiState.value.copy(
-            isOnline = newIsOnline,
-            location = if (newIsOnline) "" else _uiState.value.location ?: ""
-        )
+    fun onIsOnlineChange(newValue: Boolean) {
+        _uiState.value = _uiState.value.copy(isOnline = newValue)
+        val location = _uiState.value.location ?: ""
+
+        if (newValue) {
+            clearErrorIfValid("location", true)
+        } else {
+            if (location.isBlank()) {
+                addError("location", "Lokacija je obavezna ako sastanak nije online")
+            }
+        }
     }
 
     fun onTypeChange(newType: String) {
         _uiState.value = _uiState.value.copy(type = newType)
+        clearErrorIfValid("type", newType.isNotBlank())
     }
 
     fun onGroupTypeChange(newGroupType: String) {
-        _uiState.value = _uiState.value.copy(groupType = newGroupType)
+        val participantCount = when (newGroupType) {
+            "1-na-1" -> 2
+            "Mala grupa" -> _uiState.value.participantCount.coerceIn(3, 5)
+            "Velika grupa" -> _uiState.value.participantCount.coerceIn(6, 50)
+            else -> _uiState.value.participantCount
+        }
+        _uiState.value = _uiState.value.copy(
+            groupType = newGroupType,
+            participantCount = participantCount
+        )
+        clearErrorIfValid("groupType", newGroupType.isNotBlank())
     }
 
     fun onParticipantCountChange(newCount: Int) {
-        _uiState.value = _uiState.value.copy(participantCount = newCount)
+        val groupType = _uiState.value.groupType
+        val count = when (groupType) {
+            "1-na-1" -> 2
+            "Mala grupa" -> newCount.coerceIn(3, 5)
+            "Velika grupa" -> newCount.coerceIn(6, 50)
+            else -> newCount
+        }
+        _uiState.value = _uiState.value.copy(participantCount = count)
+    }
+
+    fun onGenderChange(newGender: String) {
+        _uiState.value = _uiState.value.copy(gender = newGender)
+        clearErrorIfValid("gender", newGender.isNotBlank())
     }
 
     fun clearMessages() {
         _uiState.value = _uiState.value.copy(errorMessage = null, successMessage = null)
     }
 
-    fun updateMeeting() {
-        val s = _uiState.value
-        Log.d("UpdateMeetingVM", "updateMeeting() called with id=${s.id}")
+    private fun addError(field: String, message: String) {
+        val newErrors = _uiState.value.errors.toMutableMap()
+        newErrors[field] = message
+        _uiState.value = _uiState.value.copy(errors = newErrors)
+    }
 
+    private fun clearErrorIfValid(field: String, isValid: Boolean) {
+        if (!isValid) return
+        val newErrors = _uiState.value.errors.toMutableMap()
+        if (newErrors.containsKey(field)) {
+            newErrors.remove(field)
+            _uiState.value = _uiState.value.copy(errors = newErrors)
+        }
+    }
+
+    fun validate(): Boolean {
+        val s = _uiState.value
+        val errors = mutableMapOf<String, String>()
+
+        if (s.title.isBlank()) {
+            errors["title"] = "Naslov je obavezan"
+        }
+        if (s.date.isBlank()) {
+            errors["date"] = "Datum je obavezan"
+        }
+        if (s.timeFrom.isBlank()) {
+            errors["timeFrom"] = "Vreme početka je obavezno"
+        }
+        if (s.timeTo.isBlank()) {
+            errors["timeTo"] = "Vreme kraja je obavezno"
+        }
+        if (!s.isOnline && (s.location == null || s.location.isBlank())) {
+            errors["location"] = "Lokacija je obavezna ako sastanak nije online"
+        }
+        if (s.type.isBlank()) {
+            errors["type"] = "Tip sastanka je obavezan"
+        }
+        if (s.groupType.isBlank()) {
+            errors["groupType"] = "Tip grupe je obavezan"
+        }
+        if (s.gender.isBlank()) {
+            errors["gender"] = "Pol je obavezan"
+        }
+
+        _uiState.value = s.copy(errors = errors)
+        return errors.isEmpty()
+    }
+
+    fun updateMeeting() {
+        if (!validate()) return
+
+        val s = _uiState.value
         viewModelScope.launch {
             _uiState.value = s.copy(isLoading = true, errorMessage = null, successMessage = null)
 
             val timeFromFormatted = if (s.timeFrom.length == 5) s.timeFrom + ":00" else s.timeFrom
             val timeToFormatted = if (s.timeTo.length == 5) s.timeTo + ":00" else s.timeTo
-
-            val dateFormatted = s.date
 
             val dto = MeetingUpdateDto(
                 id = s.id,
@@ -132,7 +225,7 @@ class UpdateMeetingViewModel @Inject constructor(
                 gender = s.gender,
                 timeFrom = timeFromFormatted,
                 timeTo = timeToFormatted,
-                date = dateFormatted,
+                date = s.date,
                 location = s.location ?: "",
                 isOnline = s.isOnline,
                 groupType = s.groupType,
