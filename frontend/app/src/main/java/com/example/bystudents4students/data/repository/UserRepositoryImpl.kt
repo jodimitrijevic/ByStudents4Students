@@ -2,16 +2,12 @@ package com.example.bystudents4students.data.repository
 
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
-import com.example.bystudents4students.data.model.Interest
-import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.BlockedUser
-import com.example.bystudents4students.data.model.MeetingHistory
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.di.AuthRetrofit
@@ -27,7 +23,8 @@ import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
     @RegularRetrofit private val apiService: ApiService,
-    @AuthRetrofit private val authService: AuthApi
+    @AuthRetrofit private val authService: AuthApi,
+    private val tokenManager: TokenManager
 ) : UserRepository {
     override suspend fun getUserProfile(userId: Int): UserProfile {
         return apiService.getUserProfile(userId)
@@ -106,6 +103,11 @@ class UserRepositoryImpl @Inject constructor(
             if (resp.isSuccessful) {
                 val body = resp.body()
                 if (body != null) {
+                    tokenManager.saveTokens(
+                        accessToken = body.accessToken,
+                        refreshToken = body.refreshToken,
+                        userId = body.id
+                    )
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))
@@ -134,6 +136,11 @@ class UserRepositoryImpl @Inject constructor(
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
+                    tokenManager.saveTokens(
+                        accessToken = body.accessToken,
+                        refreshToken = body.refreshToken,
+                        userId = body.userId
+                    )
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))

@@ -37,7 +37,8 @@ namespace backend.Services.AuthDirectory
             return new TokenResponseDto
             {
                 AccessToken = CreateToken(user),
-                RefreshToken = await GenerateAndSaveRefreshTokenAsync(user)
+                RefreshToken = await GenerateAndSaveRefreshTokenAsync(user),
+                UserId = user.Id
             };
         }
 
@@ -114,11 +115,17 @@ namespace backend.Services.AuthDirectory
             
             await context.SaveChangesAsync();
 
-            var userDto =  _mapper.Map<UserRegisterDTO>(user);
             var tokenResponse = await CreateTokenResponse(user);
 
-            userDto.AccessToken = tokenResponse.AccessToken;
-            userDto.RefreshToken = tokenResponse.RefreshToken;
+            var userDto = new UserRegisterDTO
+            {
+                Id = user.Id,
+                FacultyId =(int)user.FacultyId,
+                UniversityId = (int)user.UniversityId,
+                Email = user.Email,
+                AccessToken = tokenResponse.AccessToken,
+                RefreshToken = tokenResponse.RefreshToken
+            };
 
             return userDto;
         }
