@@ -101,6 +101,28 @@ namespace backend.Repository.UserDirectory
                 .Where(u => u.Id != currentUserId && u.Activated)
                 .AsQueryable();
 
+            var current = await _context.Users
+                .Include(u => u.Interests)
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.StudyProgram)
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+            if (current == null)
+                return new List<User>();
+
+            var currentInterestIds = current.Interests
+                .Select(i => i.Id)
+                .ToList();
+
+            query = query.Where(u =>
+                u.Faculty.CityId == current.Faculty.CityId ||
+                u.FacultyId == current.FacultyId ||
+                u.StudyProgramId == current.StudyProgramId ||
+                u.Interests.Any(i => currentInterestIds.Contains(i.Id))
+            );
+
+
             if (filters.CityId.HasValue)
                 query = query.Where(u => u.Faculty.CityId == filters.CityId);
 
@@ -117,7 +139,7 @@ namespace backend.Repository.UserDirectory
                 query = query.Where(u => u.Gender == filters.Gender);
 
             if (!string.IsNullOrEmpty(filters.StudyLevel))
-                query = query.Where(u => u.StudyLevel == filters.StudyLevel);
+                query = query.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
 
             if (filters.StudyYear.HasValue)
                 query = query.Where(u => u.StudyYear == filters.StudyYear);
@@ -134,16 +156,12 @@ namespace backend.Repository.UserDirectory
 
             if (filters.SubjectId.HasValue)
             {
-                var subject = await _context.Subjects
-                    .FirstOrDefaultAsync(s => s.Id == filters.SubjectId.Value);
-
-                if (subject != null)
-                {
-                    query = query.Where(u =>
-                        u.StudyProgramId == subject.StudyProgramId &&
-                        u.StudyYear == subject.StudyYear
-                    );
-                }
+                query = query.Where(u =>
+                    u.StudyProgram.Subjects.Any(s =>
+                        s.Id == filters.SubjectId.Value &&
+                        s.StudyYear == u.StudyYear
+                    )
+                );
             }
 
             return await query.ToListAsync();

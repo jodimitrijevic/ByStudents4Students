@@ -85,10 +85,8 @@ interface ApiService {
     @GET("City")
     suspend fun getCities(): List<City>
 
-    @GET("University/by-city/{cityId}")
-    suspend fun getUniversitiesByCity(
-        @Path("cityId") cityId: Int
-    ): List<University>
+    @GET("University")
+    suspend fun getUniversities(): List<University>
 
     @GET("Faculty/by-university/{universityId}")
     suspend fun getFacultiesByUniversity(
@@ -100,9 +98,11 @@ interface ApiService {
         @Path("studyProgramId") studyProgramId: Int
     ): List<Subject>
 
-    @GET("Interest/category/2")
-    suspend fun getActivityTypes(): List<Interest>
-    
+    @GET("Interest/category/{categoryId}")
+    suspend fun getActivityTypes(
+        @Path("categoryId") categoryId: Int
+    ): List<Interest>
+
     @POST("User/{userId}/recommended/filter")
     suspend fun getFilteredRecommendedUsers(
         @Path("userId") userId: Int,

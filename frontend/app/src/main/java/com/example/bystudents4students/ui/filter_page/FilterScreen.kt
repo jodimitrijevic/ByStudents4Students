@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.filter
 
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,16 +10,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.data.model.FilterRequest
-import com.example.bystudents4students.ui.filter_page.DropdownField
-import com.example.bystudents4students.ui.filter_page.DropdownSimple
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.navigation.NavController
+import com.example.bystudents4students.ui.filter_page.DropdownField
+import com.example.bystudents4students.ui.filter_page.DropdownSimple
 
 @Composable
 fun FilterScreen(
-    onApplyFilters: (FilterRequest) -> Unit,
-    onBack: () -> Unit,
+    navController: NavController,
+    sharedFilterViewModel: SharedFilterViewModel,
     viewModel: FilterViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -28,11 +29,8 @@ fun FilterScreen(
             TopAppBar(
                 title = { Text("Filter") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Nazad"
-                        )
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null)
                     }
                 }
             )
@@ -61,7 +59,7 @@ fun FilterScreen(
                 selectedItemId = uiState.selectedUniversityId,
                 itemId = { it.id },
                 itemLabel = { it.name },
-                enabled = uiState.selectedCityId != null,
+                enabled = uiState.universities.isNotEmpty(),
                 onItemSelected = viewModel::selectUniversity
             )
 
@@ -81,6 +79,7 @@ fun FilterScreen(
                 selectedItemId = uiState.selectedStudyProgramId,
                 itemId = { it.id },
                 itemLabel = { it.name },
+                enabled = uiState.selectedFacultyId != null,
                 onItemSelected = viewModel::selectStudyProgram
             )
 
@@ -120,6 +119,7 @@ fun FilterScreen(
                 selectedItemId = uiState.selectedSubjectId,
                 itemId = { it.id },
                 itemLabel = { it.name },
+                enabled = uiState.selectedStudyProgramId != null,
                 onItemSelected = viewModel::selectSubject
             )
 
@@ -128,7 +128,11 @@ fun FilterScreen(
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    viewModel.applyFilters(onApplyFilters)
+                    val filters = viewModel.buildFilterRequest()
+                    Log.d("FILTER", "Filter poslat: $filters")
+
+                    sharedFilterViewModel.applyFilters(filters)
+                    navController.popBackStack()
                 }
             ) {
                 Text("Primeni filtere")

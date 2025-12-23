@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.FilterScreen
+import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -34,6 +36,8 @@ fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     startDestination: String = AppDestinations.HOME_ROUTE
 ) {
+    val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
+
     Scaffold(
         bottomBar = { BottomBar(navController) }
     ) { padding ->
@@ -52,23 +56,15 @@ fun AppNavHost(
                     },
                     onFilterClick = {
                         navController.navigate(AppDestinations.FILTER_ROUTE)
-                    }
+                    },
+                    sharedFilterViewModel = sharedFilterViewModel
                 )
             }
 
             composable(AppDestinations.FILTER_ROUTE) {
                 FilterScreen(
-                    onApplyFilters = { filters ->
-                        navController
-                            .getBackStackEntry(AppDestinations.HOME_ROUTE)
-                            .savedStateHandle
-                            .set("filters", filters)
-
-                        navController.popBackStack()
-                    },
-                    onBack = {
-                        navController.popBackStack()
-                    }
+                    navController = navController,
+                    sharedFilterViewModel = sharedFilterViewModel
                 )
             }
 
@@ -179,3 +175,4 @@ fun AppNavHost(
         }
     }
 }
+

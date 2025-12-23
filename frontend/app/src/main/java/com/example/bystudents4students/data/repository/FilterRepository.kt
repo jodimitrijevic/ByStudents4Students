@@ -11,8 +11,7 @@ class FilterRepository @Inject constructor(
 
     suspend fun getCities() = api.getCities()
 
-    suspend fun getUniversities(cityId: Int) =
-        api.getUniversitiesByCity(cityId)
+    suspend fun getUniversities() = api.getUniversities()
 
     suspend fun getFaculties(universityId: Int) =
         api.getFacultiesByUniversity(universityId)
@@ -23,6 +22,6 @@ class FilterRepository @Inject constructor(
     suspend fun getSubjects(studyProgramId: Int) =
         api.getSubjectsByStudyProgram(studyProgramId)
 
-    suspend fun getActivityTypes() =
-        api.getActivityTypes()
+    suspend fun getActivityTypes(categoryId: Int) =
+        api.getActivityTypes(categoryId)
 }

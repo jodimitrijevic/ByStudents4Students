@@ -1,11 +1,12 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.example.bystudents4students.ui.filter_page
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 
 @Composable
 fun <T> DropdownField(
@@ -19,13 +20,19 @@ fun <T> DropdownField(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.padding(vertical = 6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium)
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium
+        )
 
         ExposedDropdownMenuBox(
             expanded = expanded,
-            onExpandedChange = { if (enabled) expanded = !expanded }
+            onExpandedChange = {
+                if (enabled) expanded = !expanded
+            }
         ) {
+
             OutlinedTextField(
                 value = items
                     .firstOrNull { itemId(it) == selectedItemId }
@@ -34,8 +41,12 @@ fun <T> DropdownField(
                 modifier = Modifier
                     .menuAnchor()
                     .fillMaxWidth(),
+                readOnly = true,
                 enabled = enabled,
-                readOnly = true
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded)
+                },
+                colors = ExposedDropdownMenuDefaults.textFieldColors()
             )
 
             ExposedDropdownMenu(

@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.filter
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.FilterRequest
@@ -27,15 +28,18 @@ class FilterViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val cities = filterRepository.getCities()
-                val interests = filterRepository.getActivityTypes()
+                val universities = filterRepository.getUniversities()
+                val interests = filterRepository.getActivityTypes(2)
 
                 _uiState.update {
                     it.copy(
                         cities = cities,
+                        universities = universities,
                         interests = interests
                     )
                 }
             } catch (e: Exception) {
+                Log.e("FILTER", "Error loading initial data", e)
                 _uiState.update {
                     it.copy(
                         errorMessage = e.message ?: "Greška pri učitavanju filtera"
@@ -46,30 +50,18 @@ class FilterViewModel @Inject constructor(
     }
 
     fun selectCity(cityId: Int?) {
+        Log.d("FILTER", "City selected: $cityId")
+
         _uiState.update {
             it.copy(
-                selectedCityId = cityId,
-                selectedUniversityId = null,
-                selectedFacultyId = null,
-                selectedStudyProgramId = null,
-                universities = emptyList(),
-                faculties = emptyList(),
-                studyPrograms = emptyList(),
-                subjects = emptyList()
+                selectedCityId = cityId
             )
-        }
-
-        cityId ?: return
-
-        viewModelScope.launch {
-            try {
-                val universities = filterRepository.getUniversities(cityId)
-                _uiState.update { it.copy(universities = universities) }
-            } catch (_: Exception) {}
         }
     }
 
     fun selectUniversity(universityId: Int?) {
+        Log.d("FILTER", "University selected: $universityId")
+
         _uiState.update {
             it.copy(
                 selectedUniversityId = universityId,
@@ -86,8 +78,12 @@ class FilterViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val faculties = filterRepository.getFaculties(universityId)
-                _uiState.update { it.copy(faculties = faculties) }
-            } catch (_: Exception) {}
+                _uiState.update {
+                    it.copy(faculties = faculties)
+                }
+            } catch (e: Exception) {
+                Log.e("FILTER", "Error loading faculties", e)
+            }
         }
     }
 
@@ -106,10 +102,15 @@ class FilterViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val programs = filterRepository.getStudyPrograms(facultyId)
-                _uiState.update { it.copy(studyPrograms = programs) }
-            } catch (_: Exception) {}
+                _uiState.update {
+                    it.copy(studyPrograms = programs)
+                }
+            } catch (e: Exception) {
+                Log.e("FILTER", "Error loading study programs", e)
+            }
         }
     }
+
 
     fun selectStudyProgram(programId: Int?) {
         _uiState.update {
@@ -124,10 +125,15 @@ class FilterViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val subjects = filterRepository.getSubjects(programId)
-                _uiState.update { it.copy(subjects = subjects) }
-            } catch (_: Exception) {}
+                _uiState.update {
+                    it.copy(subjects = subjects)
+                }
+            } catch (e: Exception) {
+                Log.e("FILTER", "Error loading subjects", e)
+            }
         }
     }
+
 
     fun selectStudyLevel(level: String?) {
         _uiState.update { it.copy(selectedStudyLevel = level) }
@@ -138,7 +144,15 @@ class FilterViewModel @Inject constructor(
     }
 
     fun selectGender(gender: String?) {
-        _uiState.update { it.copy(selectedGender = gender) }
+        val mapped = when (gender) {
+            "Muški" -> "Male"
+            "Ženski" -> "Female"
+            else -> null
+        }
+
+        _uiState.update {
+            it.copy(selectedGender = mapped)
+        }
     }
 
     fun selectActivityType(activityTypeId: Int?) {
@@ -149,21 +163,20 @@ class FilterViewModel @Inject constructor(
         _uiState.update { it.copy(selectedSubjectId = subjectId) }
     }
 
-    fun applyFilters(onApply: (FilterRequest) -> Unit) {
+    fun buildFilterRequest(): FilterRequest {
         val state = _uiState.value
 
-        onApply(
-            FilterRequest(
-                cityId = state.selectedCityId,
-                universityId = state.selectedUniversityId,
-                facultyId = state.selectedFacultyId,
-                studyProgramId = state.selectedStudyProgramId,
-                studyLevel = state.selectedStudyLevel,
-                studyYear = state.selectedStudyYear,
-                gender = state.selectedGender,
-                activityTypeId = state.selectedActivityTypeId,
-                subjectId = state.selectedSubjectId
-            )
+        return FilterRequest(
+            cityId = state.selectedCityId,
+            universityId = state.selectedUniversityId,
+            facultyId = state.selectedFacultyId,
+            studyProgramId = state.selectedStudyProgramId,
+            studyLevel = state.selectedStudyLevel,
+            studyYear = state.selectedStudyYear,
+            gender = state.selectedGender,
+            activityTypeInterestIds =
+                state.selectedActivityTypeId?.let { listOf(it) },
+            subjectId = state.selectedSubjectId
         )
     }
 }

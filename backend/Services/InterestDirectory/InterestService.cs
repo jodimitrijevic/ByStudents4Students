@@ -27,4 +27,10 @@ public class InterestService : IInterestService
 
         return _mapper.Map<InterestDTO>(interest);
     }
+
+    public async Task<List<InterestDTO>> GetByCategoryAsync(int categoryId)
+    {
+        var interests = await _repository.GetByCategoryAsync(categoryId);
+        return _mapper.Map<List<InterestDTO>>(interests);
+    }
 }

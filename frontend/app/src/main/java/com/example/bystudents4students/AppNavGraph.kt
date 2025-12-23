@@ -85,19 +85,5 @@ fun AppNavGraph() {
             AppNavHost()
         }
 
-        composable("filter") {
-            FilterScreen(
-                onApplyFilters = { filters ->
-                    navController.previousBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("filters", filters)
-
-                    navController.popBackStack()
-                },
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
-        }
     }
 }
