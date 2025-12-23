@@ -1,6 +1,7 @@
 package com.example.bystudents4students.data.helpers
 
 
+import com.example.bystudents4students.data.api.AuthApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -12,23 +13,14 @@ class AuthInterceptor @Inject constructor(
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        val originalRequest = chain.request()
+        val request = chain.request().newBuilder()
 
+        val token = tokenManager.getAccessToken()
 
-        val token = runBlocking {
-            tokenManager.getAccessToken().first()
+        token?.let {
+            request.addHeader("Authorization", "Bearer $it")
         }
 
-
-        if (token.isNullOrEmpty()) {
-            return chain.proceed(originalRequest)
-        }
-
-
-        val newRequest = originalRequest.newBuilder()
-            .header("Authorization", "Bearer $token")
-            .build()
-
-        return chain.proceed(newRequest)
+        return chain.proceed(request.build())
     }
 }

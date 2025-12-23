@@ -2,9 +2,11 @@ using backend.Models;
 using backend.Services.UniversityDirectory;
 using Microsoft.AspNetCore.Mvc;
 using backend.DTOs.UniversityDirectory;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
 

@@ -16,8 +16,7 @@ import retrofit2.Response
 import java.io.File
 
 interface UserRepository {
-    suspend fun getStudyProgramsByFaculty(facultyId: Int): List<StudyProgram>
-    suspend fun getAllInterests(): List<Interest>
+
     suspend fun updateUserProfile(userId: Int, profileRequest: UserCreateRequest, imageFile: File?): Response<Unit>
     suspend fun getUserProfile(userId: Int): UserProfile
     suspend fun registerEmail(email: String): Result<String>
@@ -26,7 +25,5 @@ interface UserRepository {
     suspend fun login(email: String, password: String): Result<TokenResponse>
     suspend fun getBlockedUsers(userId: Int): List<BlockedUser>
     suspend fun unblockUser(blockerId: Int,blockedId: Int)
-    suspend fun getMeetingHistory(userId: Int): List<MeetingHistory>
-    suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails
-    suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails>
+
 }

@@ -3,7 +3,12 @@ package com.example.bystudents4students.ui.meeting_creation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.*
+import com.example.bystudents4students.data.repository.FacultyRepository
+import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.StudyProgramRepository
+import com.example.bystudents4students.data.repository.SubjectRepository
+import com.example.bystudents4students.data.repository.UniversityRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +18,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CreateMeetingViewModel @Inject constructor(
+    private val universityRepository: UniversityRepository,
+    private val interestRepository: InterestRepository,
+    private val facultyRepository: FacultyRepository,
+    private val studyProgramRepository: StudyProgramRepository,
+    private val subjectRepository: SubjectRepository,
     private val meetingRepository: MeetingRepository
 ) : ViewModel() {
 
@@ -34,7 +44,7 @@ class CreateMeetingViewModel @Inject constructor(
     private fun loadActivityTypes() {
         viewModelScope.launch {
             try {
-                val interests = meetingRepository.getInterests()
+                val interests = interestRepository.getInterests()
                 val activityTypes =
                     interests.filter { it.interestCategoryName == "Tipovi Aktivnosti" }
 
@@ -84,7 +94,7 @@ class CreateMeetingViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingUniversities = true) }
 
             try {
-                val universities = meetingRepository.getUniversities()
+                val universities = universityRepository.getUniversities()
                 _uiState.update {
                     it.copy(
                         universities = universities,
@@ -125,7 +135,7 @@ class CreateMeetingViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingFaculties = true) }
 
             try {
-                val faculties = meetingRepository.getFacultiesByUniversity(universityId)
+                val faculties = facultyRepository.getFacultiesByUniversity(universityId)
 
                 if (_uiState.value.selectedUniversity?.id == universityId) {
                     _uiState.update {
@@ -165,7 +175,7 @@ class CreateMeetingViewModel @Inject constructor(
     private fun loadStudyLevels(facultyId: Int) {
         viewModelScope.launch {
             try {
-                val levels = meetingRepository.getStudyLevelsByFaculty(facultyId)
+                val levels = studyProgramRepository.getStudyLevelsByFaculty(facultyId)
 
                 if (_uiState.value.selectedFaculty?.id == facultyId) {
                     _uiState.update { it.copy(studyLevels = levels) }
@@ -202,7 +212,7 @@ class CreateMeetingViewModel @Inject constructor(
 
             try {
                 val programs =
-                    meetingRepository.getStudyProgramsByFacultyAndLevel(facultyId, level)
+                    studyProgramRepository.getStudyProgramsByFacultyAndLevel(facultyId, level)
 
                 if (
                     _uiState.value.selectedFaculty?.id == facultyId &&
@@ -243,7 +253,7 @@ class CreateMeetingViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingYears = true) }
 
             try {
-                val years = meetingRepository.getStudyYearsByProgram(programId)
+                val years = subjectRepository.getStudyYearsByProgram(programId)
 
                 if (_uiState.value.selectedStudyProgram?.id == programId) {
                     _uiState.update {
@@ -280,7 +290,7 @@ class CreateMeetingViewModel @Inject constructor(
 
             try {
                 val subjects =
-                    meetingRepository.getSubjectsByProgramAndYear(programId, year)
+                    subjectRepository.getSubjectsByProgramAndYear(programId, year)
 
                 if (
                     _uiState.value.selectedStudyProgram?.id == programId &&

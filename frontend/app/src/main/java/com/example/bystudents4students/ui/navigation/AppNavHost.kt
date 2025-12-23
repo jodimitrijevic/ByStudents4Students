@@ -31,7 +31,6 @@ fun AppNavHost(
         startDestination = startDestination,
         modifier = modifier
     ) {
-        // 1. Ruta za Moj Profil
         composable(AppDestinations.MY_PROFILE_ROUTE) {
             MyProfileScreen(
                 onNavigateToBlockedUsers = { userId ->
@@ -97,6 +96,5 @@ fun AppNavHost(
             )
         }
 
-        // ... ostale rute (Početna, Poruke, Kreiraj)
     }
 }

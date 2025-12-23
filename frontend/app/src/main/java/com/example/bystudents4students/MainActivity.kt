@@ -17,6 +17,7 @@ import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 import com.example.bystudents4students.ui.meeting_update.EditMeetingScreen
+import com.example.bystudents4students.ui.notifications.NotificationsScreen
 import com.example.bystudents4students.ui.theme.ByStudents4StudentsTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -35,11 +36,13 @@ class MainActivity : ComponentActivity() {
 //                    UserProfileScreen()
 //                    ProfileCreationScreen()
 //                    EmailRegistrationScreen();
-                    AppNavGraph()
+//                    AppNavGraph()
 //                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
 //                   CreateMeetingScreen()
-//                    AppNavHost()
+                    AppNavHost()
 //                   EditMeetingScreen()
+//                    NotificationsScreen()
+
                 }
             }
         }

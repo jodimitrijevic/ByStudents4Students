@@ -3,6 +3,7 @@ package com.example.bystudents4students.ui.meeting_details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import com.example.bystudents4students.ui.navigation.MEETING_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,7 +16,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DetailsViewModel @Inject constructor(
-    private val userRepository: UserRepository,
+    private val meetingRepository: MeetingRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -32,7 +33,7 @@ class DetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val details = userRepository.getMeetingDetails(meetingId)
+                val details = meetingRepository.getMeetingDetails(meetingId)
                 _uiState.update { it.copy(meetingDetails = details, isLoading = false) }
             } catch (e: Exception) {
                 _uiState.update {

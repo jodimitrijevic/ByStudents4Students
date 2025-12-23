@@ -16,10 +16,11 @@ import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.data.repository.MeetingRepository
 
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(
-    private val userRepository: UserRepository,
+    private val meetingRepository: MeetingRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -36,7 +37,7 @@ class StatisticsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val meetings = userRepository.getMeetingHistory(userId)
+                val meetings = meetingRepository.getMeetingHistory(userId)
 
                 val typeStats = meetings
                     .groupBy { it.type }
@@ -44,7 +45,7 @@ class StatisticsViewModel @Inject constructor(
                     .sortedByDescending { it.count }
 
                 val subjectStats = meetings
-                    .groupBy { it.subject } // Grupisemo po novom polju 'subject'
+                    .groupBy { it.subject }
                     .map { (subject, list) -> SubjectStatistic(subject, list.size) }
                     .sortedByDescending { it.count }
 

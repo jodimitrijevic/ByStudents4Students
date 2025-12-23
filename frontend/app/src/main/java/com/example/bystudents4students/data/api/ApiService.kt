@@ -27,12 +27,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
-    @GET("StudyProgram/faculty/{facultyId}")
-    suspend fun getStudyProgramsByFaculty(@Path("facultyId") facultyId: Int): List<StudyProgram>
-
-    @GET("Interest")
-    suspend fun getAllInterests(): List<Interest>
-
     @Multipart
     @PUT("User/{id}")
     suspend fun updateUserProfile(
@@ -44,17 +38,6 @@ interface ApiService {
     @GET("User/{id}")
     suspend fun getUserProfile(@Path("id") userId: Int): UserProfile
 
-    @POST("Auth/register-email")
-    suspend fun registerEmail(@Body request: EmailRequest): Response<MessageResponse>
-
-    @GET("Auth/check")
-    suspend fun checkEmail(@Query ("email") email: String): Response<MessageResponse>
-
-    @POST("Auth/register")
-    suspend fun register(@Body request: PasswordRequest): Response<RegistrationResponse>
-
-    @POST("Auth/login")
-    suspend fun login(@Body request:PasswordRequest ) : Response<TokenResponse>
     @GET("BlockedUser/list/{userId}")
     suspend fun getBlockedUsers(@Path("userId") userId: Int): List<BlockedUser>
 
@@ -64,10 +47,4 @@ interface ApiService {
         @Path("blockedId") blockedId: Int
     ): Response<Unit>
 
-    @GET("Meeting/history/{userId}")
-    suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
-    @GET("Meeting/active/{userId}")
-    suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
-    @GET("Meeting/{id}")
-    suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
 }

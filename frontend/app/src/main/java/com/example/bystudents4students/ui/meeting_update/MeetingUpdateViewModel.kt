@@ -4,7 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingUpdateDto
+import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.SubjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +16,8 @@ import javax.inject.Inject
 @HiltViewModel
 class UpdateMeetingViewModel @Inject constructor(
     private val repository: MeetingRepository,
+    private val subjectRepository: SubjectRepository,
+    private val interestRepository: InterestRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MeetingUpdateUiState())
@@ -31,10 +35,10 @@ class UpdateMeetingViewModel @Inject constructor(
                     val subjectId = meeting.subjectId
 
                     val interestName = activityTypeId?.let {
-                        repository.getInterestById(it).getOrNull()?.name ?: ""
+                        interestRepository.getInterestById(it).getOrNull()?.name ?: ""
                     } ?: ""
 
-                    val subjectResult = subjectId?.let { repository.getSubjectById(it) }
+                    val subjectResult = subjectId?.let { subjectRepository.getSubjectById(it) }
                     val subject = subjectResult?.getOrNull()
 
                     _uiState.value = _uiState.value.copy(

@@ -11,11 +11,14 @@ import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.Subject
 import com.example.bystudents4students.data.model.University
+import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.di.RegularRetrofit
 import retrofit2.Response
 import javax.inject.Inject
 
 class MeetingRepositoryImpl @Inject constructor(
-    private val apiService: MeetingApi
+    @RegularRetrofit private val apiService: MeetingApi
 ) : MeetingRepository {
 
     override suspend fun createMeeting(request: MeetingCreateRequest): Response<MeetingCreateRequest> {
@@ -25,54 +28,6 @@ class MeetingRepositoryImpl @Inject constructor(
     override suspend fun deleteMeeting(id: Int): Boolean {
         apiService.deleteMeeting(id)
         return true
-    }
-
-    override suspend fun getInterests(): List<Interest> {
-        return apiService.getAllInterests()
-    }
-
-    override suspend fun getUniversities(): List<University> {
-        return apiService.getUniversities()
-    }
-
-    override suspend fun getAllFaculties(): List<Faculty> {
-        return apiService.getAllFaculties()
-    }
-
-    override suspend fun getFacultiesByUniversity(universityId: Int): List<Faculty> {
-        return apiService.getFacultiesByUniversity(universityId)
-    }
-
-    override suspend fun getAllStudyPrograms(): List<StudyProgram> {
-        return apiService.getAllStudyPrograms()
-    }
-
-    override suspend fun getStudyProgramsByFaculty(facultyId: Int): List<StudyProgram> {
-        return apiService.getStudyProgramsByFaculty(facultyId)
-    }
-
-    override suspend fun getAllSubjects(): List<Subject> {
-        return apiService.getAllSubjects()
-    }
-
-    override suspend fun getSubjectsByProgram(programId: Int): List<Subject> {
-        return apiService.getSubjectsByProgram(programId)
-    }
-
-    override suspend fun getStudyLevelsByFaculty(facultyId: Int): List<String> {
-        return apiService.getStudyLevelsByFaculty(facultyId)
-    }
-
-    override suspend fun getStudyProgramsByFacultyAndLevel(facultyId: Int, level: String): List<StudyProgram> {
-        return apiService.getStudyProgramsByFacultyAndLevel(facultyId, level)
-    }
-
-    override suspend fun getStudyYearsByProgram(programId: Int): List<Int> {
-        return apiService.getStudyYearsByProgram(programId)
-    }
-
-    override suspend fun getSubjectsByProgramAndYear(programId: Int, year: Int): List<Subject> {
-        return apiService.getSubjectsByProgramAndYear(programId, year)
     }
 
     override suspend fun getMeetingById(id: Int): Result<MeetingUpdateResponse> =
@@ -94,12 +49,6 @@ class MeetingRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getInterestById(id: Int): Result<Interest> =
-        runCatching { apiService.getInterestById(id) }
-
-    override suspend fun getSubjectById(id: Int): Result<Subject> =
-        runCatching { apiService.getSubjectById(id) }
-
     override suspend fun getMeetingParticipants(meetingId: Int): Result<List<MeetingParticipantDto>> {
         return try {
             Result.success(apiService.getMeetingParticipants(meetingId))
@@ -119,5 +68,16 @@ class MeetingRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Result.failure(Exception("Greška u komunikaciji sa serverom. Proverite konekciju."))
         }
+    }
+    override suspend fun getMeetingHistory(userId: Int): List<MeetingHistory> {
+        return apiService.getMeetingHistory(userId)
+    }
+
+    override suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails {
+        return apiService.getMeetingDetails(meetingId)
+    }
+
+    override suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails> {
+        return apiService.getActiveMeetings(userId)
     }
 }
