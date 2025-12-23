@@ -12,11 +12,11 @@ namespace backend.Repository.MeetingDirectory
         {
             _context = context;
         }
+
         public async Task<User?> GetUserByIdAsync(int userId)
         {
             return await _context.Users.FindAsync(userId);
         }
-
 
         public async Task<List<Meeting>> GetAllAsync()
         {
@@ -58,35 +58,79 @@ namespace backend.Repository.MeetingDirectory
             await _context.SaveChangesAsync();
             return true;
         }
+
         public async Task<List<Meeting>> GetMeetingHistoryForUserAsync(int userId)
         {
             var now = DateTime.Now;
+            var today = DateOnly.FromDateTime(now);
+            var currentTime = TimeOnly.FromDateTime(now);
 
-            return await _context.Meetings
+            Console.WriteLine($"[HISTORY] Getting meetings for userId: {userId}");
+            Console.WriteLine($"[HISTORY] Current: {now}, Today: {today}, Time: {currentTime}");
+
+            // Koristi UsersNavigation umesto Users!
+            var allUserMeetings = await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
-                .Where(m => m.Users.Any(u => u.Id == userId))
-                .Where(m =>
-                    m.Date.ToDateTime(m.TimeTo) < now
-                )
+                .Include(m => m.UsersNavigation) // ✅ Ovo mapira na MeetingUser tabelu
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+                .ToListAsync();
+
+            Console.WriteLine($"[HISTORY] Found {allUserMeetings.Count} total meetings for user {userId}");
+
+            foreach (var m in allUserMeetings)
+            {
+                var isPast = m.Date < today || (m.Date == today && m.TimeTo < currentTime);
+                Console.WriteLine($"[HISTORY] Meeting {m.Id}: '{m.Title}' - Date: {m.Date}, Time: {m.TimeFrom}-{m.TimeTo}, IsPast: {isPast}");
+            }
+
+            // Filtriraj za prošle
+            var pastMeetings = allUserMeetings
+                .Where(m => m.Date < today || (m.Date == today && m.TimeTo < currentTime))
                 .OrderByDescending(m => m.Date)
                 .ThenByDescending(m => m.TimeFrom)
-                .ToListAsync();
+                .ToList();
+
+            Console.WriteLine($"[HISTORY] Returning {pastMeetings.Count} past meetings");
+
+            return pastMeetings;
         }
+
         public async Task<List<Meeting>> GetActiveMeetingsForUserAsync(int userId)
         {
             var now = DateTime.Now;
+            var today = DateOnly.FromDateTime(now);
+            var currentTime = TimeOnly.FromDateTime(now);
 
-            return await _context.Meetings
+            Console.WriteLine($"[ACTIVE] Getting meetings for userId: {userId}");
+            Console.WriteLine($"[ACTIVE] Current: {now}, Today: {today}, Time: {currentTime}");
+
+            // Prvo, uzmi SVE sastanke za ovog korisnika bez filtera
+            var allUserMeetings = await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
-                .Where(m => m.Users.Any(u => u.Id == userId))
-                .Where(m =>
-                    m.Date.ToDateTime(m.TimeFrom) > now
-                )
+                .Include(m => m.UsersNavigation) // ✅ Ovo mapira na MeetingUser tabelu
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+                .ToListAsync();
+
+            Console.WriteLine($"[ACTIVE] Found {allUserMeetings.Count} total meetings for user {userId}");
+
+            foreach (var m in allUserMeetings)
+            {
+                var isFuture = m.Date > today || (m.Date == today && m.TimeFrom > currentTime);
+                Console.WriteLine($"[ACTIVE] Meeting {m.Id}: '{m.Title}' - Date: {m.Date}, Time: {m.TimeFrom}-{m.TimeTo}, IsFuture: {isFuture}");
+            }
+
+            // Sada filtriraj za buduće
+            var futureMeetings = allUserMeetings
+                .Where(m => m.Date > today || (m.Date == today && m.TimeFrom > currentTime))
                 .OrderBy(m => m.Date)
                 .ThenBy(m => m.TimeFrom)
-                .ToListAsync();
+                .ToList();
+
+            Console.WriteLine($"[ACTIVE] Returning {futureMeetings.Count} future meetings");
+
+            return futureMeetings;
         }
 
         public async Task<Meeting?> GetByIdForUpdateAsync(int id)
@@ -97,8 +141,8 @@ namespace backend.Repository.MeetingDirectory
         public async Task<List<User>> GetParticipantsAsync(int meetingId)
         {
             var meeting = await _context.Meetings
-            .Include(m => m.UsersNavigation)
-            .FirstOrDefaultAsync(m => m.Id == meetingId);
+                .Include(m => m.UsersNavigation)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
 
             return meeting?.UsersNavigation.ToList() ?? new List<User>();
         }

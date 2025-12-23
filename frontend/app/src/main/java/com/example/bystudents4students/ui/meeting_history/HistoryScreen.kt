@@ -18,12 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.ui.my_profile.BottomNavigationBar
-import androidx.compose.ui.text.font.FontWeight
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,18 +57,60 @@ fun HistoryScreen(
             BottomNavigationBar()
         }
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else {
-            LazyColumn(
-                contentPadding = paddingValues,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(uiState.meetings, key = { it.id }) { meeting ->
-                    HistoryItem(meeting,onNavigateToDetails)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when {
+                uiState.isLoading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+
+                uiState.error != null -> {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Greška",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = uiState.error ?: "Nepoznata greška",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                uiState.meetings.isEmpty() -> {
+                    Text(
+                        text = "Nema sastanaka u istoriji",
+                        modifier = Modifier.align(Alignment.Center),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.Gray
+                    )
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 16.dp)
+                    ) {
+                        items(uiState.meetings, key = { it.id }) { meeting ->
+                            HistoryItem(meeting, onNavigateToDetails)
+                        }
+                    }
                 }
             }
         }
@@ -75,7 +118,7 @@ fun HistoryScreen(
 }
 
 @Composable
-fun HistoryItem(meeting: MeetingHistory,onNavigateToDetails: (Int) -> Unit) {
+fun HistoryItem(meeting: MeetingHistory, onNavigateToDetails: (Int) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -111,7 +154,7 @@ fun HistoryItem(meeting: MeetingHistory,onNavigateToDetails: (Int) -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${meeting.type} - ${meeting.date}.",
+                    text = "${meeting.type} - ${meeting.date}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray
                 )

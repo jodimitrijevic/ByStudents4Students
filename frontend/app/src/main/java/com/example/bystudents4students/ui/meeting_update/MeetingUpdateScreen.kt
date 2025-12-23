@@ -29,7 +29,7 @@ import com.example.bystudents4students.ui.meeting_creation.CardSection
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditMeetingScreen(
-    meetingId: Int = 4,
+    meetingId: Int = 26,
     viewModel: UpdateMeetingViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(meetingId) {
