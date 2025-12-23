@@ -20,6 +20,7 @@ namespace backend.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<List<UserDTO>>> GetAll()
         {
             return Ok(await _service.GetAllAsync());
@@ -34,6 +35,7 @@ namespace backend.Controllers
         }
 
         [HttpPost]
+        [AllowAnonymous]
         public async Task<ActionResult<UserDTO>> Create(UserCreateDTO dto)
         {
             var created = await _service.CreateAsync(dto);

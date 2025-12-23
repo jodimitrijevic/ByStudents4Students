@@ -41,31 +41,16 @@ namespace backend.Services.MeetingDirectory
             if (meetingDto.GroupType == "1-na-1")
                 meetingDto.ParticipantCount = 2;
 
-            // Map DTO to Meeting entity
             var meeting = _mapper.Map<Meeting>(meetingDto);
-
-            Console.WriteLine($"[SERVICE] Meeting mapped: Title={meeting.Title}, UserId={meeting.UserId}");
-
-            // Pronađi kreatora sastanka
             var creator = await _context.Users.FindAsync(meetingDto.UserId);
-
             if (creator == null)
             {
-                Console.WriteLine($"[SERVICE ERROR] User with ID {meetingDto.UserId} not found!");
                 throw new InvalidOperationException($"Korisnik sa ID {meetingDto.UserId} ne postoji.");
             }
 
-            Console.WriteLine($"[SERVICE] Creator found: {creator.FirstName} {creator.LastName}");
-
-            // Dodaj kreatora u UsersNavigation (to će kreirati zapis u MeetingUser tabeli)
             meeting.UsersNavigation = new List<User> { creator };
 
-            Console.WriteLine($"[SERVICE] Added creator to UsersNavigation");
-
-            // Sačuvaj sastanak
             var createdMeeting = await _repository.CreateAsync(meeting);
-
-            Console.WriteLine($"[SERVICE] Meeting created with ID: {createdMeeting.Id}");
 
             return createdMeeting;
         }

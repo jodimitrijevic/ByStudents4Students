@@ -228,6 +228,12 @@ CREATE TABLE "Chat" (
         ON DELETE CASCADE
 );
 
+------------------------------------------------------------
+-- BlockedUsers
+------------------------------------------------------------
+
+
+
 CREATE TABLE "BlockedUsers" (
     "BlockerUserId" INT NOT NULL,
     "BlockedUserId" INT NOT NULL,
@@ -242,3 +248,35 @@ CREATE TABLE "BlockedUsers" (
         REFERENCES "User"("ID")
         ON DELETE CASCADE
 );
+
+------------------------------------------------------------
+-- UserRating
+------------------------------------------------------------
+
+CREATE TABLE "UserRating" (
+    "Id" SERIAL PRIMARY KEY,
+    "RatedUserId" INTEGER NOT NULL,
+    "RaterUserId" INTEGER NOT NULL,
+    "MeetingId" INTEGER NOT NULL,
+    "CommunicationQuality" INTEGER NOT NULL CHECK ("CommunicationQuality" BETWEEN 1 AND 5),
+    "AccuracyAndReliability" INTEGER NOT NULL CHECK ("AccuracyAndReliability" BETWEEN 1 AND 5),
+    "TeamWork" INTEGER NOT NULL CHECK ("TeamWork" BETWEEN 1 AND 5),
+    "CreatedAt" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Foreign keys
+    CONSTRAINT "FK_UserRating_RatedUser" FOREIGN KEY ("RatedUserId") 
+        REFERENCES "User"("ID") ON DELETE RESTRICT,
+    CONSTRAINT "FK_UserRating_RaterUser" FOREIGN KEY ("RaterUserId") 
+        REFERENCES "User"("ID") ON DELETE RESTRICT,
+    CONSTRAINT "FK_UserRating_Meeting" FOREIGN KEY ("MeetingId") 
+        REFERENCES "Meeting"("ID") ON DELETE CASCADE,
+    
+    -- Unique constraint
+    CONSTRAINT "UQ_UserRating_MeetingUserPair" 
+        UNIQUE ("MeetingId", "RatedUserId", "RaterUserId")
+);
+
+-- Ažuriraj User tabelu - dodaj kolonu TotalRatings ako ne postoji
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "TotalRatings" INTEGER NOT NULL DEFAULT 0;
+
+------------------------------------------------------------

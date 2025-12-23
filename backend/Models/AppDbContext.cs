@@ -39,6 +39,8 @@ public partial class AppDbContext : DbContext
 
     public DbSet<BlockedUser> BlockedUsers { get; set; } = null!;
 
+    public virtual DbSet<UserRating> UserRatings { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
         => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
@@ -307,6 +309,39 @@ public partial class AppDbContext : DbContext
         });
         modelBuilder.Entity<BlockedUser>()
             .HasKey(bu => new { bu.BlockerUserId, bu.BlockedUserId });
+
+        modelBuilder.Entity<UserRating>(entity =>
+        {
+            entity.ToTable("UserRating");
+
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.RatedUserId).IsRequired();
+            entity.Property(e => e.RaterUserId).IsRequired();
+            entity.Property(e => e.MeetingId).IsRequired();
+            entity.Property(e => e.CommunicationQuality).IsRequired();
+            entity.Property(e => e.AccuracyAndReliability).IsRequired();
+            entity.Property(e => e.TeamWork).IsRequired();
+            entity.Property(e => e.CreatedAt).IsRequired();
+
+            entity.HasOne(e => e.RatedUser)
+                .WithMany()
+                .HasForeignKey(e => e.RatedUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.RaterUser)
+                .WithMany()
+                .HasForeignKey(e => e.RaterUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Meeting)
+                .WithMany()
+                .HasForeignKey(e => e.MeetingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => new { e.MeetingId, e.RatedUserId, e.RaterUserId })
+                .IsUnique();
+        });
 
         OnModelCreatingPartial(modelBuilder);
     }

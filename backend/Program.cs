@@ -1,32 +1,34 @@
-using backend.Models;
-using backend.Repository.ChatDirectory;
-using backend.Repository.MeetingDirectory;
-using backend.Repository.InterestCategoryDirectory;
-using backend.Repository.SubjectDirectory;
-using backend.Repository.UserDirectory;
-using backend.Services.ChatDirectory;
-using backend.Services.MeetingDirectory;
-using backend.Services.SubjectDirectory;
-using Microsoft.Extensions.DependencyInjection;
-using backend.Profiles;
 using AutoMapper;
-using backend.Repository.StudyProgramDirectory;
-using backend.Services.StudyProgramDirectory;
-using backend.Services.UserDirectory;
-using Microsoft.EntityFrameworkCore;
-using backend.Services.FacultyDirectory;
-using backend.Repository.UniveristyDirectory;
-using backend.Services.UniversityDirectory;
+using backend.Models;
+using backend.Profiles;
+using backend.Repository.ChatDirectory;
 using backend.Repository.CityDirectory;
-using backend.Services.CityDirectory;
 using backend.Repository.FacultyDirectory;
-using Microsoft.Extensions.DependencyInjection;
-using System.Reflection;
+using backend.Repository.InterestCategoryDirectory;
+using backend.Repository.MeetingDirectory;
+using backend.Repository.RatingDirectory;
+using backend.Repository.StudyProgramDirectory;
+using backend.Repository.SubjectDirectory;
+using backend.Repository.UniveristyDirectory;
+using backend.Repository.UserDirectory;
 using backend.Services.AuthDirectory;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
+using backend.Services.ChatDirectory;
+using backend.Services.CityDirectory;
 using backend.Services.EmailDirectory;
+using backend.Services.FacultyDirectory;
+using backend.Services.MeetingDirectory;
+using backend.Services.RatingDirectory;
+using backend.Services.StudyProgramDirectory;
+using backend.Services.SubjectDirectory;
+using backend.Services.UniversityDirectory;
+using backend.Services.UserDirectory;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using System.Reflection;
+using System.Text;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -92,6 +94,9 @@ builder.Services.AddScoped<ICityRepository, CityRepository>();
 
 builder.Services.AddScoped<IUniversityService, UniversityService>();
 builder.Services.AddScoped<IUniversityRepository, UniversityRepository>();
+
+builder.Services.AddScoped<IRatingRepository, RatingRepository>();
+builder.Services.AddScoped<IRatingService, RatingService>();
 
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 builder.Services.AddScoped<IAuthService, AuthService>();

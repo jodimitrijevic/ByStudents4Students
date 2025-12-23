@@ -31,11 +31,12 @@ public partial class User
 
     public int? ReportCount { get; set; }
 
-    public float? Rating1 { get; set; }
+    public float? Rating1 { get; set; } = 0;
 
-    public float? Rating2 { get; set; }
+    public float? Rating2 { get; set; } = 0;
 
-    public float? Rating3 { get; set; }
+    public float? Rating3 { get; set; } = 0;
+    public int TotalRatings { get; set; } = 0;
 
     public string? Status { get; set; }
 

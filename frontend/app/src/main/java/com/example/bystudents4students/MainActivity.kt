@@ -39,8 +39,8 @@ class MainActivity : ComponentActivity() {
 //                    AppNavGraph()
 //                    RegisterPasswordScreen("44-2022@pmf.kg.ac.rs") { }
 //                   CreateMeetingScreen()
-//                    AppNavHost()
-                   EditMeetingScreen()
+                    AppNavHost()
+//                   EditMeetingScreen()
 //                    NotificationsScreen()
 
                 }
