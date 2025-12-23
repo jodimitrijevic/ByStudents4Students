@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val CURRENT_USER_ID = 5
+private const val CURRENT_USER_ID = 9
 
 data class MyProfileUiState(
     val isLoading: Boolean = false,

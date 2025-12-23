@@ -19,9 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.UserProfile
@@ -167,19 +169,34 @@ fun MyProfileScreen(
 
 @Composable
 fun ProfileHeader(profile: UserProfile?) {
+    val baseUrl = "http://10.0.2.2:5049"
+    val fullImageUrl = profile?.imageUrl?.let { "$baseUrl$it" }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(70.dp)
+                .size(90.dp)
                 .clip(CircleShape)
                 .background(Color(0xFFBBDEFB)),
             contentAlignment = Alignment.Center
         ) {
-            // Ovde bi išao Coil/Glide za učitavanje slike sa profile.imageUrl
-            Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+            if (fullImageUrl != null) {
+                AsyncImage(
+                    model = fullImageUrl,
+                    contentDescription = "Profilna slika",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(45.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
@@ -190,12 +207,6 @@ fun ProfileHeader(profile: UserProfile?) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            // Grad nije deo DTO-a.
-//            Text(
-//                text = "Novi Sad, Srbija", // Placeholder
-//                style = MaterialTheme.typography.bodyMedium,
-//                color = Color.Gray
-//            )
         }
     }
 }

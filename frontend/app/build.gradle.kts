@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation("io.coil-kt:coil-compose:2.5.0")
     kapt("com.google.dagger:hilt-compiler:2.51")
     kapt("androidx.hilt:hilt-compiler:1.2.0")
     testImplementation(libs.junit)
