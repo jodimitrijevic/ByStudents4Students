@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 private const val CURRENT_USER_ID = 9
@@ -25,12 +26,13 @@ data class MyProfileUiState(
 
     val firstName: String = "",
     val lastName: String = "",
-    val studyProgramId: Int = 0,
+    val studyProgramId: Int? = null,
     val studyProgramName: String = "",
     val studyLevel: String = "",
     val studyYear: Int = 0,
     val gender: String = "",
     val selectedInterestIds: List<Int> = emptyList(),
+    val selectedImageFile: File? = null,
 
     val allStudyPrograms: List<StudyProgram> = emptyList(),
     val allInterests: List<Interest> = emptyList(),
@@ -60,7 +62,9 @@ class MyProfileViewModel @Inject constructor(
             try {
                 val profile = userRepository.getUserProfile(CURRENT_USER_ID)
 
-                val programs = profile.facultyId?.let { studyProgramRepository.getStudyProgramsByFaculty(it) } ?: emptyList()
+                val programs = profile.facultyId?.let {
+                    studyProgramRepository.getStudyProgramsByFaculty(it)
+                } ?: emptyList()
 
                 val interests = interestRepository.getAllInterests()
 
@@ -70,7 +74,7 @@ class MyProfileViewModel @Inject constructor(
                         userProfile = profile,
                         firstName = profile.firstName ?: "",
                         lastName = profile.lastName ?: "",
-                        studyProgramId = profile.studyProgramId ?: 0,
+                        studyProgramId = profile.studyProgramId,
                         studyProgramName = profile.studyProgramName ?: "",
                         studyLevel = profile.studyLevel ?: "",
                         studyYear = profile.studyYear ?: 0,
@@ -84,19 +88,45 @@ class MyProfileViewModel @Inject constructor(
                 }
 
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Greška pri dohvatanju podataka: ${e.localizedMessage}") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Greška pri dohvatanju podataka: ${e.localizedMessage}"
+                    )
+                }
             }
         }
     }
 
-    fun onFirstNameChange(name: String) { _uiState.update { it.copy(firstName = name) } }
-    fun onLastNameChange(name: String) { _uiState.update { it.copy(lastName = name) } }
-    fun onStudyProgramChange(program: StudyProgram) {
-        _uiState.update { it.copy(studyProgramId = program.id, studyProgramName = program.name) }
+    fun onFirstNameChange(name: String) {
+        _uiState.update { it.copy(firstName = name) }
     }
-    fun onStudyLevelChange(level: String) { _uiState.update { it.copy(studyLevel = level) } }
-    fun onStudyYearChange(year: Int) { _uiState.update { it.copy(studyYear = year) } }
-    fun onGenderChange(gender: String) { _uiState.update { it.copy(gender = gender) } }
+
+    fun onLastNameChange(name: String) {
+        _uiState.update { it.copy(lastName = name) }
+    }
+
+    fun onStudyProgramChange(program: StudyProgram) {
+        _uiState.update {
+            it.copy(
+                studyProgramId = program.id,
+                studyProgramName = program.name
+            )
+        }
+    }
+
+    fun onStudyLevelChange(level: String) {
+        _uiState.update { it.copy(studyLevel = level) }
+    }
+
+    fun onStudyYearChange(year: Int) {
+        _uiState.update { it.copy(studyYear = year) }
+    }
+
+    fun onGenderChange(gender: String) {
+        _uiState.update { it.copy(gender = gender) }
+    }
+
     fun onInterestToggle(id: Int) {
         _uiState.update { currentState ->
             val updatedList = if (currentState.selectedInterestIds.contains(id)) {
@@ -108,11 +138,23 @@ class MyProfileViewModel @Inject constructor(
         }
     }
 
+    fun onImageSelected(file: File?) {
+        _uiState.update { it.copy(selectedImageFile = file) }
+    }
+
     fun saveProfile() {
-        _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+        _uiState.update {
+            it.copy(
+                isSaving = true,
+                errorMessage = null,
+                successMessage = null
+            )
+        }
+
         viewModelScope.launch {
             try {
                 val state = _uiState.value
+
                 val updateRequest = UserCreateRequest(
                     firstName = state.firstName,
                     lastName = state.lastName,
@@ -123,15 +165,37 @@ class MyProfileViewModel @Inject constructor(
                     interestIds = state.selectedInterestIds
                 )
 
-                userRepository.updateUserProfile(CURRENT_USER_ID, updateRequest,null)
-                _uiState.update { it.copy(
-                    isSaving = false,
-                    successMessage = "Profil uspešno ažuriran!"
-                ) }
-                 loadProfileAndLists()
+                val response = userRepository.updateUserProfile(
+                    CURRENT_USER_ID,
+                    updateRequest,
+                    state.selectedImageFile
+                )
+
+                if (response.isSuccessful) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            successMessage = "Profil uspešno ažuriran!",
+                            selectedImageFile = null
+                        )
+                    }
+                    loadProfileAndLists()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Greška pri čuvanju: ${response.code()}"
+                        )
+                    }
+                }
 
             } catch (e: Exception) {
-                _uiState.update { it.copy(isSaving = false, errorMessage = "Greška pri čuvanju profila: ${e.localizedMessage}") }
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = "Greška pri čuvanju profila: ${e.localizedMessage}"
+                    )
+                }
             }
         }
     }

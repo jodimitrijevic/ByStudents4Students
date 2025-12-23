@@ -1,5 +1,8 @@
 package com.example.bystudents4students.ui.my_profile
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,20 +23,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
-import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.UserProfile
+import java.io.File
 
 val studyLevels = listOf("Osnovne studije", "Master studije", "Doktorske studije")
 val studyYears = (1..6).toList()
 val genders = listOf("Muški", "Ženski", "Ne želim da navedem")
-val learningStyles = listOf("Vizuelni", "Auditivni", "Kinestetički", "Čitanje/Pisanje")
-val groupActivities = listOf("Grupni Rad", "Prezentacije", "Diskusije", "Mentorsko Učenje")
-val statuses = listOf("Dostupna za učenje", "Zauzeta", "Offline")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -41,30 +42,60 @@ fun MyProfileScreen(
     viewModel: MyProfileViewModel = hiltViewModel(),
     onNavigateToBlockedUsers: (Int) -> Unit,
     onNavigateToHistory: (Int) -> Unit,
-    onNavigateToActiveMeetings: (Int) -> Unit
+    onNavigateToActiveMeetings: (Int) -> Unit,
+    onNavigateBack: () -> Unit = {},
+    onLogout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
+
+    var showSuccessSnackbar by remember { mutableStateOf(false) }
+    var showErrorSnackbar by remember { mutableStateOf(false) }
 
     uiState.errorMessage?.let {
         LaunchedEffect(it) {
-            println("ERROR: $it")
+            showErrorSnackbar = true
             viewModel.clearMessages()
         }
     }
+
     uiState.successMessage?.let {
         LaunchedEffect(it) {
-            println("SUCCESS: $it")
+            showSuccessSnackbar = true
             viewModel.clearMessages()
+        }
+    }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(showSuccessSnackbar) {
+        if (showSuccessSnackbar) {
+            snackbarHostState.showSnackbar(
+                message = "Profil uspešno ažuriran!",
+                duration = SnackbarDuration.Short
+            )
+            showSuccessSnackbar = false
+        }
+    }
+
+    LaunchedEffect(showErrorSnackbar) {
+        if (showErrorSnackbar) {
+            snackbarHostState.showSnackbar(
+                message = uiState.errorMessage ?: "Greška",
+                duration = SnackbarDuration.Short
+            )
+            showErrorSnackbar = false
         }
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(text = "Moj Profil", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = { /* TODO: Navigacija nazad */ }) {
+                    IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
                     }
                 }
@@ -75,7 +106,12 @@ fun MyProfileScreen(
         }
     ) { paddingValues ->
         if (uiState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+                contentAlignment = Alignment.Center
+            ) {
                 CircularProgressIndicator()
             }
         } else {
@@ -88,61 +124,56 @@ fun MyProfileScreen(
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 1. Header (Slika, Ime, Mesto)
-                ProfileHeader(uiState.userProfile)
+                ProfileHeader(
+                    profile = uiState.userProfile,
+                    selectedImageFile = uiState.selectedImageFile,
+                    onImageSelected = viewModel::onImageSelected
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 2. Lični Podaci - EDITABLE
                 EditableInfoCard(uiState, viewModel)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 3. Akademski Podaci - EDITABLE
                 EditableAcademicCard(uiState, viewModel)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 4. Interesi - EDITABLE
                 EditableInterestsCard(uiState, viewModel)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 5. Ostali (Status, Aktivnosti, Stil) - Read-only ili sa fiksnim listama
-                OtherInfoCard(uiState)
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 6. Ocene i reputacija
                 ReputationCard(uiState)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 7. Ostalo (Blokirani, Sastanci, Odjava)
                 SettingsCard(
                     onNavigateToBlockedUsers = {
                         onNavigateToBlockedUsers(uiState.userProfile?.id ?: viewModel.currentUserId)
                     },
                     onNavigateToHistory = {
-                        val userId = uiState.userProfile?.id ?: viewModel.currentUserId
-                        onNavigateToHistory(userId)
+                        onNavigateToHistory(uiState.userProfile?.id ?: viewModel.currentUserId)
                     },
                     onNavigateToActiveMeetings = {
-                        val userId = uiState.userProfile?.id ?: viewModel.currentUserId
-                        onNavigateToActiveMeetings(userId)
+                        onNavigateToActiveMeetings(uiState.userProfile?.id ?: viewModel.currentUserId)
                     }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Dugme za čuvanje
                 Button(
                     onClick = viewModel::saveProfile,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     enabled = !uiState.isSaving
                 ) {
                     if (uiState.isSaving) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
                     } else {
                         Text("Sačuvaj promene")
                     }
@@ -150,10 +181,11 @@ fun MyProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Dugme za Odjavu
                 Button(
-                    onClick = { /* TODO: Logout */ },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    onClick = onLogout,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Odjava")
@@ -168,33 +200,78 @@ fun MyProfileScreen(
 }
 
 @Composable
-fun ProfileHeader(profile: UserProfile?) {
+fun ProfileHeader(
+    profile: UserProfile?,
+    selectedImageFile: File?,
+    onImageSelected: (File?) -> Unit
+) {
+    val context = LocalContext.current
     val baseUrl = "http://10.0.2.2:5049"
-    val fullImageUrl = profile?.imageUrl?.let { "$baseUrl$it" }
+
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            imageUri = it
+            val file = uriToFile(context, it)
+            onImageSelected(file)
+        }
+    }
+
+    val displayImageUrl = when {
+        imageUri != null -> imageUri.toString()
+        selectedImageFile != null -> Uri.fromFile(selectedImageFile).toString()
+        profile?.imageUrl != null -> "$baseUrl${profile.imageUrl}"
+        else -> null
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(90.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFBBDEFB)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (fullImageUrl != null) {
-                AsyncImage(
-                    model = fullImageUrl,
-                    contentDescription = "Profilna slika",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(90.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFBBDEFB))
+                    .clickable { imagePickerLauncher.launch("image/*") },
+                contentAlignment = Alignment.Center
+            ) {
+                if (displayImageUrl != null) {
+                    AsyncImage(
+                        model = displayImageUrl,
+                        contentDescription = "Profilna slika",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(45.dp)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 4.dp, y = 4.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable { imagePickerLauncher.launch("image/*") },
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
+                    Icons.Default.Edit,
+                    contentDescription = "Izmeni sliku",
                     tint = Color.White,
-                    modifier = Modifier.size(45.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -211,6 +288,20 @@ fun ProfileHeader(profile: UserProfile?) {
     }
 }
 
+fun uriToFile(context: android.content.Context, uri: Uri): File? {
+    return try {
+        val inputStream = context.contentResolver.openInputStream(uri)
+        val tempFile = File.createTempFile("profile_image", ".jpg", context.cacheDir)
+        tempFile.outputStream().use { outputStream ->
+            inputStream?.copyTo(outputStream)
+        }
+        tempFile
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
+    }
+}
+
 @Composable
 fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
     Card(
@@ -219,29 +310,28 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Lični Podaci", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Lični Podaci",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Ime
             EditableTextField(
                 label = "Ime",
                 value = uiState.firstName,
                 onValueChange = viewModel::onFirstNameChange
             )
 
-            // Prezime
             EditableTextField(
                 label = "Prezime",
                 value = uiState.lastName,
                 onValueChange = viewModel::onLastNameChange
             )
 
-            // Fiksni podaci (kao na slici)
             ReadOnlyField(label = "Fakultet", value = uiState.facultyName)
             ReadOnlyField(label = "Univerzitet", value = uiState.universityName)
-            //ReadOnlyField(label = "Grad", value = "Novi Sad")
 
-            // Pol (Gender)
             DropdownSelector(
                 label = "Pol",
                 selectedValue = uiState.gender,
@@ -260,10 +350,18 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Akademski Podaci", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Akademski Podaci",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
-            StudyProgramDropdown(uiState.allStudyPrograms, uiState.studyProgramName, viewModel::onStudyProgramChange)
+            StudyProgramDropdown(
+                programs = uiState.allStudyPrograms,
+                currentProgramName = uiState.studyProgramName,
+                onProgramSelected = viewModel::onStudyProgramChange
+            )
 
             DropdownSelector(
                 label = "Nivo Studija",
@@ -271,6 +369,7 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
                 options = studyLevels,
                 onValueSelected = viewModel::onStudyLevelChange
             )
+
             DropdownSelector(
                 label = "Godina Studija",
                 selectedValue = if (uiState.studyYear > 0) "${uiState.studyYear}. Godina" else "",
@@ -293,10 +392,18 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Interesi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Interesi",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("Akademski Interesi", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            Text(
+                "Akademski Interesi",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray
+            )
             FlowRow(modifier = Modifier.padding(top = 8.dp)) {
                 uiState.allInterests.forEach { interest ->
                     TogglableChip(
@@ -311,36 +418,6 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
 }
 
 @Composable
-fun OtherInfoCard(uiState: MyProfileUiState) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Tipovi Aktivnosti", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-            FlowRow(modifier = Modifier.padding(top = 8.dp)) {
-                groupActivities.forEach { activity -> ReadOnlyChip(text = activity, color = Color(0xFFE3F2FD)) }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text("Stil Učenja", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-            FlowRow(modifier = Modifier.padding(top = 8.dp)) {
-                learningStyles.forEach { style -> ReadOnlyChip(text = style, color = Color(0xFFFFF3E0)) }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-//            DropdownSelector(
-//                label = "Status",
-//                selectedValue = uiState.userProfile?.status ?: statuses.first(),
-//                options = statuses,
-//                onValueSelected = { /* TODO: Implement status update if required, not in UserUpdateDTO */ }
-//            )
-        }
-    }
-}
-
-@Composable
 fun ReputationCard(uiState: MyProfileUiState) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -348,14 +425,26 @@ fun ReputationCard(uiState: MyProfileUiState) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Ocene i reputacija", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Ocene i reputacija",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             ReputationRow("Kvalitet komunikacije", uiState.userProfile?.rating1)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                thickness = 0.5.dp,
+                color = Color.LightGray
+            )
 
             ReputationRow("Tačnost i pouzdanost", uiState.userProfile?.rating2)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                thickness = 0.5.dp,
+                color = Color.LightGray
+            )
 
             ReputationRow("Timski rad", uiState.userProfile?.rating3)
         }
@@ -363,24 +452,43 @@ fun ReputationCard(uiState: MyProfileUiState) {
 }
 
 @Composable
-fun SettingsCard(onNavigateToBlockedUsers: () -> Unit, onNavigateToHistory: () -> Unit,onNavigateToActiveMeetings: () -> Unit) {
+fun SettingsCard(
+    onNavigateToBlockedUsers: () -> Unit,
+    onNavigateToHistory: () -> Unit,
+    onNavigateToActiveMeetings: () -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
-            Text("Ostalo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(
+                "Ostalo",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
-            SettingsItem(Icons.Default.Block, "Blokirani korisnici", onClick = onNavigateToBlockedUsers)
-            SettingsItem(Icons.Default.ChatBubble, "Aktivni sastanci", onClick = onNavigateToActiveMeetings)
-            SettingsItem(Icons.Default.History, "Istorija sastanaka", onClick = onNavigateToHistory)
+            SettingsItem(
+                Icons.Default.Block,
+                "Blokirani korisnici",
+                onClick = onNavigateToBlockedUsers
+            )
+            SettingsItem(
+                Icons.Default.ChatBubble,
+                "Aktivni sastanci",
+                onClick = onNavigateToActiveMeetings
+            )
+            SettingsItem(
+                Icons.Default.History,
+                "Istorija sastanaka",
+                onClick = onNavigateToHistory
+            )
         }
     }
 }
-
-// --- REUSABLE COMPONENTS ---
 
 @Composable
 fun EditableTextField(label: String, value: String, onValueChange: (String) -> Unit) {
@@ -388,7 +496,9 @@ fun EditableTextField(label: String, value: String, onValueChange: (String) -> U
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
         shape = RoundedCornerShape(8.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -404,24 +514,35 @@ fun ReadOnlyField(label: String, value: String) {
         onValueChange = {},
         label = { Text(label) },
         readOnly = true,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        enabled = false,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
         shape = RoundedCornerShape(8.dp),
         colors = OutlinedTextFieldDefaults.colors(
             disabledContainerColor = Color(0xFFF0F0F0),
-            disabledBorderColor = Color.LightGray
+            disabledBorderColor = Color.LightGray,
+            disabledTextColor = Color.Black
         )
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DropdownSelector(label: String, selectedValue: String, options: List<String>, onValueSelected: (String) -> Unit) {
+fun DropdownSelector(
+    label: String,
+    selectedValue: String,
+    options: List<String>,
+    onValueSelected: (String) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
     ) {
         OutlinedTextField(
             readOnly = true,
@@ -429,7 +550,9 @@ fun DropdownSelector(label: String, selectedValue: String, options: List<String>
             onValueChange = { },
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor().fillMaxWidth(),
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth(),
             shape = RoundedCornerShape(8.dp)
         )
         ExposedDropdownMenu(
@@ -452,13 +575,19 @@ fun DropdownSelector(label: String, selectedValue: String, options: List<String>
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudyProgramDropdown(programs: List<StudyProgram>, currentProgramName: String, onProgramSelected: (StudyProgram) -> Unit) {
+fun StudyProgramDropdown(
+    programs: List<StudyProgram>,
+    currentProgramName: String,
+    onProgramSelected: (StudyProgram) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
     ) {
         OutlinedTextField(
             readOnly = true,
@@ -466,7 +595,9 @@ fun StudyProgramDropdown(programs: List<StudyProgram>, currentProgramName: Strin
             onValueChange = { },
             label = { Text("Studijski Program") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor().fillMaxWidth(),
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth(),
             shape = RoundedCornerShape(8.dp)
         )
         ExposedDropdownMenu(
@@ -489,8 +620,14 @@ fun StudyProgramDropdown(programs: List<StudyProgram>, currentProgramName: Strin
 
 @Composable
 fun TogglableChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    val color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color(0xFFEEEEEE)
-    val textColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else Color.Black
+    val color = if (isSelected)
+        MaterialTheme.colorScheme.primaryContainer
+    else
+        Color(0xFFEEEEEE)
+    val textColor = if (isSelected)
+        MaterialTheme.colorScheme.onPrimaryContainer
+    else
+        Color.Black
 
     Surface(
         color = color,
@@ -522,22 +659,6 @@ fun TogglableChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun ReadOnlyChip(text: String, color: Color) {
-    Surface(
-        color = color,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.padding(end = 8.dp, bottom = 8.dp)
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.Black.copy(alpha = 0.8f)
-        )
-    }
-}
-
-@Composable
 fun ReputationRow(label: String, value: Double?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -553,7 +674,7 @@ fun ReputationRow(label: String, value: Double?) {
                     in 1.0..< 2.5 -> "Loša"
                     else -> "N/A"
                 }
-            } ?: "N/A", // Ako je 'value' null, koristi "N/A"
+            } ?: "N/A",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium
         )
