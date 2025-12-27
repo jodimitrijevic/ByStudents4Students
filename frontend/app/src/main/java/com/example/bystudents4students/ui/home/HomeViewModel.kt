@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.home
 
 import androidx.lifecycle.SavedStateHandle
+import com.example.bystudents4students.data.model.UserProfile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.FilterRequest
@@ -21,17 +22,51 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState
 
-    val filters: StateFlow<FilterRequest?> =
-        savedStateHandle.getStateFlow("filters", null)
+    private val _filters = MutableStateFlow<FilterRequest?>(null)
+    val filters: StateFlow<FilterRequest?> = _filters
 
-    fun loadRecommendedUsers(userId: Int) {
+    private val currentUserId = 1 
+
+     init {
+        loadCurrentUser()
+        observeFilters()
+    }
+
+    fun setFilters(filters: FilterRequest?) {
+        _filters.value = filters
+    }
+
+    private fun observeFilters() {
+        viewModelScope.launch {
+            _filters.collect { currentFilters ->
+                if (currentFilters != null) {
+                    loadFilteredRecommendedUsers(filters = currentFilters)
+                } else {
+                    loadRecommendedUsers()
+                }
+            }
+        }
+    }
+
+    fun loadCurrentUser() {
+        viewModelScope.launch {
+            try {
+                val user: UserProfile = userRepository.getUserProfile(currentUserId)
+                _uiState.update { it.copy(currentUser = user) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message ?: "Greška pri učitavanju korisnika") }
+            }
+        }
+    }
+
+    fun loadRecommendedUsers() {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(isLoading = true, errorMessage = null)
             }
 
             try {
-                val users = userRepository.getRecommendedUsers(userId)
+                val users = userRepository.getRecommendedUsers(currentUserId)
 
                 _uiState.update {
                     it.copy(
@@ -52,7 +87,6 @@ class HomeViewModel @Inject constructor(
     }
 
     fun loadFilteredRecommendedUsers(
-        userId: Int,
         filters: FilterRequest
     ) {
         viewModelScope.launch {
@@ -62,7 +96,7 @@ class HomeViewModel @Inject constructor(
 
             try {
                 val users =
-                    userRepository.getFilteredRecommendedUsers(userId, filters)
+                    userRepository.getFilteredRecommendedUsers(currentUserId, filters)
 
                 _uiState.update {
                     it.copy(

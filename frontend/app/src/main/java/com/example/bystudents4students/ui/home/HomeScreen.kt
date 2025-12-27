@@ -1,41 +1,38 @@
 package com.example.bystudents4students.ui.home
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import androidx.navigation.NavController
+import com.example.bystudents4students.ui.navigation.BottomBar
 
 @Composable
 fun HomeScreen(
+    sharedFilterViewModel: SharedFilterViewModel,
+    navController : NavController,
     onUserClick: (Int) -> Unit,
     onFilterClick: () -> Unit,
-    sharedFilterViewModel: SharedFilterViewModel,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
 
      LaunchedEffect(filters) {
-        if (filters != null) {
-            viewModel.loadFilteredRecommendedUsers(
-                userId = 1,
-                filters = filters!!
-            )
-        } else {
-            viewModel.loadRecommendedUsers(userId = 1)
-        }
+        viewModel.setFilters(filters)
     }
 
 
     Scaffold(
         topBar = {
             HomeTopBar(
-                userName = "Ana Petrović",
+                userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
                 onFilterClick = onFilterClick
             )
-        }
+        },
+        bottomBar = {BottomBar(navController)}
     ) { padding ->
 
         Column(

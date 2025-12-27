@@ -37,18 +37,16 @@ fun AppNavHost(
     startDestination: String = AppDestinations.HOME_ROUTE
 ) {
     val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
-
-    Scaffold(
-        bottomBar = { BottomBar(navController) }
-    ) { padding ->
+        
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(padding)
         ) {
 
             composable(AppDestinations.HOME_ROUTE) {
                 HomeScreen(
+                    sharedFilterViewModel = sharedFilterViewModel,
+                    navController = navController,
                     onUserClick = { userId ->
                         navController.navigate(
                             AppDestinations.userProfileRouteWithArg(userId)
@@ -56,8 +54,7 @@ fun AppNavHost(
                     },
                     onFilterClick = {
                         navController.navigate(AppDestinations.FILTER_ROUTE)
-                    },
-                    sharedFilterViewModel = sharedFilterViewModel
+                    }
                 )
             }
 
@@ -174,5 +171,4 @@ fun AppNavHost(
             }
         }
     }
-}
 
