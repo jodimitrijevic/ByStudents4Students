@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 
 namespace backend.Models;
@@ -7,19 +7,37 @@ public partial class Meeting
 {
     public int Id { get; set; }
 
-    public int UserId { get; set; }
+    public string Title { get; set; } = null!;
+
+    public int ActivityTypeId { get; set; }
+
     public int? SubjectId { get; set; }
 
-    public DateTime StartTime { get; set; }
-    public DateTime EndTime { get; set; }
+    public string Gender { get; set; } = null!;
+
+    public TimeOnly TimeFrom { get; set; }
+
+    public TimeOnly TimeTo { get; set; }
+
+    public DateOnly Date { get; set; }
 
     public string Location { get; set; } = null!;
-        
-    public User User { get; set; } = null!;
 
-    public Subject? Subject { get; set; }
-       
-    public ICollection<MeetingParticipant> Participants { get; set; } = new List<MeetingParticipant>();
+    public string GroupType { get; set; } = null!;
 
-    public ICollection<Chat> Chats { get; set; } = new List<Chat>();
+    public int ParticipantCount { get; set; }
+
+    public string Type { get; set; } = null!;
+
+    public int UserId { get; set; }
+
+    public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
+
+    public virtual Subject? Subject { get; set; }
+
+    public virtual User User { get; set; } = null!;
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
+
+    public virtual ICollection<User> UsersNavigation { get; set; } = new List<User>();
 }
