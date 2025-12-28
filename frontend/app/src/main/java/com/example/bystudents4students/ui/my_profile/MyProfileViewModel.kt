@@ -7,6 +7,7 @@ import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.*
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.StudyProgramRepository
+import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,89 +17,76 @@ import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
-private var CURRENT_USER_ID: Int = -1
-
-data class MyProfileUiState(
-    val isLoading: Boolean = false,
-    val isSaving: Boolean = false,
-    val errorMessage: String? = null,
-    val successMessage: String? = null,
-
-    val userProfile: UserProfile? = null,
-
-    val firstName: String = "",
-    val lastName: String = "",
-    val studyProgramId: Int? = null,
-    val studyProgramName: String = "",
-    val studyLevel: String = "",
-    val studyYear: Int = 0,
-    val gender: String = "",
-    val selectedInterestIds: List<Int> = emptyList(),
-    val selectedImageFile: File? = null,
-
-    val allStudyPrograms: List<StudyProgram> = emptyList(),
-    val allInterests: List<Interest> = emptyList(),
-
-    val facultyName: String = "",
-    val universityName: String = "",
-)
-
 @HiltViewModel
 class MyProfileViewModel @Inject constructor(
     private val studyProgramRepository: StudyProgramRepository,
     private val interestRepository: InterestRepository,
     private val userRepository: UserRepository,
+    private val subjectRepository: SubjectRepository,
     private val tokenManager: TokenManager
 ) : ViewModel() {
-    var currentUserId: Int = -1;
+
+    var currentUserId: Int = -1
 
     private val _uiState = MutableStateFlow(MyProfileUiState())
     val uiState: StateFlow<MyProfileUiState> = _uiState
 
     init {
         initializeUserId()
-        loadProfileAndLists()
+        loadProfileAndData()
     }
 
     private fun initializeUserId() {
         val savedUserId = tokenManager.getUserId()
-        Log.d("ProfileViewModel", "ID uspešno postavljen: $savedUserId")
         if (savedUserId != -1) {
-            this.currentUserId = savedUserId;
-            CURRENT_USER_ID = savedUserId;
-            Log.d("ProfileViewModel", "ID uspešno postavljen curr: ${this.currentUserId.toString()}")
-            Log.d("ProfileViewModel", "ID uspešno postavljen CURR: $CURRENT_USER_ID")
+            currentUserId = savedUserId
+            Log.d("ProfileViewModel", "ID uspešno postavljen: $savedUserId")
         }
     }
-    private fun loadProfileAndLists() {
+
+    private fun loadProfileAndData() {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
             try {
-                val profile = userRepository.getUserProfile(CURRENT_USER_ID)
+                val profile = userRepository.getUserProfile(currentUserId)
 
-                val programs = profile.facultyId?.let {
-                    studyProgramRepository.getStudyProgramsByFaculty(it)
-                } ?: emptyList()
+                val allInterests = interestRepository.getAllInterests()
+                val interestsByCategory = allInterests.groupBy { it.interestCategoryName }
 
-                val interests = interestRepository.getAllInterests()
-
-                _uiState.update { currentState ->
-                    currentState.copy(
+                _uiState.update {
+                    it.copy(
                         isLoading = false,
                         userProfile = profile,
                         firstName = profile.firstName ?: "",
                         lastName = profile.lastName ?: "",
-                        studyProgramId = profile.studyProgramId,
-                        studyProgramName = profile.studyProgramName ?: "",
-                        studyLevel = profile.studyLevel ?: "",
-                        studyYear = profile.studyYear ?: 0,
                         gender = profile.gender ?: "",
-                        selectedInterestIds = profile.interestIds ?: emptyList(),
-                        allStudyPrograms = programs,
-                        allInterests = interests,
                         facultyName = profile.facultyName ?: "",
-                        universityName = profile.universityName ?: ""
+                        universityName = profile.universityName ?: "",
+                        facultyId = profile.facultyId,
+                        selectedInterestIds = profile.interestIds ?: emptyList(),
+                        interestCategories = interestsByCategory
                     )
+                }
+
+                profile.facultyId?.let { facultyId ->
+                    loadStudyProgramsAndLevels(facultyId)
+
+                    val selectedProgram = profile.studyProgramId?.let { programId ->
+                        studyProgramRepository.getStudyProgramsByFaculty(facultyId)
+                            .find { it.id == programId }
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            selectedStudyProgram = selectedProgram,
+                            selectedStudyLevel = profile.studyLevel,
+                            selectedStudyYear = profile.studyYear
+                        )
+                    }
+
+                    selectedProgram?.id?.let { programId ->
+                        loadStudyYears(programId)
+                    }
                 }
 
             } catch (e: Exception) {
@@ -112,33 +100,141 @@ class MyProfileViewModel @Inject constructor(
         }
     }
 
+    private suspend fun loadStudyProgramsAndLevels(facultyId: Int) {
+        _uiState.update { it.copy(isLoadingPrograms = true) }
+
+        try {
+            val programs = studyProgramRepository.getStudyProgramsByFaculty(facultyId)
+            val levels = studyProgramRepository.getStudyLevelsByFaculty(facultyId)
+
+            _uiState.update {
+                it.copy(
+                    allStudyPrograms = programs,
+                    studyLevels = levels,
+                    isLoadingPrograms = false
+                )
+            }
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLoadingPrograms = false,
+                    errorMessage = "Greška pri učitavanju studijskih programa"
+                )
+            }
+        }
+    }
+
+    private fun loadStudyYears(programId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingYears = true) }
+
+            try {
+                val years = subjectRepository.getStudyYearsByProgram(programId)
+
+                _uiState.update {
+                    it.copy(
+                        studyYears = years,
+                        isLoadingYears = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingYears = false,
+                        errorMessage = "Greška pri učitavanju godina studija"
+                    )
+                }
+            }
+        }
+    }
+
     fun onFirstNameChange(name: String) {
-        _uiState.update { it.copy(firstName = name) }
+        val error = validateName(name)
+        _uiState.update {
+            it.copy(
+                firstName = name,
+                firstNameError = error
+            )
+        }
     }
 
     fun onLastNameChange(name: String) {
-        _uiState.update { it.copy(lastName = name) }
+        val error = validateName(name)
+        _uiState.update {
+            it.copy(
+                lastName = name,
+                lastNameError = error
+            )
+        }
+    }
+
+    private fun validateName(name: String): String? {
+        if (name.isEmpty()) return "Polje je obavezno"
+        if (name.length < 2) return "Mora imati najmanje 2 karaktera"
+        if (!name[0].isUpperCase()) return "Prvo slovo mora biti veliko"
+        if (name.drop(1).any { !it.isLowerCase() && !it.isWhitespace() }) {
+            return "Ostala slova moraju biti mala"
+        }
+        return null
+    }
+
+    fun onGenderChange(gender: String) {
+        _uiState.update { it.copy(gender = gender) }
+    }
+
+    fun onStudyLevelChange(level: String) {
+        val facultyId = _uiState.value.facultyId ?: return
+
+        _uiState.update {
+            it.copy(
+                selectedStudyLevel = level,
+                selectedStudyProgram = null,
+                selectedStudyYear = null,
+                studyYears = emptyList()
+            )
+        }
+
+        loadStudyProgramsByLevel(facultyId, level)
+    }
+
+    private fun loadStudyProgramsByLevel(facultyId: Int, level: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingPrograms = true) }
+
+            try {
+                val programs = studyProgramRepository.getStudyProgramsByFacultyAndLevel(facultyId, level)
+
+                _uiState.update {
+                    it.copy(
+                        allStudyPrograms = programs,
+                        isLoadingPrograms = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingPrograms = false,
+                        errorMessage = "Greška pri učitavanju studijskih programa"
+                    )
+                }
+            }
+        }
     }
 
     fun onStudyProgramChange(program: StudyProgram) {
         _uiState.update {
             it.copy(
-                studyProgramId = program.id,
-                studyProgramName = program.name
+                selectedStudyProgram = program,
+                selectedStudyYear = null,
+                studyYears = emptyList()
             )
         }
-    }
 
-    fun onStudyLevelChange(level: String) {
-        _uiState.update { it.copy(studyLevel = level) }
+        loadStudyYears(program.id)
     }
 
     fun onStudyYearChange(year: Int) {
-        _uiState.update { it.copy(studyYear = year) }
-    }
-
-    fun onGenderChange(gender: String) {
-        _uiState.update { it.copy(gender = gender) }
+        _uiState.update { it.copy(selectedStudyYear = year) }
     }
 
     fun onInterestToggle(id: Int) {
@@ -169,18 +265,89 @@ class MyProfileViewModel @Inject constructor(
             try {
                 val state = _uiState.value
 
+                // Validation
+                if (state.firstNameError != null) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Ime nije validno: ${state.firstNameError}"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (state.lastNameError != null) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Prezime nije validno: ${state.lastNameError}"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (state.firstName.isBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Unesite ime"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (state.lastName.isBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Unesite prezime"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (state.selectedStudyLevel == null) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Izaberite nivo studija"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (state.selectedStudyYear == null) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Izaberite godinu studija"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (state.gender.isBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = "Izaberite pol"
+                        )
+                    }
+                    return@launch
+                }
+
                 val updateRequest = UserCreateRequest(
                     firstName = state.firstName,
                     lastName = state.lastName,
-                    studyProgramId = state.studyProgramId,
-                    studyLevel = state.studyLevel,
-                    studyYear = state.studyYear,
+                    studyProgramId = state.selectedStudyProgram?.id,
+                    studyLevel = state.selectedStudyLevel,
+                    studyYear = state.selectedStudyYear,
                     gender = state.gender,
                     interestIds = state.selectedInterestIds
                 )
 
                 val response = userRepository.updateUserProfile(
-                    CURRENT_USER_ID,
+                    currentUserId,
                     updateRequest,
                     state.selectedImageFile
                 )
@@ -193,7 +360,7 @@ class MyProfileViewModel @Inject constructor(
                             selectedImageFile = null
                         )
                     }
-                    loadProfileAndLists()
+                    loadProfileAndData()
                 } else {
                     _uiState.update {
                         it.copy(

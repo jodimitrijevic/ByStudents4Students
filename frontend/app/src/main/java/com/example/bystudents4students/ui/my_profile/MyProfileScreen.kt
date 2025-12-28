@@ -34,10 +34,6 @@ import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.ui.common.BottomBar
 import java.io.File
 
-val studyLevels = listOf("Osnovne studije", "Master studije", "Doktorske studije")
-val studyYears = (1..6).toList()
-val genders = listOf("Muški", "Ženski", "Ne želim da navedem")
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MyProfileScreen(
@@ -46,12 +42,10 @@ fun MyProfileScreen(
     onNavigateToBlockedUsers: (Int) -> Unit,
     onNavigateToHistory: (Int) -> Unit,
     onNavigateToActiveMeetings: (Int) -> Unit,
-    onNavigateBack: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
-    val context = LocalContext.current
 
     var showSuccessSnackbar by remember { mutableStateOf(false) }
     var showErrorSnackbar by remember { mutableStateOf(false) }
@@ -96,16 +90,11 @@ fun MyProfileScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = "Moj Profil", style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
-                    }
-                }
+                title = { Text(text = "Moj Profil", style = MaterialTheme.typography.titleLarge) }
             )
         },
         bottomBar = {
-            BottomBar(navController = navController!!)
+            BottomBar(navController = navController)
         }
     ) { paddingValues ->
         if (uiState.isLoading) {
@@ -323,13 +312,17 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
             EditableTextField(
                 label = "Ime",
                 value = uiState.firstName,
-                onValueChange = viewModel::onFirstNameChange
+                onValueChange = viewModel::onFirstNameChange,
+                isError = uiState.firstNameError != null,
+                errorMessage = uiState.firstNameError
             )
 
             EditableTextField(
                 label = "Prezime",
                 value = uiState.lastName,
-                onValueChange = viewModel::onLastNameChange
+                onValueChange = viewModel::onLastNameChange,
+                isError = uiState.lastNameError != null,
+                errorMessage = uiState.lastNameError
             )
 
             ReadOnlyField(label = "Fakultet", value = uiState.facultyName)
@@ -338,7 +331,7 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
             DropdownSelector(
                 label = "Pol",
                 selectedValue = uiState.gender,
-                options = genders,
+                options = uiState.genders,
                 onValueSelected = viewModel::onGenderChange
             )
         }
@@ -360,27 +353,32 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            StudyProgramDropdown(
-                programs = uiState.allStudyPrograms,
-                currentProgramName = uiState.studyProgramName,
-                onProgramSelected = viewModel::onStudyProgramChange
-            )
-
             DropdownSelector(
                 label = "Nivo Studija",
-                selectedValue = uiState.studyLevel,
-                options = studyLevels,
+                selectedValue = uiState.selectedStudyLevel ?: "",
+                options = uiState.studyLevels,
                 onValueSelected = viewModel::onStudyLevelChange
+            )
+
+            StudyProgramDropdown(
+                programs = uiState.allStudyPrograms,
+                selectedProgram = uiState.selectedStudyProgram,
+                onProgramSelected = viewModel::onStudyProgramChange,
+                enabled = uiState.selectedStudyLevel != null,
+                isLoading = uiState.isLoadingPrograms
             )
 
             DropdownSelector(
                 label = "Godina Studija",
-                selectedValue = if (uiState.studyYear > 0) "${uiState.studyYear}. Godina" else "",
-                options = studyYears.map { "$it. Godina" },
+                selectedValue = if (uiState.selectedStudyYear != null && uiState.selectedStudyYear!! > 0)
+                    "${uiState.selectedStudyYear}. Godina" else "",
+                options = uiState.studyYears.map { "$it. Godina" },
                 onValueSelected = { selected ->
                     val year = selected.split(".")[0].toIntOrNull() ?: 1
                     viewModel.onStudyYearChange(year)
-                }
+                },
+                enabled = uiState.selectedStudyProgram != null,
+                isLoading = uiState.isLoadingYears
             )
         }
     }
@@ -402,18 +400,25 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                "Akademski Interesi",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-            FlowRow(modifier = Modifier.padding(top = 8.dp)) {
-                uiState.allInterests.forEach { interest ->
-                    TogglableChip(
-                        text = interest.name,
-                        isSelected = uiState.selectedInterestIds.contains(interest.id),
-                        onClick = { viewModel.onInterestToggle(interest.id) }
-                    )
+            uiState.interestCategories.forEach { (categoryName, interests) ->
+                Text(
+                    categoryName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                FlowRow(
+                    modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    interests.forEach { interest ->
+                        TogglableChip(
+                            text = interest.name,
+                            isSelected = uiState.selectedInterestIds.contains(interest.id),
+                            onClick = { viewModel.onInterestToggle(interest.id) }
+                        )
+                    }
                 }
             }
         }
@@ -494,20 +499,39 @@ fun SettingsCard(
 }
 
 @Composable
-fun EditableTextField(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp),
-        shape = RoundedCornerShape(8.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = Color.LightGray
+fun EditableTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    isError: Boolean = false,
+    errorMessage: String? = null
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            isError = isError,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = if (errorMessage != null) 4.dp else 12.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.LightGray,
+                errorBorderColor = MaterialTheme.colorScheme.error
+            )
         )
-    )
+
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+            )
+        }
+    }
 }
 
 @Composable
@@ -536,23 +560,32 @@ fun DropdownSelector(
     label: String,
     selectedValue: String,
     options: List<String>,
-    onValueSelected: (String) -> Unit
+    onValueSelected: (String) -> Unit,
+    enabled: Boolean = true,
+    isLoading: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
+        onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
     ) {
         OutlinedTextField(
             readOnly = true,
-            value = selectedValue,
+            value = selectedValue.ifEmpty { "Odaberite $label" },
             onValueChange = { },
             label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            enabled = enabled,
+            trailingIcon = {
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                } else {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+            },
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth(),
@@ -562,15 +595,23 @@ fun DropdownSelector(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            options.forEach { selectionOption ->
+            if (options.isEmpty()) {
                 DropdownMenuItem(
-                    text = { Text(selectionOption) },
-                    onClick = {
-                        onValueSelected(selectionOption)
-                        expanded = false
-                    },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                    text = { Text("Nema dostupnih opcija") },
+                    onClick = {},
+                    enabled = false
                 )
+            } else {
+                options.forEach { selectionOption ->
+                    DropdownMenuItem(
+                        text = { Text(selectionOption) },
+                        onClick = {
+                            onValueSelected(selectionOption)
+                            expanded = false
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                    )
+                }
             }
         }
     }
@@ -580,24 +621,33 @@ fun DropdownSelector(
 @Composable
 fun StudyProgramDropdown(
     programs: List<StudyProgram>,
-    currentProgramName: String,
-    onProgramSelected: (StudyProgram) -> Unit
+    selectedProgram: StudyProgram?,
+    onProgramSelected: (StudyProgram) -> Unit,
+    enabled: Boolean = true,
+    isLoading: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
+        onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
     ) {
         OutlinedTextField(
             readOnly = true,
-            value = currentProgramName.ifEmpty { "Odaberite program" },
+            value = selectedProgram?.name ?: "Odaberite program",
             onValueChange = { },
             label = { Text("Studijski Program") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            enabled = enabled,
+            trailingIcon = {
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                } else {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+            },
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth(),
@@ -607,15 +657,23 @@ fun StudyProgramDropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            programs.forEach { program ->
+            if (programs.isEmpty()) {
                 DropdownMenuItem(
-                    text = { Text(program.name) },
-                    onClick = {
-                        onProgramSelected(program)
-                        expanded = false
-                    },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                    text = { Text("Nema dostupnih programa") },
+                    onClick = {},
+                    enabled = false
                 )
+            } else {
+                programs.forEach { program ->
+                    DropdownMenuItem(
+                        text = { Text(program.name) },
+                        onClick = {
+                            onProgramSelected(program)
+                            expanded = false
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                    )
+                }
             }
         }
     }
