@@ -1,0 +1,117 @@
+package com.example.bystudents4students.ui.home
+
+import androidx.lifecycle.SavedStateHandle
+import com.example.bystudents4students.data.model.UserProfile
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.repository.UserRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val userRepository: UserRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState
+
+    private val _filters = MutableStateFlow<FilterRequest?>(null)
+    val filters: StateFlow<FilterRequest?> = _filters
+
+    private val currentUserId = 32
+
+     init {
+        loadCurrentUser()
+        observeFilters()
+    }
+
+    fun setFilters(filters: FilterRequest?) {
+        _filters.value = filters
+    }
+
+    private fun observeFilters() {
+        viewModelScope.launch {
+            _filters.collect { currentFilters ->
+                if (currentFilters != null) {
+                    loadFilteredRecommendedUsers(filters = currentFilters)
+                } else {
+                    loadRecommendedUsers()
+                }
+            }
+        }
+    }
+
+    fun loadCurrentUser() {
+        viewModelScope.launch {
+            try {
+                val user: UserProfile = userRepository.getUserProfile(currentUserId)
+                _uiState.update { it.copy(currentUser = user) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message ?: "Greška pri učitavanju korisnika") }
+            }
+        }
+    }
+
+    fun loadRecommendedUsers() {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null)
+            }
+
+            try {
+                val users = userRepository.getRecommendedUsers(currentUserId)
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedUsers = users
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.message
+                            ?: "Greška pri učitavanju preporučenih korisnika"
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadFilteredRecommendedUsers(
+        filters: FilterRequest
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null)
+            }
+
+            try {
+                val users =
+                    userRepository.getFilteredRecommendedUsers(currentUserId, filters)
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedUsers = users
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.message ?: "Greška pri filtriranju"
+                    )
+                }
+            }
+        }
+    }
+}

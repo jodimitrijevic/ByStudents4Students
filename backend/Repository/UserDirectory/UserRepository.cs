@@ -1,5 +1,6 @@
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
+using backend.DTOs.UserDirectory;
 
 namespace backend.Repository.UserDirectory
 {
@@ -16,6 +17,7 @@ namespace backend.Repository.UserDirectory
         {
             return await _context.Users
                 .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
                 .Include(u => u.University)
                 .Include(u => u.Interests)
                 .Include(u => u.StudyProgram)
@@ -26,6 +28,7 @@ namespace backend.Repository.UserDirectory
         {
             return await _context.Users
                 .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
                 .Include(u => u.University)
                 .Include(u => u.Interests)
                 .Include(u => u.StudyProgram)
@@ -55,6 +58,116 @@ namespace backend.Repository.UserDirectory
             await _context.SaveChangesAsync();
             return true;
         }
+
+        public async Task<List<User>> GetRecommendedCandidatesAsync(int currentUserId)
+        {
+            var current = await _context.Users
+                .Include(u => u.Interests)
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.StudyProgram)
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+            if (current == null)
+                return new List<User>();
+
+            var currentInterestIds = current.Interests
+                .Select(i => i.Id)
+                .ToList();
+
+            return await _context.Users
+                .Where(u => u.Id != currentUserId && u.Activated)
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.StudyProgram)
+                .Include(u => u.Interests)
+                .Where(u =>
+                    u.Faculty.CityId == current.Faculty.CityId ||
+                    u.FacultyId == current.FacultyId ||
+                    u.StudyProgramId == current.StudyProgramId ||
+                    u.Interests.Any(i => currentInterestIds.Contains(i.Id))
+                )
+                .ToListAsync();
+        }
+
+        public async Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
+        {
+            var query = _context.Users
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.University)
+                .Include(u => u.StudyProgram)
+                .Include(u => u.Interests)
+                .Where(u => u.Id != currentUserId && u.Activated)
+                .AsQueryable();
+
+            var current = await _context.Users
+                .Include(u => u.Interests)
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.StudyProgram)
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+            if (current == null)
+                return new List<User>();
+
+            var currentInterestIds = current.Interests
+                .Select(i => i.Id)
+                .ToList();
+
+            query = query.Where(u =>
+                u.Faculty.CityId == current.Faculty.CityId ||
+                u.FacultyId == current.FacultyId ||
+                u.StudyProgramId == current.StudyProgramId ||
+                u.Interests.Any(i => currentInterestIds.Contains(i.Id))
+            );
+
+
+            if (filters.CityId.HasValue)
+                query = query.Where(u => u.Faculty.CityId == filters.CityId);
+
+            if (filters.UniversityId.HasValue)
+                query = query.Where(u => u.UniversityId == filters.UniversityId);
+
+            if (filters.FacultyId.HasValue)
+                query = query.Where(u => u.FacultyId == filters.FacultyId);
+
+            if (filters.StudyProgramId.HasValue)
+                query = query.Where(u => u.StudyProgramId == filters.StudyProgramId);
+
+            if (!string.IsNullOrEmpty(filters.Gender))
+                query = query.Where(u => u.Gender == filters.Gender);
+
+            if (!string.IsNullOrEmpty(filters.StudyLevel))
+                query = query.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
+
+            if (filters.StudyYear.HasValue)
+                query = query.Where(u => u.StudyYear == filters.StudyYear);
+
+            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
+            {
+                query = query.Where(u =>
+                    u.Interests.Any(i =>
+                        filters.ActivityTypeInterestIds.Contains(i.Id)
+                        && i.InterestCategoryId == 2
+                    )
+                );
+            }
+
+            if (filters.SubjectId.HasValue)
+            {
+                query = query.Where(u =>
+                    u.StudyProgram.Subjects.Any(s =>
+                        s.Id == filters.SubjectId.Value &&
+                        s.StudyYear == u.StudyYear
+                    )
+                );
+            }
+
+            return await query.ToListAsync();
+        }
+
+
         public async Task<List<User>> GetBlockedUsersAsync(int blockerId)
         {
             var blockedUserIds = await _context.BlockedUsers
@@ -62,31 +175,31 @@ namespace backend.Repository.UserDirectory
                 .Select(b => b.BlockedUserId)
                 .ToListAsync();
 
-            var blockedUsers = await _context.Users
+            return await _context.Users
                 .Where(u => blockedUserIds.Contains(u.Id))
                 .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
                 .Include(u => u.University)
                 .Include(u => u.Interests)
                 .Include(u => u.StudyProgram)
                 .ToListAsync();
-
-            return blockedUsers;
         }
 
         public async Task BlockUserAsync(int blockerId, int blockedId)
         {
-            var newBlock = new BlockedUser
-            {
-                BlockerUserId = blockerId,
-                BlockedUserId = blockedId
-            };
+            var exists = await _context.BlockedUsers
+                .AnyAsync(b =>
+                    b.BlockerUserId == blockerId &&
+                    b.BlockedUserId == blockedId);
 
-            var existingBlock = await _context.BlockedUsers
-                .FirstOrDefaultAsync(b => b.BlockerUserId == blockerId && b.BlockedUserId == blockedId);
-
-            if (existingBlock == null)
+            if (!exists)
             {
-                _context.BlockedUsers.Add(newBlock);
+                _context.BlockedUsers.Add(new BlockedUser
+                {
+                    BlockerUserId = blockerId,
+                    BlockedUserId = blockedId
+                });
+
                 await _context.SaveChangesAsync();
             }
         }
@@ -94,7 +207,9 @@ namespace backend.Repository.UserDirectory
         public async Task UnblockUserAsync(int blockerId, int blockedId)
         {
             var blockEntry = await _context.BlockedUsers
-                .FirstOrDefaultAsync(b => b.BlockerUserId == blockerId && b.BlockedUserId == blockedId);
+                .FirstOrDefaultAsync(b =>
+                    b.BlockerUserId == blockerId &&
+                    b.BlockedUserId == blockedId);
 
             if (blockEntry != null)
             {

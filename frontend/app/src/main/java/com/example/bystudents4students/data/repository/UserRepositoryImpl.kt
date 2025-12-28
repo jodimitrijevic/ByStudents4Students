@@ -12,6 +12,11 @@ import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.di.AuthRetrofit
 import com.example.bystudents4students.di.RegularRetrofit
+import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.model.MeetingHistory
+import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.data.model.StudyProgram
+import com.example.bystudents4students.data.model.RecommendedUser
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -164,4 +169,16 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>{
+        return apiService.getRecommendedUsers(userId);
+    }
+    override suspend fun getFilteredRecommendedUsers(
+        userId: Int,
+        filter: FilterRequest
+    ): List<RecommendedUser> {
+        return apiService.getFilteredRecommendedUsers(
+            userId = userId,
+            filter = filter
+        )
+    }
 }

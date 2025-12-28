@@ -23,4 +23,11 @@ public class InterestRepository : IInterestRepository
                              .Include(i => i.InterestCategory)
                              .FirstOrDefaultAsync(i => i.Id == id);
     }
+    public async Task<List<Interest>> GetByCategoryAsync(int categoryId)
+    {
+        return await _context.Interests
+            .Include(i => i.InterestCategory)
+            .Where(i => i.InterestCategoryId == categoryId)
+            .ToListAsync();
+    }
 }

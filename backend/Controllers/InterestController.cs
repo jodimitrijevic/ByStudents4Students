@@ -29,4 +29,10 @@ public class InterestController : ControllerBase
 
         return Ok(interest);
     }
+    
+    [HttpGet("category/{categoryId}")]
+    public async Task<ActionResult<List<InterestDTO>>> GetByCategory(int categoryId)
+    {
+        return Ok(await _service.GetByCategoryAsync(categoryId));
+    }
 }
