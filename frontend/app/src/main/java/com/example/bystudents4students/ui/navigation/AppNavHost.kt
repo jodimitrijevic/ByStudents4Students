@@ -2,38 +2,36 @@ package com.example.bystudents4students.ui.navigation
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.bystudents4students.ui.my_profile.MyProfileScreen
+import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
 import com.example.bystudents4students.ui.blocked_users.BlockedUsersScreen
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
-import com.example.bystudents4students.ui.meeting_history.HistoryScreen
-import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
-import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
-import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
-import com.example.bystudents4students.ui.home.HomeScreen
-import com.example.bystudents4students.ui.user_profile.UserProfileScreen
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Text
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
+import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
+import com.example.bystudents4students.ui.meeting_history.HistoryScreen
+import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
+import com.example.bystudents4students.ui.my_profile.MyProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 import com.example.bystudents4students.ui.start_page.StartScreen
+import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -123,7 +121,12 @@ fun AppNavHost(
 
         composable("create") {
             CreateMeetingScreen(
-                //onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = {
+                    navController.navigate(AppDestinations.HOME_ROUTE) {
+                        popUpTo(AppDestinations.HOME_ROUTE) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 
@@ -197,6 +200,7 @@ fun AppNavHost(
             arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
         ) {
             BlockedUsersScreen(
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

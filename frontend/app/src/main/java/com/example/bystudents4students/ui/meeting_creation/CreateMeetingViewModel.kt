@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.meeting_creation
 
+import android.webkit.URLUtil
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
@@ -30,6 +31,9 @@ class CreateMeetingViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(CreateMeetingUiState())
     val uiState: StateFlow<CreateMeetingUiState> = _uiState
+
+    private val _isLocationValid = MutableStateFlow(true)
+    val isLocationValid: StateFlow<Boolean> = _isLocationValid
 
     init {
         initializeUserId()
@@ -332,13 +336,30 @@ class CreateMeetingViewModel @Inject constructor(
         _uiState.update { it.copy(selectedSubject = subject) }
     }
 
-    fun setMeetingMode(mode: String?) {
-        _uiState.update { it.copy(meetingMode = mode) }
+    fun isValidUrl(url: String): Boolean {
+        return URLUtil.isValidUrl(url)
+    }
+
+    private fun validateLocation(isOnline: Boolean, location: String) {
+        _isLocationValid.value = if (isOnline && location.isNotBlank()) {
+            isValidUrl(location)
+        } else {
+            true
+        }
     }
 
     fun setLocation(location: String) {
         _uiState.update { it.copy(location = location) }
+        val isOnline = _uiState.value.isOnline
+        validateLocation(isOnline, location)
     }
+
+    fun setIsOnline(isOnline: Boolean) {
+        _uiState.update { it.copy(isOnline = isOnline) }
+        val location = _uiState.value.location
+        validateLocation(isOnline, location)
+    }
+
 
     fun setTimeFrom(time: String) {
         _uiState.update { it.copy(timeFrom = time) }
@@ -417,8 +438,12 @@ class CreateMeetingViewModel @Inject constructor(
             if (ui.selectedSubject == null) return onError("Izaberi predmet")
         }
 
-        if (ui.meetingMode == "Uživo" && ui.location.isBlank())
+        if (ui.isOnline == false && ui.location.isBlank())
             return onError("Lokacija je obavezna")
+
+        if (ui.isOnline == true && ui.location.isBlank())
+            return onError("Link sastanka je obavezan")
+
 
         val formattedTimeFrom = formatTimeToHHmmss(ui.timeFrom)
         val formattedTimeTo = formatTimeToHHmmss(ui.timeTo)

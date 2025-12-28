@@ -1,9 +1,6 @@
 package com.example.bystudents4students.data.api
 
-import com.example.bystudents4students.data.model.EmailRequest
-import com.example.bystudents4students.data.model.MessageResponse
-import com.example.bystudents4students.data.model.PasswordRequest
-import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.BlockedUserDto
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.Interest
 import com.example.bystudents4students.data.model.MeetingHistory
@@ -19,9 +16,6 @@ import okhttp3.RequestBody
 import retrofit2.http.Multipart
 import retrofit2.http.Part
 import retrofit2.http.PartMap
-import com.example.bystudents4students.data.model.UserCreateRequest
-import com.example.bystudents4students.data.model.RegistrationResponse
-import com.example.bystudents4students.data.model.TokenResponse
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Body
@@ -29,7 +23,6 @@ import retrofit2.http.POST
 import retrofit2.Response
 import retrofit2.http.DELETE
 import retrofit2.http.Path
-import retrofit2.http.Query
 import com.example.bystudents4students.data.model.FilterRequest
 
 interface ApiService {
@@ -43,15 +36,6 @@ interface ApiService {
 
     @GET("User/{id}")
     suspend fun getUserProfile(@Path("id") userId: Int): UserProfile
-
-    @GET("BlockedUser/list/{userId}")
-    suspend fun getBlockedUsers(@Path("userId") userId: Int): List<BlockedUser>
-
-    @DELETE("BlockedUser/unblock/{blockerId}/{blockedId}")
-    suspend fun unblockUser(
-        @Path("blockerId") blockerId: Int,
-        @Path("blockedId") blockedId: Int
-    ): Response<Unit>
 
     @GET("Meeting/history/{userId}")
     suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
@@ -96,5 +80,21 @@ interface ApiService {
         @Path("userId") userId: Int,
         @Body filter: FilterRequest
     ): List<RecommendedUser>
+
+    @GET("User/{userId}/blocked")
+    suspend fun getBlockedUsers(
+        @Path("userId") userId: Int
+    ): List<BlockedUserDto>
+
+    @GET("User/{userId}/blockers")
+    suspend fun getUsersWhoBlockedMe(
+        @Path("userId") userId: Int
+    ): List<BlockedUserDto>
+
+    @DELETE("User/{userId}/blocked/{blockedUserId}")
+    suspend fun unblockUser(
+        @Path("userId") userId: Int,
+        @Path("blockedUserId") blockedUserId: Int
+    ): Response<Unit>
 
 }

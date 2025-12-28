@@ -5,10 +5,16 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.bystudents4students.ui.navigation.AppDestinations
 
+enum class NavItemType {
+    TAB,
+    ACTION
+}
+
 sealed class BottomNavItem(
     val route: String,
     val icon: ImageVector,
-    val label: String
+    val label: String,
+    val type: NavItemType = NavItemType.TAB
 ) {
     object Home : BottomNavItem(
         route = AppDestinations.HOME_ROUTE,
@@ -25,7 +31,8 @@ sealed class BottomNavItem(
     object Create : BottomNavItem(
         route = "create",
         icon = Icons.Default.AddCircle,
-        label = "Kreiraj"
+        label = "Kreiraj",
+        type = NavItemType.ACTION
     )
 
     object Profile : BottomNavItem(

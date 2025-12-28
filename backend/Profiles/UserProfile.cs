@@ -36,6 +36,9 @@ namespace backend.Profiles
                 .ForMember(d => d.StudyProgramName, opt => opt.MapFrom(s => s.StudyProgram.Name))
                 .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name));
 
+            CreateMap<User, BlockedUserDTO>()
+            .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))
+            .ForMember(dest => dest.UniversityName, opt => opt.MapFrom(src => src.University != null ? src.University.Name : null));
         }
     }
 }

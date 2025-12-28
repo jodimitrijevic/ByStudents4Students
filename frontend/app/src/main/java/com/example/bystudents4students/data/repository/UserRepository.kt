@@ -1,16 +1,10 @@
 package com.example.bystudents4students.data.repository
 
-import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
-import com.example.bystudents4students.data.model.Interest
-import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
-import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.BlockedUserDto
 import com.example.bystudents4students.data.model.FilterRequest
-import com.example.bystudents4students.data.model.MeetingHistory
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.model.RecommendedUser
@@ -25,9 +19,9 @@ interface UserRepository {
     suspend fun checkEmail(email: String): Result<String>
     suspend fun register(passwordRequest: PasswordRequest): Result<RegistrationResponse>
     suspend fun login(email: String, password: String): Result<TokenResponse>
-    suspend fun getBlockedUsers(userId: Int): List<BlockedUser>
-    suspend fun unblockUser(blockerId: Int,blockedId: Int)
-
     suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>
     suspend fun getFilteredRecommendedUsers(userId: Int, filters: FilterRequest): List<RecommendedUser>
+    suspend fun getBlockedUsers(userId: Int): Result<List<BlockedUserDto>>
+    suspend fun getUsersWhoBlockedMe(userId: Int): Result<List<BlockedUserDto>>
+    suspend fun unblockUser(userId: Int, blockedUserId: Int): Result<Unit>
 }
