@@ -1,16 +1,19 @@
 package com.example.bystudents4students
+
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.bystudents4students.ui.filter.FilterScreen
+import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.login.LoginScreen
-import com.example.bystudents4students.ui.main.MainScreen
+import com.example.bystudents4students.ui.navigation.AppNavHost
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
-import com.example.bystudents4students.ui.start_page.HomeScreen
+import com.example.bystudents4students.ui.start_page.StartScreen
 
 @Composable
 fun AppNavGraph() {
@@ -18,41 +21,41 @@ fun AppNavGraph() {
 
     NavHost(
         navController = navController,
-        startDestination = "home"
+        startDestination = "start"
     ) {
+
+        composable("start"){
+            StartScreen(navController = navController)
+        }
         composable("login") {
             LoginScreen(navController = navController)
         }
-        composable("home") {
+
+        composable("home"){
             HomeScreen(navController = navController)
         }
-        composable("main") {
-            MainScreen(navController = navController)
-        }
+
         composable("emailRegistration") {
             EmailRegistrationScreen(navController = navController)
         }
+
         composable(
             route = "registerPassword/{email}",
-            arguments = listOf(
-                navArgument("email") { type = NavType.StringType }
-            )
-        ) {
-            backStackEntry ->
-            val email = backStackEntry.arguments?.getString("email")!!
-            RegisterPasswordScreen( email = email,
-                onSuccess = {
-                    response -> navController.navigate (
-                    "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"
-                    )
-                    {
-                        popUpTo("emailRegistration") {
-                            inclusive = true
+            arguments = listOf(navArgument("email") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments!!.getString("email")!!
+            RegisterPasswordScreen(
+                email = email,
+                onSuccess = { response ->
+                    navController.navigate(
+                        "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"
+                    ) {
+                        popUpTo("emailRegistration") { inclusive = true }
                     }
                 }
-            }
             )
         }
+
         composable(
             route = "profileCreation/{userId}/{facultyId}/{universityId}",
             arguments = listOf(

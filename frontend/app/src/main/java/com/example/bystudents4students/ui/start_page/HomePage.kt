@@ -16,7 +16,7 @@ import androidx.navigation.NavController
 import com.example.bystudents4students.R
 
 @Composable
-fun HomeScreen(
+fun StartScreen(
     navController: NavController
 ) {
     Surface(

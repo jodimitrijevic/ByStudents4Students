@@ -141,7 +141,7 @@ fun LoginScreen(
                 onClick = {
                     viewModel.login {
                         // Navigate to home screen after successful login
-                        navController.navigate("main") {
+                        navController.navigate("home") {
                             popUpTo("login") { inclusive = true }
                             popUpTo("home") { inclusive = true }
                         }
