@@ -41,7 +41,7 @@ fun AppNavHost(
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        ) {
+    ) {
 
         composable(AppDestinations.HOME_ROUTE) {
             HomeScreen(
@@ -51,7 +51,7 @@ fun AppNavHost(
                     navController.navigate(
                         AppDestinations.userProfileRouteWithArg(userId)
                     )
-                              },
+                },
                 onFilterClick = {
                     navController.navigate(AppDestinations.FILTER_ROUTE)
                 }
@@ -82,6 +82,7 @@ fun AppNavHost(
 
         composable(AppDestinations.MY_PROFILE_ROUTE) {
             MyProfileScreen(
+                navController = navController,
                 onNavigateToBlockedUsers = { userId ->
                     navController.navigate(
                         AppDestinations.blockedUsersRouteWithArg(userId)
@@ -114,6 +115,7 @@ fun AppNavHost(
             arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
         ) {
             ActiveMeetingsScreen(
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDetails = { meetingId ->
                     navController.navigate(
@@ -128,6 +130,7 @@ fun AppNavHost(
             arguments = listOf(navArgument(MEETING_ID_ARG) { type = NavType.IntType })
         ) {
             MeetingDetailsScreen(
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -137,6 +140,7 @@ fun AppNavHost(
             arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
         ) {
             StatisticsScreen(
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -156,6 +160,7 @@ fun AppNavHost(
         ) { backStackEntry ->
             val userId = backStackEntry.arguments?.getInt(USER_ID_ARG) ?: 0
             HistoryScreen(
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDetails = { meetingId ->
                     navController.navigate(
@@ -171,4 +176,3 @@ fun AppNavHost(
         }
     }
 }
-

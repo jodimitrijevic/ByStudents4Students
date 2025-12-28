@@ -31,9 +31,9 @@ fun AppNavGraph() {
             LoginScreen(navController = navController)
         }
 
-        composable("home"){
-            HomeScreen(navController = navController)
-        }
+//        composable("home"){
+//            HomeScreen(navController = navController)
+//        }
 
         composable("emailRegistration") {
             EmailRegistrationScreen(navController = navController)

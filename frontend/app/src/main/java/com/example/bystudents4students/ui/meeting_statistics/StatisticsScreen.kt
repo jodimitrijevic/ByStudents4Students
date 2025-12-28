@@ -19,12 +19,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.ui.my_profile.BottomNavigationBar
+import androidx.navigation.NavController
+import com.example.bystudents4students.ui.navigation.BottomBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
     viewModel: StatisticsViewModel = hiltViewModel(),
+    navController: NavController,
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -41,7 +43,7 @@ fun StatisticsScreen(
             )
         },
         bottomBar = {
-            BottomNavigationBar()
+            BottomBar(navController = navController)
         }
     ) { paddingValues ->
         if (uiState.isLoading) {

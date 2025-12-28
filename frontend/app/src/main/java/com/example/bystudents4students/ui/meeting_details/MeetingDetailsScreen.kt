@@ -16,13 +16,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.ui.my_profile.BottomNavigationBar
+import com.example.bystudents4students.ui.navigation.BottomBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeetingDetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
+    navController: NavController,
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -44,7 +46,7 @@ fun MeetingDetailsScreen(
             )
         },
         bottomBar = {
-            BottomNavigationBar()
+            BottomBar(navController = navController)
         }
     ) { paddingValues ->
         val details = uiState.meetingDetails

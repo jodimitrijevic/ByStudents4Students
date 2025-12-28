@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -21,13 +20,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.ActiveMeeting
-import com.example.bystudents4students.ui.my_profile.BottomNavigationBar
+import com.example.bystudents4students.ui.navigation.BottomBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActiveMeetingsScreen(
     viewModel: ActiveMeetingsViewModel = hiltViewModel(),
+    navController: NavController,
     onNavigateBack: () -> Unit,
     onNavigateToDetails: (Int) -> Unit
 ) {
@@ -46,7 +47,7 @@ fun ActiveMeetingsScreen(
             )
         },
         bottomBar = {
-            BottomNavigationBar()
+            BottomBar(navController = navController)
         }
     ) { paddingValues ->
         Column(

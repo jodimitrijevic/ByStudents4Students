@@ -27,9 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserProfile
+import com.example.bystudents4students.ui.navigation.BottomBar
 import java.io.File
 
 val studyLevels = listOf("Osnovne studije", "Master studije", "Doktorske studije")
@@ -40,6 +42,7 @@ val genders = listOf("Muški", "Ženski", "Ne želim da navedem")
 @Composable
 fun MyProfileScreen(
     viewModel: MyProfileViewModel = hiltViewModel(),
+    navController: NavController,
     onNavigateToBlockedUsers: (Int) -> Unit,
     onNavigateToHistory: (Int) -> Unit,
     onNavigateToActiveMeetings: (Int) -> Unit,
@@ -102,7 +105,7 @@ fun MyProfileScreen(
             )
         },
         bottomBar = {
-            BottomNavigationBar()
+            BottomBar(navController = navController!!)
         }
     ) { paddingValues ->
         if (uiState.isLoading) {
@@ -698,32 +701,45 @@ fun SettingsItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
-@Composable
-fun BottomNavigationBar() {
-    NavigationBar(containerColor = Color.White) {
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Početna") },
-            selected = false,
-            onClick = { }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Messages") },
-            label = { Text("Poruke") },
-            selected = false,
-            onClick = { }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.AddBox, contentDescription = "Create") },
-            label = { Text("Kreiraj") },
-            selected = false,
-            onClick = { }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-            label = { Text("Profil") },
-            selected = true,
-            onClick = { }
-        )
-    }
-}
+//@Composable
+//fun BottomNavigationBar(navController: NavController? = null) {
+//    NavigationBar(containerColor = Color.White) {
+//        NavigationBarItem(
+//            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+//            label = { Text("Početna") },
+//            selected = false,
+//            onClick = {
+//                navController?.navigate("home") {
+//                    popUpTo("home") { inclusive = true }
+//                    launchSingleTop = true
+//                }
+//            }
+//        )
+//        NavigationBarItem(
+//            icon = { Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Messages") },
+//            label = { Text("Poruke") },
+//            selected = false,
+//            onClick = {
+//                navController?.navigate("messages") {
+//                    launchSingleTop = true
+//                }
+//            }
+//        )
+//        NavigationBarItem(
+//            icon = { Icon(Icons.Default.AddBox, contentDescription = "Create") },
+//            label = { Text("Kreiraj") },
+//            selected = false,
+//            onClick = {
+//                navController?.navigate("create") {
+//                    launchSingleTop = true
+//                }
+//            }
+//        )
+//        NavigationBarItem(
+//            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+//            label = { Text("Profil") },
+//            selected = true,
+//            onClick = { }
+//        )
+//    }
+//}
