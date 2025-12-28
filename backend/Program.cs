@@ -22,6 +22,8 @@ using backend.Services.StudyProgramDirectory;
 using backend.Services.SubjectDirectory;
 using backend.Services.UniversityDirectory;
 using backend.Services.UserDirectory;
+using FirebaseAdmin;
+using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,10 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+FirebaseApp.Create(new AppOptions()
+{
+    Credential = GoogleCredential.FromFile("firebase-auth.json") // Proveri da li se fajl baš ovako zove
+});
 
 builder.Services.AddControllers();
 
