@@ -23,6 +23,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.common.DatePickerField
 import com.example.bystudents4students.ui.common.TimePickerField
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
@@ -32,7 +33,7 @@ import com.example.bystudents4students.ui.common.ParticipantCountStepper
 @Composable
 fun CreateMeetingScreen(
   //  onNavigateBack: () -> Unit,
-    viewModel: CreateMeetingViewModel = viewModel()
+    viewModel: CreateMeetingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 

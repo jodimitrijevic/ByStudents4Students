@@ -25,7 +25,7 @@ class HomeViewModel @Inject constructor(
     private val _filters = MutableStateFlow<FilterRequest?>(null)
     val filters: StateFlow<FilterRequest?> = _filters
 
-    private val currentUserId = 32
+    private val currentUserId = 9
 
      init {
         loadCurrentUser()

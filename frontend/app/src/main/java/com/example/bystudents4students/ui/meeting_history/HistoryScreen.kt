@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.MeetingHistory
-import com.example.bystudents4students.ui.navigation.BottomBar
+import com.example.bystudents4students.ui.common.BottomBar
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)

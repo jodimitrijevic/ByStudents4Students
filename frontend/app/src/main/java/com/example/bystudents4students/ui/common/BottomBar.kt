@@ -1,4 +1,4 @@
-package com.example.bystudents4students.ui.navigation
+package com.example.bystudents4students.ui.common
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable

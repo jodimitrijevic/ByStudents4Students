@@ -15,7 +15,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.navigation.NavController
 import com.example.bystudents4students.ui.filter_page.DropdownField
 import com.example.bystudents4students.ui.filter_page.DropdownSimple
-import com.example.bystudents4students.ui.navigation.BottomBar
+import com.example.bystudents4students.ui.common.BottomBar
 
 @Composable
 fun FilterScreen(

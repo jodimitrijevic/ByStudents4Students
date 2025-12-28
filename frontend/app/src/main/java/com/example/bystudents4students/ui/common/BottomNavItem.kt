@@ -1,8 +1,9 @@
-package com.example.bystudents4students.ui.navigation
+package com.example.bystudents4students.ui.common
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 sealed class BottomNavItem(
     val route: String,

@@ -28,13 +28,18 @@ import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
+import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
+import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
+import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
+import com.example.bystudents4students.ui.start_page.StartScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
-    startDestination: String = AppDestinations.HOME_ROUTE
+    startDestination: String = "start"
 ) {
     val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
 
@@ -42,6 +47,48 @@ fun AppNavHost(
         navController = navController,
         startDestination = startDestination,
     ) {
+        composable("start"){
+            StartScreen(navController = navController)
+        }
+        composable("login") {
+            LoginScreen(navController = navController)
+        }
+
+        composable("emailRegistration") {
+            EmailRegistrationScreen(navController = navController)
+        }
+
+        composable(
+            route = "registerPassword/{email}",
+            arguments = listOf(navArgument("email") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments!!.getString("email")!!
+            RegisterPasswordScreen(
+                email = email,
+                onSuccess = { response ->
+                    navController.navigate(
+                        "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"
+                    ) {
+                        popUpTo("emailRegistration") { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = "profileCreation/{userId}/{facultyId}/{universityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("facultyId") { type = NavType.IntType },
+                navArgument("universityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            ProfileCreationScreen(
+                userId = backStackEntry.arguments!!.getInt("userId"),
+                facultyId = backStackEntry.arguments!!.getInt("facultyId"),
+                universityId = backStackEntry.arguments!!.getInt("universityId")
+            )
+        }
 
         composable(AppDestinations.HOME_ROUTE) {
             HomeScreen(

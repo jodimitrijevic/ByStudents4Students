@@ -31,7 +31,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserProfile
-import com.example.bystudents4students.ui.navigation.BottomBar
+import com.example.bystudents4students.ui.common.BottomBar
 import java.io.File
 
 val studyLevels = listOf("Osnovne studije", "Master studije", "Doktorske studije")
@@ -700,46 +700,3 @@ fun SettingsItem(icon: ImageVector, label: String, onClick: () -> Unit) {
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Dalje")
     }
 }
-
-//@Composable
-//fun BottomNavigationBar(navController: NavController? = null) {
-//    NavigationBar(containerColor = Color.White) {
-//        NavigationBarItem(
-//            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-//            label = { Text("Početna") },
-//            selected = false,
-//            onClick = {
-//                navController?.navigate("home") {
-//                    popUpTo("home") { inclusive = true }
-//                    launchSingleTop = true
-//                }
-//            }
-//        )
-//        NavigationBarItem(
-//            icon = { Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Messages") },
-//            label = { Text("Poruke") },
-//            selected = false,
-//            onClick = {
-//                navController?.navigate("messages") {
-//                    launchSingleTop = true
-//                }
-//            }
-//        )
-//        NavigationBarItem(
-//            icon = { Icon(Icons.Default.AddBox, contentDescription = "Create") },
-//            label = { Text("Kreiraj") },
-//            selected = false,
-//            onClick = {
-//                navController?.navigate("create") {
-//                    launchSingleTop = true
-//                }
-//            }
-//        )
-//        NavigationBarItem(
-//            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-//            label = { Text("Profil") },
-//            selected = true,
-//            onClick = { }
-//        )
-//    }
-//}

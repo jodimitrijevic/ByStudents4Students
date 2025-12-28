@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
-import com.example.bystudents4students.ui.navigation.BottomBar
+import com.example.bystudents4students.ui.common.BottomBar
 
 @Composable
 fun HomeScreen(
