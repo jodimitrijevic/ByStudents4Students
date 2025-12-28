@@ -86,24 +86,24 @@ namespace backend.Services.UserDirectory
             return await _repository.DeleteAsync(id);
         }
 
-        public async Task<List<UserDTO>> GetBlockedUsersAsync(int blockerId)
-        {
-            var blockedUsers = await _repository.GetBlockedUsersAsync(blockerId);
-            return _mapper.Map<List<UserDTO>>(blockedUsers);
-        }
+        //public async Task<List<UserDTO>> GetBlockedUsersAsync(int blockerId)
+        //{
+        //    var blockedUsers = await _repository.GetBlockedUsersAsync(blockerId);
+        //    return _mapper.Map<List<UserDTO>>(blockedUsers);
+        //}
 
-        public async Task BlockUserAsync(int blockerId, int blockedId)
-        {
-            if (blockerId == blockedId)
-                throw new ArgumentException("Ne možete blokirati sebe.");
+        //public async Task BlockUserAsync(int blockerId, int blockedId)
+        //{
+        //    if (blockerId == blockedId)
+        //        throw new ArgumentException("Ne možete blokirati sebe.");
 
-            await _repository.BlockUserAsync(blockerId, blockedId);
-        }
+        //    await _repository.BlockUserAsync(blockerId, blockedId);
+        //}
 
-        public async Task UnblockUserAsync(int blockerId, int blockedId)
-        {
-            await _repository.UnblockUserAsync(blockerId, blockedId);
-        }
+        //public async Task UnblockUserAsync(int blockerId, int blockedId)
+        //{
+        //    await _repository.UnblockUserAsync(blockerId, blockedId);
+        //}
 
         public async Task<List<RecommendedUserDto>> GetRecommendedUsersAsync(int userId)
         {

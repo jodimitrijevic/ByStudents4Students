@@ -1,9 +1,11 @@
 package com.example.bystudents4students.ui.home
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import com.example.bystudents4students.data.model.UserProfile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -25,9 +28,10 @@ class HomeViewModel @Inject constructor(
     private val _filters = MutableStateFlow<FilterRequest?>(null)
     val filters: StateFlow<FilterRequest?> = _filters
 
-    private val currentUserId = 9
+    private var currentUserId: Int = -1
 
      init {
+         initializeUserId()
         loadCurrentUser()
         observeFilters()
     }
@@ -36,6 +40,13 @@ class HomeViewModel @Inject constructor(
         _filters.value = filters
     }
 
+    private fun initializeUserId() {
+        val savedUserId = tokenManager.getUserId()
+        Log.d("HomeViewModel", "ID uspešno postavljen: $savedUserId")
+        if (savedUserId != -1) {
+            this.currentUserId = savedUserId
+        }
+    }
     private fun observeFilters() {
         viewModelScope.launch {
             _filters.collect { currentFilters ->

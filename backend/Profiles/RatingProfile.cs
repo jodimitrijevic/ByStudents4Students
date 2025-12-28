@@ -7,14 +7,14 @@ namespace backend.Profiles
     {
         public RatingProfile()
         {
-            CreateMap<RatingCreateDto, UserRating>()
-                .ForMember(dest => dest.Id, opt => opt.Ignore())
-                .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
-                .ForMember(dest => dest.RatedUser, opt => opt.Ignore())
-                .ForMember(dest => dest.RaterUser, opt => opt.Ignore())
-                .ForMember(dest => dest.Meeting, opt => opt.Ignore());
+            //CreateMap<RatingCreateDto, UserRating>()
+            //    .ForMember(dest => dest.Id, opt => opt.Ignore())
+            //    .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
+            //    .ForMember(dest => dest.RatedUser, opt => opt.Ignore())
+            //    .ForMember(dest => dest.RaterUser, opt => opt.Ignore())
+            //    .ForMember(dest => dest.Meeting, opt => opt.Ignore());
 
-            CreateMap<UserRating, RatingCreateDto>();
+            //CreateMap<UserRating, RatingCreateDto>();
         }
     }
 }

@@ -2,6 +2,7 @@ package com.example.bystudents4students.ui.meeting_creation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.*
 import com.example.bystudents4students.data.repository.FacultyRepository
 import com.example.bystudents4students.data.repository.InterestRepository
@@ -23,16 +24,24 @@ class CreateMeetingViewModel @Inject constructor(
     private val facultyRepository: FacultyRepository,
     private val studyProgramRepository: StudyProgramRepository,
     private val subjectRepository: SubjectRepository,
-    private val meetingRepository: MeetingRepository
+    private val meetingRepository: MeetingRepository,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateMeetingUiState())
     val uiState: StateFlow<CreateMeetingUiState> = _uiState
 
     init {
+        initializeUserId()
         loadActivityTypes()
     }
 
+    private fun initializeUserId() {
+        val savedUserId = tokenManager.getUserId()
+        if (savedUserId != -1) {
+            _uiState.update { it.copy(userId = savedUserId) }
+        }
+    }
     private fun setError(message: String) {
         _uiState.update { it.copy(globalError = message) }
     }

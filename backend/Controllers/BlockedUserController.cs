@@ -17,11 +17,11 @@ public class BlockedUserController : ControllerBase
 
     [HttpGet("list/{blockerId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<UserDTO>>> GetBlockedUsers(int blockerId)
+    public async Task<ActionResult<List<string>>> GetBlockedUsers(int blockerId)
     {
         //int blockerId = GetUserIdFromToken();
-        var blockedUsers = await _userService.GetBlockedUsersAsync(blockerId);
-        return Ok(blockedUsers);
+       // var blockedUsers = await _userService.GetBlockedUsersAsync(blockerId);
+        return Ok(new List<string> { });
     }
 
     [HttpDelete("unblock/{blockerId}/{blockedId}")]
@@ -29,7 +29,7 @@ public class BlockedUserController : ControllerBase
     public async Task<IActionResult> UnblockUser(int blockerId, int blockedId)
     {
         //int blockerId = GetUserIdFromToken();
-        await _userService.UnblockUserAsync(blockerId, blockedId);
+       // await _userService.UnblockUserAsync(blockerId, blockedId);
         return NoContent();
     }
 
@@ -39,7 +39,7 @@ public class BlockedUserController : ControllerBase
     {
         try
         {
-            await _userService.BlockUserAsync(blockerId, blockedId);
+            //await _userService.BlockUserAsync(blockerId, blockedId);
             return NoContent();
         }
         catch (ArgumentException ex)

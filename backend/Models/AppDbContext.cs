@@ -1,4 +1,4 @@
-﻿﻿using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,8 +37,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-    public DbSet<BlockedUser> BlockedUsers { get; set; } = null!;
-
     public virtual DbSet<UserRating> UserRatings { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -47,6 +45,8 @@ public partial class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.UseCollation("C");
+
         modelBuilder.Entity<Chat>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("Chat_pkey");
@@ -276,6 +276,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Status).HasMaxLength(100);
             entity.Property(e => e.StudyLevel).HasMaxLength(255);
             entity.Property(e => e.StudyProgramId).HasColumnName("StudyProgramID");
+            entity.Property(e => e.TotalRatings).HasDefaultValue(0);
             entity.Property(e => e.UniversityId).HasColumnName("UniversityID");
 
             entity.HasOne(d => d.Faculty).WithMany(p => p.Users)
@@ -289,6 +290,36 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.University).WithMany(p => p.Users)
                 .HasForeignKey(d => d.UniversityId)
                 .HasConstraintName("fk_user_university");
+
+            entity.HasMany(d => d.BlockedUsers).WithMany(p => p.BlockerUsers)
+                .UsingEntity<Dictionary<string, object>>(
+                    "BlockedUser",
+                    r => r.HasOne<User>().WithMany()
+                        .HasForeignKey("BlockedUserId")
+                        .HasConstraintName("FK_BlockedUsers_Blocked"),
+                    l => l.HasOne<User>().WithMany()
+                        .HasForeignKey("BlockerUserId")
+                        .HasConstraintName("fk_blockedusers_blocker"),
+                    j =>
+                    {
+                        j.HasKey("BlockerUserId", "BlockedUserId").HasName("pk_blockedusers");
+                        j.ToTable("BlockedUsers");
+                    });
+
+            entity.HasMany(d => d.BlockerUsers).WithMany(p => p.BlockedUsers)
+                .UsingEntity<Dictionary<string, object>>(
+                    "BlockedUser",
+                    r => r.HasOne<User>().WithMany()
+                        .HasForeignKey("BlockerUserId")
+                        .HasConstraintName("fk_blockedusers_blocker"),
+                    l => l.HasOne<User>().WithMany()
+                        .HasForeignKey("BlockedUserId")
+                        .HasConstraintName("FK_BlockedUsers_Blocked"),
+                    j =>
+                    {
+                        j.HasKey("BlockerUserId", "BlockedUserId").HasName("pk_blockedusers");
+                        j.ToTable("BlockedUsers");
+                    });
 
             entity.HasMany(d => d.Interests).WithMany(p => p.Users)
                 .UsingEntity<Dictionary<string, object>>(
@@ -307,40 +338,32 @@ public partial class AppDbContext : DbContext
                         j.IndexerProperty<int>("InterestId").HasColumnName("InterestID");
                     });
         });
-        modelBuilder.Entity<BlockedUser>()
-            .HasKey(bu => new { bu.BlockerUserId, bu.BlockedUserId });
 
         modelBuilder.Entity<UserRating>(entity =>
         {
+            entity.HasKey(e => e.Id).HasName("UserRating_pkey");
+
             entity.ToTable("UserRating");
 
-            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.MeetingId, e.RatedUserId, e.RaterUserId }, "UQ_UserRating_MeetingUserPair").IsUnique();
 
-            entity.Property(e => e.RatedUserId).IsRequired();
-            entity.Property(e => e.RaterUserId).IsRequired();
-            entity.Property(e => e.MeetingId).IsRequired();
-            entity.Property(e => e.CommunicationQuality).IsRequired();
-            entity.Property(e => e.AccuracyAndReliability).IsRequired();
-            entity.Property(e => e.TeamWork).IsRequired();
-            entity.Property(e => e.CreatedAt).IsRequired();
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
 
-            entity.HasOne(e => e.RatedUser)
-                .WithMany()
-                .HasForeignKey(e => e.RatedUserId)
-                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(d => d.Meeting).WithMany(p => p.UserRatings)
+                .HasForeignKey(d => d.MeetingId)
+                .HasConstraintName("FK_UserRating_Meeting");
 
-            entity.HasOne(e => e.RaterUser)
-                .WithMany()
-                .HasForeignKey(e => e.RaterUserId)
-                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(d => d.RatedUser).WithMany(p => p.UserRatingRatedUsers)
+                .HasForeignKey(d => d.RatedUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_UserRating_RatedUser");
 
-            entity.HasOne(e => e.Meeting)
-                .WithMany()
-                .HasForeignKey(e => e.MeetingId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasIndex(e => new { e.MeetingId, e.RatedUserId, e.RaterUserId })
-                .IsUnique();
+            entity.HasOne(d => d.RaterUser).WithMany(p => p.UserRatingRaterUsers)
+                .HasForeignKey(d => d.RaterUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_UserRating_RaterUser");
         });
 
         OnModelCreatingPartial(modelBuilder);

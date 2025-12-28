@@ -1,7 +1,9 @@
 package com.example.bystudents4students.ui.my_profile
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.*
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.StudyProgramRepository
@@ -14,7 +16,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
-private const val CURRENT_USER_ID = 9
+private var CURRENT_USER_ID: Int = -1
 
 data class MyProfileUiState(
     val isLoading: Boolean = false,
@@ -45,17 +47,29 @@ data class MyProfileUiState(
 class MyProfileViewModel @Inject constructor(
     private val studyProgramRepository: StudyProgramRepository,
     private val interestRepository: InterestRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
-    val currentUserId: Int = CURRENT_USER_ID
+    var currentUserId: Int = -1;
 
     private val _uiState = MutableStateFlow(MyProfileUiState())
     val uiState: StateFlow<MyProfileUiState> = _uiState
 
     init {
+        initializeUserId()
         loadProfileAndLists()
     }
 
+    private fun initializeUserId() {
+        val savedUserId = tokenManager.getUserId()
+        Log.d("ProfileViewModel", "ID uspešno postavljen: $savedUserId")
+        if (savedUserId != -1) {
+            this.currentUserId = savedUserId;
+            CURRENT_USER_ID = savedUserId;
+            Log.d("ProfileViewModel", "ID uspešno postavljen curr: ${this.currentUserId.toString()}")
+            Log.d("ProfileViewModel", "ID uspešno postavljen CURR: $CURRENT_USER_ID")
+        }
+    }
     private fun loadProfileAndLists() {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {

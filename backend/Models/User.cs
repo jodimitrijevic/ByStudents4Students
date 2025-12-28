@@ -1,4 +1,4 @@
-﻿﻿using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace backend.Models;
@@ -31,12 +31,11 @@ public partial class User
 
     public int? ReportCount { get; set; }
 
-    public float? Rating1 { get; set; } = 0;
+    public float? Rating1 { get; set; }
 
-    public float? Rating2 { get; set; } = 0;
+    public float? Rating2 { get; set; }
 
-    public float? Rating3 { get; set; } = 0;
-    public int TotalRatings { get; set; } = 0;
+    public float? Rating3 { get; set; }
 
     public string? Status { get; set; }
 
@@ -45,6 +44,8 @@ public partial class User
     public string? RefreshToken { get; set; }
 
     public DateTime? RefreshTokenExpiryTime { get; set; }
+
+    public int TotalRatings { get; set; }
 
     public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
 
@@ -55,6 +56,14 @@ public partial class User
     public virtual StudyProgram? StudyProgram { get; set; }
 
     public virtual University? University { get; set; }
+
+    public virtual ICollection<UserRating> UserRatingRatedUsers { get; set; } = new List<UserRating>();
+
+    public virtual ICollection<UserRating> UserRatingRaterUsers { get; set; } = new List<UserRating>();
+
+    public virtual ICollection<User> BlockedUsers { get; set; } = new List<User>();
+
+    public virtual ICollection<User> BlockerUsers { get; set; } = new List<User>();
 
     public virtual ICollection<Interest> Interests { get; set; } = new List<Interest>();
 

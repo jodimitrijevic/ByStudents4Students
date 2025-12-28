@@ -1,4 +1,4 @@
-﻿﻿using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace backend.Models;
@@ -36,6 +36,8 @@ public partial class Meeting
     public virtual Subject? Subject { get; set; }
 
     public virtual User User { get; set; } = null!;
+
+    public virtual ICollection<UserRating> UserRatings { get; set; } = new List<UserRating>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 
