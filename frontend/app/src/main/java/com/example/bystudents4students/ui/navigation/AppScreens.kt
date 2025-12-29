@@ -7,8 +7,12 @@ object AppDestinations {
     fun blockedUsersRouteWithArg(userId: Int) = "blocked_users_route/$userId"
     const val MEETING_HISTORY_ROUTE = "meeting_history_route/{userId}"
     fun meetingHistoryRouteWithArg(userId: Int) = "meeting_history_route/$userId"
-    const val MEETING_DETAILS_ROUTE = "meeting_details_route/{meetingId}"
-    fun meetingDetailsRouteWithArg(meetingId: Int) = "meeting_details_route/$meetingId"
+
+    const val ACTIVE_MEETING_DETAILS_ROUTE = "active_meeting_details/{meetingId}"
+    fun activeMeetingDetailsRouteWithArg(meetingId: Int) = "active_meeting_details/$meetingId"
+
+    const val PAST_MEETING_DETAILS_ROUTE = "past_meeting_details/{meetingId}"
+    fun pastMeetingDetailsRouteWithArg(meetingId: Int) = "past_meeting_details/$meetingId"
     const val MEETING_STATISTICS_ROUTE = "meeting_statistics_route/{userId}"
     fun meetingStatisticsRouteWithArg(userId: Int) = "meeting_statistics_route/$userId"
     const val ACTIVE_MEETINGS_ROUTE = "active_meetings_route/{userId}"

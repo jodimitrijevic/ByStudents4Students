@@ -110,7 +110,11 @@ fun HistoryScreen(
                         contentPadding = PaddingValues(vertical = 16.dp)
                     ) {
                         items(uiState.meetings, key = { it.id }) { meeting ->
-                            HistoryItem(meeting, onNavigateToDetails)
+                            HistoryItem(
+                                meeting,
+                                onNavigateToDetails = onNavigateToDetails
+                            )
+
                         }
                     }
                 }

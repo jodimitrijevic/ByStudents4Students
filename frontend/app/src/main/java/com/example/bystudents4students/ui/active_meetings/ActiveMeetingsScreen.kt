@@ -78,7 +78,9 @@ fun ActiveMeetingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(meetings) { meeting ->
-                        ActiveMeetingItem(meeting, onClick = { onNavigateToDetails(meeting.id) })
+                        ActiveMeetingItem(meeting, onNavigateToDetails = { meetingId ->
+                            navController.navigate("active_meeting_details/$meetingId")
+                        })
                     }
                 }
             }
@@ -127,13 +129,13 @@ fun TypeButton(label: String, isSelected: Boolean, onClick: () -> Unit, modifier
 
 
 @Composable
-fun ActiveMeetingItem(meeting: ActiveMeeting, onClick: () -> Unit) {
+fun ActiveMeetingItem(meeting: ActiveMeeting, onNavigateToDetails: (Int) -> Unit) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable { onNavigateToDetails(meeting.id) }
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

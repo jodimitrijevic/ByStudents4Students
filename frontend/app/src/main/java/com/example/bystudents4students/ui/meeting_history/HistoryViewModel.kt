@@ -62,12 +62,10 @@ class HistoryViewModel @Inject constructor(
 
                 val formattedMeetings = rawMeetings.map { meeting ->
                     try {
-                        // Pokušaj da parsiraš datum u različitim formatima
                         val date = try {
                             LocalDate.parse(meeting.date, DateTimeFormatter.ISO_LOCAL_DATE)
                         } catch (e: Exception) {
                             Log.w(TAG, "Failed to parse date '${meeting.date}' with ISO format, trying alternative", e)
-                            // Pokušaj drugi format ako prvi ne uspe
                             LocalDate.parse(meeting.date, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
                         }
 
@@ -81,7 +79,6 @@ class HistoryViewModel @Inject constructor(
                         meeting.copy(date = formattedDate)
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to format date for meeting ${meeting.id}: ${meeting.date}", e)
-                        // Ako parsiranje ne uspe, vrati originalni datum
                         meeting
                     }
                 }

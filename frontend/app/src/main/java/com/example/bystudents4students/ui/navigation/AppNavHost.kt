@@ -30,6 +30,9 @@ import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
+import com.example.bystudents4students.ui.meeting_details.ActiveMeetingDetailsScreen
+import com.example.bystudents4students.ui.meeting_details.PastMeetingDetailsScreen
+import com.example.bystudents4students.ui.meeting_details.PastMeetingDetailsViewModel
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
@@ -166,21 +169,40 @@ fun AppNavHost(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDetails = { meetingId ->
                     navController.navigate(
-                        AppDestinations.meetingDetailsRouteWithArg(meetingId)
+                        AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
                     )
                 }
             )
         }
-
         composable(
-            route = AppDestinations.MEETING_DETAILS_ROUTE,
-            arguments = listOf(navArgument(MEETING_ID_ARG) { type = NavType.IntType })
-        ) {
-            MeetingDetailsScreen(
+            route = AppDestinations.ACTIVE_MEETING_DETAILS_ROUTE,
+            arguments = listOf(
+                navArgument("meetingId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val meetingId = backStackEntry.arguments?.getInt("meetingId") ?: 0
+            ActiveMeetingDetailsScreen(
+                meetingId = meetingId,
                 navController = navController,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
+
+        composable(
+            route = AppDestinations.PAST_MEETING_DETAILS_ROUTE,
+            arguments = listOf(navArgument(MEETING_ID_ARG) { type = NavType.IntType })
+        ) { backStackEntry ->
+
+            val viewModel: PastMeetingDetailsViewModel =
+                hiltViewModel(backStackEntry)
+
+            PastMeetingDetailsScreen(
+                viewModel = viewModel,
+                navController = navController,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
 
         composable(
             route = AppDestinations.MEETING_STATISTICS_ROUTE,
@@ -206,12 +228,13 @@ fun AppNavHost(
             arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
         ) { backStackEntry ->
             val userId = backStackEntry.arguments?.getInt(USER_ID_ARG) ?: 0
+
             HistoryScreen(
                 navController = navController,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDetails = { meetingId ->
                     navController.navigate(
-                        AppDestinations.meetingDetailsRouteWithArg(meetingId)
+                        AppDestinations.pastMeetingDetailsRouteWithArg(meetingId)
                     )
                 },
                 onNavigateToStatistics = {
@@ -221,5 +244,6 @@ fun AppNavHost(
                 }
             )
         }
+
     }
 }

@@ -5,11 +5,14 @@ import com.example.bystudents4students.data.api.AuthApi
 import com.example.bystudents4students.data.api.FacultyApi
 import com.example.bystudents4students.data.api.InterestApi
 import com.example.bystudents4students.data.api.MeetingApi
+import com.example.bystudents4students.data.api.RatingApi
 import com.example.bystudents4students.data.api.StudyProgramApi
 import com.example.bystudents4students.data.api.SubjectApi
 import com.example.bystudents4students.data.api.UniversityApi
 import com.example.bystudents4students.data.helpers.AuthAuthentificator
 import com.example.bystudents4students.data.helpers.AuthInterceptor
+import com.example.bystudents4students.data.repository.RatingRepository
+import com.example.bystudents4students.data.repository.RatingRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -128,6 +131,21 @@ object NetworkModule {
     @RegularRetrofit
     fun provideUniversityApi(@RegularRetrofit okHttpClient: OkHttpClient): UniversityApi {
         return createRetrofit(okHttpClient).create(UniversityApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideRatingApi(@RegularRetrofit okHttpClient: OkHttpClient): RatingApi {
+        return createRetrofit(okHttpClient).create(RatingApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideRatingRepository(
+        @RegularRetrofit ratingApi: RatingApi
+    ): RatingRepository {
+        return RatingRepositoryImpl(ratingApi)
     }
 
 }
