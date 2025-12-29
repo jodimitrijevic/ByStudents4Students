@@ -16,5 +16,8 @@ namespace backend.Repository.MeetingDirectory
         Task<List<Meeting>> GetActiveMeetingsForUserAsync(int userId);
         Task<List<User>> GetParticipantsAsync(int meetingId);
         Task<bool> RemoveParticipantAsync(int meetingId, int userId);
+        Task<List<User>> GetRequestsAsync(int meetingId);
+        Task<bool> RemoveRequestAsync(int meetingId, int userId);
+
     }
 }

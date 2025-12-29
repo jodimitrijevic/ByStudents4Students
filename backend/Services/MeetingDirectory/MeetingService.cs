@@ -26,12 +26,12 @@ namespace backend.Services.MeetingDirectory
             return _mapper.Map<List<MeetingDetailsDto>>(meetings);
         }
 
-        public async Task<MeetingDetailsDto?> GetMeetingByIdAsync(int id)
+        public async Task<MeetingViewDTO?> GetMeetingByIdAsync(int id)
         {
             var meeting = await _repository.GetByIdAsync(id);
             if (meeting == null) return null;
 
-            return _mapper.Map<MeetingDetailsDto>(meeting);
+            return _mapper.Map<MeetingViewDTO>(meeting);
         }
 
         public async Task<Meeting> CreateMeetingAsync(MeetingCreateDto meetingDto)
@@ -94,10 +94,10 @@ namespace backend.Services.MeetingDirectory
             return _mapper.Map<List<MeetingDetailsDto>>(meetings);
         }
 
-        public async Task<List<MeetingDetailsDto>> GetActiveMeetingsForUserAsync(int userId)
+        public async Task<List<MeetingViewDTO>> GetActiveMeetingsForUserAsync(int userId)
         {
             var meetings = await _repository.GetActiveMeetingsForUserAsync(userId);
-            return _mapper.Map<List<MeetingDetailsDto>>(meetings);
+            return meetings.Select(m => _mapper.Map<MeetingViewDTO>(m)).ToList();
         }
 
         public async Task<MeetingViewUpdateDto?> GetMeetingByIdForUpdateAsync(int id)
@@ -116,5 +116,17 @@ namespace backend.Services.MeetingDirectory
         {
             return await _repository.RemoveParticipantAsync(meetingId, userId);
         }
+
+        public async Task<List<MeetingParticipantDto>> GetRequestsAsync(int meetingId)
+        {
+            var users = await _repository.GetRequestsAsync(meetingId);
+            return _mapper.Map<List<MeetingParticipantDto>>(users);
+        }
+
+        public async Task<bool> RemoveRequestAsync(int meetingId, int userId)
+        {
+            return await _repository.RemoveRequestAsync(meetingId, userId);
+        }
+
     }
 }

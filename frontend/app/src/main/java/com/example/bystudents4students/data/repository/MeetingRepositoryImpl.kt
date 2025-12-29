@@ -13,6 +13,7 @@ import com.example.bystudents4students.data.model.Subject
 import com.example.bystudents4students.data.model.University
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.data.model.MeetingViewDto
 import com.example.bystudents4students.di.RegularRetrofit
 import retrofit2.Response
 import javax.inject.Inject
@@ -73,11 +74,33 @@ class MeetingRepositoryImpl @Inject constructor(
         return apiService.getMeetingHistory(userId)
     }
 
-    override suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails {
+    override suspend fun getMeetingDetails(meetingId: Int): MeetingViewDto {
         return apiService.getMeetingDetails(meetingId)
     }
 
-    override suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails> {
+    override suspend fun getActiveMeetings(userId: Int): List<MeetingViewDto> {
         return apiService.getActiveMeetings(userId)
     }
+
+    override suspend fun getMeetingRequests(meetingId: Int): Result<List<MeetingParticipantDto>>{
+        return try {
+            Result.success(apiService.getMeetingRequests(meetingId))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun removeRequest( meetingId: Int, userId: Int): Result<Unit> {
+        return try {
+            val response = apiService.removeRequest(meetingId, userId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Neuspelo brisanje zahteva. Pokušajte ponovo kasnije."))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Greška u komunikaciji sa serverom. Proverite konekciju."))
+        }
+    }
+
 }

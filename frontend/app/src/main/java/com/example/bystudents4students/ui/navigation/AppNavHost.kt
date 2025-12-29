@@ -26,6 +26,7 @@ import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
 import com.example.bystudents4students.ui.meeting_history.HistoryScreen
 import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
+import com.example.bystudents4students.ui.meeting_update.EditMeetingScreen
 import com.example.bystudents4students.ui.my_profile.MyProfileScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
@@ -120,14 +121,9 @@ fun AppNavHost(
             }
         }
 
-        composable("create") {
+        composable(AppDestinations.CREATE_MEETING_ROUTE) {
             CreateMeetingScreen(
-                onNavigateBack = {
-                    navController.navigate(AppDestinations.HOME_ROUTE) {
-                        popUpTo(AppDestinations.HOME_ROUTE) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
+                navController = navController
             )
         }
 
@@ -182,11 +178,34 @@ fun AppNavHost(
 
         composable(
             route = AppDestinations.MEETING_DETAILS_ROUTE,
-            arguments = listOf(navArgument(MEETING_ID_ARG) { type = NavType.IntType })
+            arguments = listOf(
+                navArgument(MEETING_ID_ARG) { type = NavType.IntType }
+            )
         ) {
             MeetingDetailsScreen(
                 navController = navController,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onEditClick = { meetingId ->
+                    navController.navigate(
+                        AppDestinations.editMeetingRouteWithArg(meetingId)
+                    )
+                }
+            )
+        }
+
+        composable(
+            route = AppDestinations.EDIT_MEETING_ROUTE,
+            arguments = listOf(
+                navArgument(MEETING_ID_ARG) { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+
+            val meetingId =
+                backStackEntry.arguments!!.getInt(MEETING_ID_ARG)
+
+            EditMeetingScreen(
+                navController = navController,
+                meetingId = meetingId
             )
         }
 

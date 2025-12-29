@@ -26,5 +26,10 @@ data class MeetingUpdateUiState(
     val isParticipantsLoading: Boolean = false,
     val participantError: String? = null,
 
+    val requests: List<MeetingParticipantDto> = emptyList(),
+    val isRequestsLoading: Boolean = false,
+    val requestError: String? = null,
+
+
     val errors: Map<String, String> = emptyMap()
 )

@@ -19,42 +19,42 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.common.DatePickerField
 import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.TimePickerField
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateMeetingScreen(
-    onNavigateBack: () -> Unit,
+    navController: NavHostController,
     viewModel: CreateMeetingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Kreiraj sastanak",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center
-                    )
-                },
+            CenterAlignedTopAppBar(
+                title = { Text("Kreiraj sastanak") },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                           Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Nazad"
-                        )
+                    IconButton(
+                        onClick = {
+                            navController.popBackStack()
+                        }
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
                     }
                 }
             )
+        },
+        bottomBar = {
+            BottomBar(navController = navController)
         }
-    ) { innerPadding ->
-
+    ){ innerPadding ->
 
         Column(
             modifier = Modifier
@@ -412,7 +412,6 @@ fun CardSection(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = {
                 Text(
                     text = title,

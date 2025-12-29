@@ -1,46 +1,42 @@
 package com.example.bystudents4students.ui.active_meetings
 
-import android.util.Log
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.ActiveMeeting
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UserRepository
-import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val TAG = "ActiveMeetingsVM"
-
 @HiltViewModel
 class ActiveMeetingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val meetingRepository: MeetingRepository,
-    savedStateHandle: SavedStateHandle
+    private val interestRepository: InterestRepository,
+    private val subjectRepository: SubjectRepository,
+    tokenManager: TokenManager,
 ) : ViewModel() {
 
-    val currentUserId: Int = checkNotNull(savedStateHandle[USER_ID_ARG])
+    val currentUserId: Int = tokenManager.getUserId()
 
     private val _uiState = MutableStateFlow(ActiveMeetingsUiState(isLoading = true))
     val uiState: StateFlow<ActiveMeetingsUiState> = _uiState.asStateFlow()
 
     val filteredMeetings: StateFlow<List<ActiveMeeting>> = _uiState.map { state ->
-        val filtered = state.allMeetings.filter { meeting ->
+        state.allMeetings.filter { meeting ->
             when (state.selectedType) {
-                MeetingType.PRIVATE -> meeting.type.equals("Privatni sastanak", ignoreCase = true)
-                MeetingType.PUBLIC -> meeting.type.equals("Javni sastanak", ignoreCase = true)
+                MeetingType.PRIVATE -> meeting.isPrivate
+                MeetingType.PUBLIC -> !meeting.isPrivate
             }
         }
-        Log.d(TAG, "Filtered ${filtered.size} meetings for type ${state.selectedType}")
-        filtered
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        Log.d(TAG, "ActiveMeetingsViewModel initialized for userId: $currentUserId")
         loadActiveMeetings()
     }
 
@@ -48,26 +44,44 @@ class ActiveMeetingsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                Log.d(TAG, "Fetching active meetings for user: $currentUserId")
-                val futureMeetingsDetails: List<MeetingHistoryDetails> =
-                    meetingRepository.getActiveMeetings(currentUserId)
+                val meetingsDto = meetingRepository.getActiveMeetings(currentUserId)
 
-                Log.d(TAG, "Received ${futureMeetingsDetails.size} active meetings from repository")
-                futureMeetingsDetails.forEachIndexed { index, details ->
-                    Log.d(TAG, "Meeting $index: id=${details.id}, title=${details.title}, type=${details.type}, subject=${details.subject}")
-                }
+                val activeMeetings = meetingsDto.map { dto ->
+                    val interestName = interestRepository.getInterestById(dto.activityTypeId)
+                        .getOrNull()?.name ?: "Nepoznat tip aktivnosti"
 
-                val activeMeetings = futureMeetingsDetails
-                    .map { details ->
-                        ActiveMeeting(
-                            id = details.id,
-                            title = details.title,
-                            type = details.type,
-                            subject = details.subject
-                        )
+                    val subjectName = dto.subjectId?.let {
+                        subjectRepository.getSubjectById(it).getOrNull()?.name
                     }
 
-                Log.d(TAG, "Mapped to ${activeMeetings.size} ActiveMeeting objects")
+                    val participants = meetingRepository.getMeetingParticipants(dto.id)
+                        .getOrNull() ?: emptyList()
+
+                    val adminUser = userRepository.getUserProfile(dto.userId)
+
+                    val isPrivate = dto.type.equals("Privatni sastanak", ignoreCase = true)
+
+                    ActiveMeeting(
+                        id = dto.id,
+                        title = dto.title,
+                        activityTypeId = dto.activityTypeId,
+                        activityTypeName = interestName,
+                        type = dto.type,
+                        subjectId = dto.subjectId,
+                        subjectName = subjectName,
+                        gender = dto.gender,
+                        location = dto.location,
+                        date = dto.date,
+                        timeFrom = dto.timeFrom,
+                        timeTo = dto.timeTo,
+                        groupType = dto.groupType,
+                        participantCount = dto.participantCount,
+                        userId = dto.userId,
+                        admin = adminUser,
+                        participants = participants,
+                        isPrivate = isPrivate
+                    )
+                }
 
                 _uiState.update {
                     it.copy(
@@ -76,10 +90,7 @@ class ActiveMeetingsViewModel @Inject constructor(
                         selectedType = MeetingType.PRIVATE
                     )
                 }
-
-                Log.d(TAG, "Successfully loaded active meetings")
             } catch (e: Exception) {
-                Log.e(TAG, "ERROR loading active meetings: ${e.message}", e)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -91,7 +102,6 @@ class ActiveMeetingsViewModel @Inject constructor(
     }
 
     fun onTypeSelected(type: MeetingType) {
-        Log.d(TAG, "Type selected: $type")
         _uiState.update { it.copy(selectedType = type) }
     }
 }
