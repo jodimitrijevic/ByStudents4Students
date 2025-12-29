@@ -1,4 +1,6 @@
-﻿using FirebaseAdmin.Messaging;
+﻿using backend.DTOs.NotificationDirectory;
+using backend.Services.NotificationDirectory;
+using FirebaseAdmin.Messaging;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
@@ -7,6 +9,11 @@ namespace backend.Controllers
     [Route("api/[controller]")]
     public class NotificationController : ControllerBase
     {
+        private readonly INotificationService _notificationService;
+        public NotificationController(INotificationService service)
+        {
+            _notificationService = service;
+        }
         [HttpPost("send-test")]
         public async Task<IActionResult> SendNotification()
         {
@@ -40,6 +47,41 @@ namespace backend.Controllers
             catch (Exception ex)
             {
                 return BadRequest(new { Success = false, Error = ex.Message });
+            }
+        }
+        [HttpPost("token")]
+        public async Task<IActionResult> UpdateToken([FromBody] FcmTokenRequest request)
+        {
+            await _notificationService.UpdateUserFcmToken(request);
+            return Ok();
+        }
+
+        [HttpPost("invite")]
+        public async Task<IActionResult> InviteToMeeting([FromBody] MeetingInvitationDto invitation)
+        {
+            await _notificationService.SendMeetingInvitation(invitation);
+            return Ok(new { message = "Notifikacija procesuirana" });
+        }
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _notificationService.RemoveNotification(id);
+            if (!result) return BadRequest("Nije moguće obrisati notifikaciju.");
+
+            return Ok(new { message = "Notifikacija obrisana" });
+        }
+
+        [HttpGet("by-user")]
+        public async Task<IActionResult> GetByUserId()
+        {
+            try
+            {
+                var notifications = await _notificationService.GetByUserId();
+                return Ok(notifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, "Internal server error: " + ex.Message);
             }
         }
     }

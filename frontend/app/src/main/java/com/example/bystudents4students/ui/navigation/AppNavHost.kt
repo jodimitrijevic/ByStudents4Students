@@ -30,6 +30,7 @@ import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
+import com.example.bystudents4students.ui.notifications.NotificationsScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
@@ -74,7 +75,6 @@ fun AppNavHost(
                 }
             )
         }
-
         composable(
             route = "profileCreation/{userId}/{facultyId}/{universityId}",
             arguments = listOf(
@@ -218,6 +218,14 @@ fun AppNavHost(
                     navController.navigate(
                         AppDestinations.meetingStatisticsRouteWithArg(userId)
                     )
+                }
+            )
+        }
+        composable("notifications") {
+            NotificationsScreen (
+                onNavigateBack = { navController.popBackStack() },
+                onViewMeeting = { meetingId ->
+                    navController.navigate(AppDestinations.meetingDetailsRouteWithArg(meetingId))
                 }
             )
         }

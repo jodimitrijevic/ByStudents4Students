@@ -29,7 +29,8 @@ fun HomeScreen(
         topBar = {
             HomeTopBar(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
-                onFilterClick = onFilterClick
+                onFilterClick = onFilterClick,
+                onNotificationsClick =   { navController.navigate("notifications") }
             )
         },
         bottomBar = {BottomBar(navController)}

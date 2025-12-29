@@ -15,6 +15,8 @@ public partial class AppDbContext : DbContext
     {
     }
 
+    public virtual DbSet<AppNotification> AppNotifications { get; set; }
+
     public virtual DbSet<Chat> Chats { get; set; }
 
     public virtual DbSet<City> Cities { get; set; }
@@ -46,6 +48,41 @@ public partial class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.UseCollation("C");
+
+        modelBuilder.Entity<AppNotification>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("AppNotification_pkey");
+
+            entity.ToTable("AppNotification");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActioned).HasDefaultValue(false);
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
+            entity.Property(e => e.MeetingId).HasColumnName("MeetingID");
+            entity.Property(e => e.ReceiverId).HasColumnName("ReceiverID");
+            entity.Property(e => e.SenderId).HasColumnName("SenderID");
+            entity.Property(e => e.Title).HasMaxLength(255);
+            entity.Property(e => e.Type).HasMaxLength(50);
+
+            entity.HasOne(d => d.Meeting).WithMany(p => p.AppNotifications)
+                .HasForeignKey(d => d.MeetingId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_notification_meeting");
+
+            entity.HasOne(d => d.Receiver).WithMany(p => p.AppNotificationReceivers)
+                .HasForeignKey(d => d.ReceiverId)
+                .HasConstraintName("fk_notification_receiver");
+
+            entity.HasOne(d => d.Sender).WithMany(p => p.AppNotificationSenders)
+                .HasForeignKey(d => d.SenderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_notification_sender");
+        });
 
         modelBuilder.Entity<Chat>(entity =>
         {
@@ -265,6 +302,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Activated).HasDefaultValue(false);
             entity.Property(e => e.Email).HasMaxLength(255);
             entity.Property(e => e.FacultyId).HasColumnName("FacultyID");
+            entity.Property(e => e.FcmToken).HasMaxLength(500);
             entity.Property(e => e.FirstName).HasMaxLength(255);
             entity.Property(e => e.Gender).HasMaxLength(50);
             entity.Property(e => e.LastName).HasMaxLength(255);

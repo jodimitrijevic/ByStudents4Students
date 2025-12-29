@@ -1,5 +1,6 @@
 package com.example.bystudents4students.data.repository
 
+import android.util.Log
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
 import com.example.bystudents4students.data.helpers.TokenManager
@@ -13,10 +14,8 @@ import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.di.AuthRetrofit
 import com.example.bystudents4students.di.RegularRetrofit
 import com.example.bystudents4students.data.model.FilterRequest
-import com.example.bystudents4students.data.model.MeetingHistory
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.RecommendedUser
+import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -24,12 +23,15 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import retrofit2.Response
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.messaging.FirebaseMessaging
 
 
 class UserRepositoryImpl @Inject constructor(
     @RegularRetrofit private val apiService: ApiService,
     @AuthRetrofit private val authService: AuthApi,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val notificationRepository: NotificationRepository
 ) : UserRepository {
     override suspend fun getUserProfile(userId: Int): UserProfile {
         return apiService.getUserProfile(userId)
@@ -113,6 +115,7 @@ class UserRepositoryImpl @Inject constructor(
                         refreshToken = body.refreshToken,
                         userId = body.id
                     )
+                    syncFcmToken(body.id)
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))
@@ -146,6 +149,7 @@ class UserRepositoryImpl @Inject constructor(
                         refreshToken = body.refreshToken,
                         userId = body.userId
                     )
+                    syncFcmToken(body.userId)
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))
@@ -180,5 +184,16 @@ class UserRepositoryImpl @Inject constructor(
             userId = userId,
             filter = filter
         )
+    }
+
+    private suspend fun syncFcmToken(userId: Int) {
+        try {
+            val token = FirebaseMessaging.getInstance().token.await()
+            notificationRepository.updateFcmToken(userId, token)
+
+            Log.d("FCM_SYNC", "Token uspešno sinhronizovan za usera: $userId")
+        } catch (e: Exception) {
+            Log.e("FCM_SYNC", "Greška pri sinhronizaciji tokena: ${e.message}")
+        }
     }
 }

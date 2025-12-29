@@ -5,6 +5,7 @@ import com.example.bystudents4students.data.api.AuthApi
 import com.example.bystudents4students.data.api.FacultyApi
 import com.example.bystudents4students.data.api.InterestApi
 import com.example.bystudents4students.data.api.MeetingApi
+import com.example.bystudents4students.data.api.NotificationApi
 import com.example.bystudents4students.data.api.StudyProgramApi
 import com.example.bystudents4students.data.api.SubjectApi
 import com.example.bystudents4students.data.api.UniversityApi
@@ -128,6 +129,13 @@ object NetworkModule {
     @RegularRetrofit
     fun provideUniversityApi(@RegularRetrofit okHttpClient: OkHttpClient): UniversityApi {
         return createRetrofit(okHttpClient).create(UniversityApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideNotificationApi(@RegularRetrofit okHttpClient: OkHttpClient): NotificationApi {
+        return createRetrofit(okHttpClient).create(NotificationApi::class.java)
     }
 
 }
