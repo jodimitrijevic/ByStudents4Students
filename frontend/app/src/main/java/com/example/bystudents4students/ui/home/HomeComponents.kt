@@ -33,3 +33,12 @@ fun ErrorState(message: String) {
         )
     }
 }
+@Composable
+fun EmptyState(message: String = "Trenutno nema preporuka") {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = message)
+    }
+}

@@ -29,6 +29,7 @@ fun HomeScreen(
         topBar = {
             HomeTopBar(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
+                userProfileImage = uiState.currentUser?.imageUrl,
                 onFilterClick = onFilterClick
             )
         },
@@ -50,10 +51,14 @@ fun HomeScreen(
                 }
 
                 else -> {
-                    RecommendedUsersList(
-                        users = uiState.recommendedUsers,
-                        onUserClick = onUserClick
-                    )
+                    if (uiState.recommendedUsers.isEmpty()) {
+                        EmptyState()
+                    } else {
+                        RecommendedUsersList(
+                            users = uiState.recommendedUsers,
+                            onUserClick = onUserClick
+                        )
+                    }
                 }
             }
         }

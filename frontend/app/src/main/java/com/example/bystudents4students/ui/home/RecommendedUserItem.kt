@@ -14,12 +14,26 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.RecommendedUser
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import coil.compose.rememberAsyncImagePainter
 
 @Composable
 fun RecommendedUserItem(
     user: RecommendedUser,
     onUserClick: (Int) -> Unit
 ) {
+    val baseUrl = "http://10.0.2.2:5049"
+
+    val profileImageUrl = remember(user.profileImage) {
+        when {
+            user.profileImage.isNullOrBlank() -> null
+            user.profileImage.startsWith("http") -> user.profileImage
+            else -> baseUrl + user.profileImage
+        }
+    }
+
+    val painter = rememberAsyncImagePainter(model = profileImageUrl)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -30,11 +44,22 @@ fun RecommendedUserItem(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            Icon(
-                Icons.Default.Person,
-                contentDescription = null
-            )
+            if(profileImageUrl != null){
+                androidx.compose.foundation.Image(
+                    painter = painter,
+                    contentDescription = "Profilna slika",
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                )
+            } else{
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 

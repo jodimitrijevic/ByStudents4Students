@@ -169,16 +169,21 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>{
-        return apiService.getRecommendedUsers(userId);
+    override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser> {
+        return try {
+            apiService.getRecommendedUsers(userId)
+        } catch (e: Exception) {
+            throw Exception("Greška pri učitavanju preporuka", e)
+        }
     }
     override suspend fun getFilteredRecommendedUsers(
         userId: Int,
         filter: FilterRequest
     ): List<RecommendedUser> {
-        return apiService.getFilteredRecommendedUsers(
-            userId = userId,
-            filter = filter
-        )
+        return try {
+            apiService.getFilteredRecommendedUsers(userId, filter)
+        } catch (e: Exception) {
+            throw Exception("Greška pri filtriranju preporuka", e)
+        }
     }
 }
