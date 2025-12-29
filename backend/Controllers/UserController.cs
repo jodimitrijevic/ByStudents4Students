@@ -118,5 +118,15 @@ namespace backend.Controllers
 
             return NoContent();
         }
+
+        [HttpPost("{userId}/blocked/{blockedUserId}")]
+        public async Task<IActionResult> BlockUser(int userId, int blockedUserId)
+        {
+            var result = await _service.BlockUserAsync(userId, blockedUserId);
+            if (!result)
+                return BadRequest("Neuspešno blokiranje korisnika.");
+
+            return NoContent();
+        }
     }
 }

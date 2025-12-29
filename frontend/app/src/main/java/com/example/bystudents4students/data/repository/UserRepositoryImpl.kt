@@ -191,4 +191,17 @@ class UserRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun blockUser(userId: Int, blockedUserId: Int): Result<Unit> {
+        return try {
+            val response = apiService.blockUser(userId, blockedUserId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Neuspešno blokiranje korisnika: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

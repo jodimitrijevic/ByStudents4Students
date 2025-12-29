@@ -207,5 +207,11 @@ namespace backend.Services.UserDirectory
         {
             return await _repository.UnblockUserAsync(userId, blockedUserId);
         }
+
+
+        public async Task<bool> BlockUserAsync(int userId, int blockedUserId)
+        {
+            return await _repository.BlockUserAsync(userId, blockedUserId);
+        }
     }
 }

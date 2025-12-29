@@ -210,5 +210,23 @@ namespace backend.Repository.UserDirectory
             return true;
         }
 
+        public async Task<bool> BlockUserAsync(int userId, int blockedUserId)
+        {
+            var user = await _context.Users.Include(u => u.BlockedUsers)
+                                           .FirstOrDefaultAsync(u => u.Id == userId);
+            var blockedUser = await _context.Users.FindAsync(blockedUserId);
+
+            if (user == null || blockedUser == null)
+                return false;
+
+            if (user.BlockedUsers.Any(u => u.Id == blockedUserId))
+                return true;
+
+            user.BlockedUsers.Add(blockedUser);
+
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
     }
 }

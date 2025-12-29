@@ -15,5 +15,7 @@ namespace backend.Repository.UserDirectory
         Task<List<User>> GetBlockedUsersAsync(int userId);
         Task<List<User>> GetBlockerUsersAsync(int userId);
         Task<bool> UnblockUserAsync(int userId, int blockedUserId);
+        Task<bool> BlockUserAsync(int userId, int blockedUserId);
+
     }
 }

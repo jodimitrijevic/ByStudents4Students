@@ -97,4 +97,9 @@ interface ApiService {
         @Path("blockedUserId") blockedUserId: Int
     ): Response<Unit>
 
+    @POST("User/{userId}/blocked/{blockedUserId}")
+    suspend fun blockUser(
+        @Path("userId") userId: Int,
+        @Path("blockedUserId") blockedUserId: Int
+    ): Response<Unit>
 }

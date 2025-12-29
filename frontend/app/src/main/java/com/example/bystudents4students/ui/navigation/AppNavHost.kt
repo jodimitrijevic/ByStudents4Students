@@ -32,6 +32,7 @@ import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 import com.example.bystudents4students.ui.start_page.StartScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
+import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -153,10 +154,14 @@ fun AppNavHost(
 
         composable(
             route = AppDestinations.USER_PROFILE_ROUTE,
-            arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
-        ) {
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { navBackStackEntry ->
+
+            val viewModel: UserProfileViewModel = hiltViewModel(navBackStackEntry)
+
             UserProfileScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                viewModel = viewModel
             )
         }
 
