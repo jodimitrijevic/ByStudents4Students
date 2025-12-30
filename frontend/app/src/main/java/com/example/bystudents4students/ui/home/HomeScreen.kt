@@ -30,7 +30,8 @@ fun HomeScreen(
             HomeTopBar(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
                 userProfileImage = uiState.currentUser?.imageUrl,
-                onFilterClick = onFilterClick
+                onFilterClick = onFilterClick,
+                onNotificationsClick =   { navController.navigate("notifications") }
             )
         },
         bottomBar = {BottomBar(navController)}

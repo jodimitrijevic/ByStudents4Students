@@ -11,6 +11,7 @@ import com.example.bystudents4students.data.model.Subject
 import com.example.bystudents4students.data.model.University
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.data.model.MeetingViewDto
 import retrofit2.Response
 
 interface MeetingRepository {
@@ -21,6 +22,10 @@ interface MeetingRepository {
     suspend fun getMeetingParticipants(meetingId: Int): Result<List<MeetingParticipantDto>>
     suspend fun removeParticipant( meetingId: Int, userId: Int): Result<Unit>
     suspend fun getMeetingHistory(userId: Int): List<MeetingHistory>
-    suspend fun getMeetingDetails(meetingId: Int): MeetingHistoryDetails
-    suspend fun getActiveMeetings(userId: Int): List<MeetingHistoryDetails>
+    suspend fun getMeetingDetails(meetingId: Int): MeetingViewDto
+    suspend fun getMeetingDetails2(meetingId: Int): MeetingHistoryDetails
+    suspend fun getActiveMeetings(userId: Int): List<MeetingViewDto>
+    suspend fun getMeetingRequests(meetingId: Int): Result<List<MeetingParticipantDto>>
+    suspend fun removeRequest( meetingId: Int, userId: Int): Result<Unit>
+
 }

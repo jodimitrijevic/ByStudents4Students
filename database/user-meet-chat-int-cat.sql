@@ -1,13 +1,16 @@
 -- DROP TABLES
 DROP TABLE IF EXISTS "UserInterest";
+DROP TABLE IF EXISTS "UserRating";
 DROP TABLE IF EXISTS "Interest";
 DROP TABLE IF EXISTS "InterestCategory";
 DROP TABLE IF EXISTS "MeetingUser";
 DROP TABLE IF EXISTS "MeetingRequestUser";
 DROP TABLE IF EXISTS "Chat";
+DROP TABLE IF EXISTS "AppNotification";
+DROP TABLE IF EXISTS "BlockedUsers";
 DROP TABLE IF EXISTS "Meeting";
 DROP TABLE IF EXISTS "User";
-DROP TABLE IF EXISTS "BlockedUsers";
+
 
 ------------------------------------------------------------
 -- INTEREST CATEGORY
@@ -102,6 +105,8 @@ CREATE TABLE "User" (
     "Activated" BOOLEAN NOT NULL DEFAULT FALSE,
     "RefreshToken" VARCHAR(500),
     "RefreshTokenExpiryTime" TIMESTAMP,
+	"TotalRatings" INTEGER NOT NULL DEFAULT 0,
+	"FcmToken" VARCHAR(500) NULL,
 
     CONSTRAINT fk_user_university
         FOREIGN KEY ("UniversityID")
@@ -115,7 +120,6 @@ CREATE TABLE "User" (
         FOREIGN KEY ("StudyProgramID")
         REFERENCES "StudyProgram" ("ID")
 );
-
 
 ------------------------------------------------------------
 -- USER INTEREST (Many-to-Many)
@@ -276,7 +280,24 @@ CREATE TABLE "UserRating" (
         UNIQUE ("MeetingId", "RatedUserId", "RaterUserId")
 );
 
--- Ažuriraj User tabelu - dodaj kolonu TotalRatings ako ne postoji
-ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "TotalRatings" INTEGER NOT NULL DEFAULT 0;
+
 
 ------------------------------------------------------------
+-- AppNotification
+------------------------------------------------------------
+CREATE TABLE "AppNotification" (
+    "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "ReceiverID" INT NOT NULL,     
+    "SenderID" INT NOT NULL,       
+    "MeetingID" INT NULL,          
+    "Title" VARCHAR(255) NOT NULL, 
+    "Message" TEXT NOT NULL,
+    "Type" VARCHAR(50) NOT NULL,  
+    "IsRead" BOOLEAN DEFAULT FALSE,
+    "IsActioned" BOOLEAN DEFAULT FALSE,
+    "CreatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_notification_receiver FOREIGN KEY ("ReceiverID") REFERENCES "User" ("ID") ON DELETE CASCADE,
+    CONSTRAINT fk_notification_sender FOREIGN KEY ("SenderID") REFERENCES "User" ("ID") ON DELETE SET NULL,
+    CONSTRAINT fk_notification_meeting FOREIGN KEY ("MeetingID") REFERENCES "Meeting" ("ID") ON DELETE CASCADE
+);

@@ -33,7 +33,7 @@ data class CreateMeetingUiState(
     val isLoadingSubjects: Boolean = false,
     val subjectError: String? = null,
 
-    val meetingMode: String? = null,
+    val isOnline: Boolean = false,
     val location: String = "",
 
     val timeFrom: String = "",

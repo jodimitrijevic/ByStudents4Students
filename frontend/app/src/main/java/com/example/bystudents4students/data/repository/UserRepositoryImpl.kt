@@ -1,5 +1,6 @@
 package com.example.bystudents4students.data.repository
 
+import android.util.Log
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
 import com.example.bystudents4students.data.helpers.TokenManager
@@ -7,16 +8,14 @@ import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
-import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.BlockedUserDto
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.di.AuthRetrofit
 import com.example.bystudents4students.di.RegularRetrofit
 import com.example.bystudents4students.data.model.FilterRequest
-import com.example.bystudents4students.data.model.MeetingHistory
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.RecommendedUser
+import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -24,12 +23,15 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import retrofit2.Response
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.messaging.FirebaseMessaging
 
 
 class UserRepositoryImpl @Inject constructor(
     @RegularRetrofit private val apiService: ApiService,
     @AuthRetrofit private val authService: AuthApi,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val notificationRepository: NotificationRepository
 ) : UserRepository {
     override suspend fun getUserProfile(userId: Int): UserProfile {
         return apiService.getUserProfile(userId)
@@ -113,6 +115,7 @@ class UserRepositoryImpl @Inject constructor(
                         refreshToken = body.refreshToken,
                         userId = body.id
                     )
+                    syncFcmToken(body.id)
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))
@@ -146,6 +149,7 @@ class UserRepositoryImpl @Inject constructor(
                         refreshToken = body.refreshToken,
                         userId = body.userId
                     )
+                    syncFcmToken(body.userId)
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))
@@ -156,16 +160,6 @@ class UserRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Result.failure(e)
-        }
-    }
-    override suspend fun getBlockedUsers(userId: Int): List<BlockedUser> {
-        return apiService.getBlockedUsers(userId)
-    }
-
-    override suspend fun unblockUser(blockerId: Int, blockedId: Int) {
-        val response = apiService.unblockUser(blockerId, blockedId)
-        if (!response.isSuccessful) {
-            throw Exception("API greška pri odblokiranju: ${response.code()}")
         }
     }
 
@@ -184,6 +178,53 @@ class UserRepositoryImpl @Inject constructor(
             apiService.getFilteredRecommendedUsers(userId, filter)
         } catch (e: Exception) {
             throw Exception("Greška pri filtriranju preporuka", e)
+        }
+    }
+
+    override suspend fun getBlockedUsers(userId: Int): Result<List<BlockedUserDto>> =
+        runCatching {
+            apiService.getBlockedUsers(userId)
+        }
+
+    override suspend fun getUsersWhoBlockedMe(userId: Int): Result<List<BlockedUserDto>> =
+        runCatching {
+            apiService.getUsersWhoBlockedMe(userId)
+        }
+
+    override suspend fun unblockUser(userId: Int, blockedUserId: Int): Result<Unit> {
+        return try {
+            val response = apiService.unblockUser(userId, blockedUserId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Greška: ${response.code()} ${response.message()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun blockUser(userId: Int, blockedUserId: Int): Result<Unit> {
+        return try {
+            val response = apiService.blockUser(userId, blockedUserId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Neuspešno blokiranje korisnika: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    
+    private suspend fun syncFcmToken(userId: Int) {
+        try {
+            val token = FirebaseMessaging.getInstance().token.await()
+            notificationRepository.updateFcmToken(userId, token)
+
+            Log.d("FCM_SYNC", "Token uspešno sinhronizovan za usera: $userId")
+        } catch (e: Exception) {
+            Log.e("FCM_SYNC", "Greška pri sinhronizaciji tokena: ${e.message}")
         }
     }
 }

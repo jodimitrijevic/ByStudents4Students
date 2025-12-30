@@ -8,6 +8,8 @@ import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.InterestRepositoryImpl
 import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.MeetingRepositoryImpl
+import com.example.bystudents4students.data.repository.NotificationRepository
+import com.example.bystudents4students.data.repository.NotificationRepositoryImpl
 import com.example.bystudents4students.data.repository.StudyProgramImpl
 import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
@@ -72,4 +74,10 @@ abstract class RepositoryModule {
     abstract fun bindCityRepository(
         impl: CityRepositoryImpl
     ): CityRepository
+    
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        notificationImpl: NotificationRepositoryImpl
+    ): NotificationRepository
 }

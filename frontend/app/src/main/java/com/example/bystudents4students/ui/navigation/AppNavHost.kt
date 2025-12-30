@@ -2,41 +2,41 @@ package com.example.bystudents4students.ui.navigation
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.bystudents4students.ui.my_profile.MyProfileScreen
+import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
 import com.example.bystudents4students.ui.blocked_users.BlockedUsersScreen
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
-import com.example.bystudents4students.ui.meeting_history.HistoryScreen
-import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
-import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
-import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
-import com.example.bystudents4students.ui.home.HomeScreen
-import com.example.bystudents4students.ui.user_profile.UserProfileScreen
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Text
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
-import com.example.bystudents4students.ui.meeting_details.ActiveMeetingDetailsScreen
 import com.example.bystudents4students.ui.meeting_details.PastMeetingDetailsScreen
 import com.example.bystudents4students.ui.meeting_details.PastMeetingDetailsViewModel
+import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
+import com.example.bystudents4students.ui.meeting_history.HistoryScreen
+import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
+import com.example.bystudents4students.ui.meeting_update.EditMeetingScreen
+import com.example.bystudents4students.ui.my_profile.MyProfileScreen
+import com.example.bystudents4students.ui.notifications.NotificationsScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
 import com.example.bystudents4students.ui.start_page.StartScreen
+import com.example.bystudents4students.ui.user_profile.UserProfileScreen
+import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -77,7 +77,6 @@ fun AppNavHost(
                 }
             )
         }
-
         composable(
             route = "profileCreation/{userId}/{facultyId}/{universityId}",
             arguments = listOf(
@@ -124,9 +123,9 @@ fun AppNavHost(
             }
         }
 
-        composable("create") {
+        composable(AppDestinations.CREATE_MEETING_ROUTE) {
             CreateMeetingScreen(
-                //onNavigateBack = { navController.popBackStack() }
+                navController = navController
             )
         }
 
@@ -153,10 +152,14 @@ fun AppNavHost(
 
         composable(
             route = AppDestinations.USER_PROFILE_ROUTE,
-            arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
-        ) {
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { navBackStackEntry ->
+
+            val viewModel: UserProfileViewModel = hiltViewModel(navBackStackEntry)
+
             UserProfileScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                viewModel = viewModel
             )
         }
 
@@ -174,17 +177,37 @@ fun AppNavHost(
                 }
             )
         }
+
         composable(
             route = AppDestinations.ACTIVE_MEETING_DETAILS_ROUTE,
             arguments = listOf(
-                navArgument("meetingId") { type = NavType.IntType }
+                navArgument(MEETING_ID_ARG) { type = NavType.IntType }
+            )
+        ) {
+            MeetingDetailsScreen(
+                navController = navController,
+                onNavigateBack = { navController.popBackStack() },
+                onEditClick = { meetingId ->
+                    navController.navigate(
+                        AppDestinations.editMeetingRouteWithArg(meetingId)
+                    )
+                }
+            )
+        }
+
+        composable(
+            route = AppDestinations.EDIT_MEETING_ROUTE,
+            arguments = listOf(
+                navArgument(MEETING_ID_ARG) { type = NavType.IntType }
             )
         ) { backStackEntry ->
-            val meetingId = backStackEntry.arguments?.getInt("meetingId") ?: 0
-            ActiveMeetingDetailsScreen(
-                meetingId = meetingId,
+
+            val meetingId =
+                backStackEntry.arguments!!.getInt(MEETING_ID_ARG)
+
+            EditMeetingScreen(
                 navController = navController,
-                onNavigateBack = { navController.popBackStack() }
+                meetingId = meetingId
             )
         }
 
@@ -219,6 +242,7 @@ fun AppNavHost(
             arguments = listOf(navArgument(USER_ID_ARG) { type = NavType.IntType })
         ) {
             BlockedUsersScreen(
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -244,6 +268,13 @@ fun AppNavHost(
                 }
             )
         }
-
+        composable("notifications") {
+            NotificationsScreen (
+                onNavigateBack = { navController.popBackStack() },
+                onViewMeeting = { meetingId ->
+                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                }
+            )
+        }
     }
 }

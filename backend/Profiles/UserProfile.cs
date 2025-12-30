@@ -24,8 +24,11 @@ namespace backend.Profiles
             .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
 
             CreateMap<User, MeetingParticipantDto>()
-            .ForMember(d => d.UserId, o => o.MapFrom(s => s.Id));
-        
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.University, opt => opt.MapFrom(src => src.University != null ? src.University.Name : null))
+                .ForMember(dest => dest.Faculty, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))
+                .ForMember(dest => dest.ProfileImageUrl, opt => opt.MapFrom(src => src.ProfileImage));
+
 
             CreateMap<User, RecommendedUserDto>()
                 .ForMember(d => d.UserId, opt => opt.MapFrom(s => s.Id))
@@ -36,6 +39,9 @@ namespace backend.Profiles
                 .ForMember(d => d.StudyProgramName, opt => opt.MapFrom(s => s.StudyProgram.Name))
                 .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name));
 
+            CreateMap<User, BlockedUserDTO>()
+            .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))
+            .ForMember(dest => dest.UniversityName, opt => opt.MapFrom(src => src.University != null ? src.University.Name : null));
         }
     }
 }

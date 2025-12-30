@@ -192,7 +192,7 @@ private fun UserRatingCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (participant.profileImage.isNullOrBlank()) {
+                if (participant.profileImageUrl.isNullOrBlank()) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
@@ -201,7 +201,7 @@ private fun UserRatingCard(
                     )
                 } else {
                     AsyncImage(
-                        model = participant.profileImage,
+                        model = participant.profileImageUrl,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp).clip(CircleShape)
                     )
