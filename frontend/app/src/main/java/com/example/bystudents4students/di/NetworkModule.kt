@@ -13,6 +13,7 @@ import com.example.bystudents4students.data.helpers.AuthAuthentificator
 import com.example.bystudents4students.data.helpers.AuthInterceptor
 import com.example.bystudents4students.data.repository.RatingRepository
 import com.example.bystudents4students.data.repository.RatingRepositoryImpl
+import com.example.bystudents4students.data.api.CityApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -147,5 +148,15 @@ object NetworkModule {
     ): RatingRepository {
         return RatingRepositoryImpl(ratingApi)
     }
+
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideCityApi(
+        @RegularRetrofit okHttpClient: OkHttpClient
+    ): CityApi {
+        return createRetrofit(okHttpClient).create(CityApi::class.java)
+    }
+
 
 }

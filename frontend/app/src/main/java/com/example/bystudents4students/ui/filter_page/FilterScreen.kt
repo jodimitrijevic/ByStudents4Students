@@ -94,14 +94,19 @@ fun FilterScreen(
 
             DropdownSimple(
                 label = "Godina studija",
-                options = (1..6).map { it.toString() },
+                options = when(uiState.selectedStudyLevel) {
+                    "BSc" -> listOf("1", "2", "3", "4","5","6")
+                    "MSc" -> listOf("1", "2")
+                    "IMAS" -> listOf("1", "2", "3")
+                    else -> emptyList()
+                },
                 selected = uiState.selectedStudyYear?.toString(),
                 onSelected = { viewModel.selectStudyYear(it?.toInt()) }
             )
 
             DropdownSimple(
                 label = "Pol",
-                options = listOf("Muški", "Ženski"),
+                options = listOf("Muški", "Ženski","Nije bitno"),
                 selected = uiState.selectedGender,
                 onSelected = viewModel::selectGender
             )
@@ -121,7 +126,7 @@ fun FilterScreen(
                 selectedItemId = uiState.selectedSubjectId,
                 itemId = { it.id },
                 itemLabel = { it.name },
-                enabled = uiState.selectedStudyProgramId != null,
+                enabled = uiState.selectedStudyProgramId != null && uiState.subjects.isNotEmpty(),
                 onItemSelected = viewModel::selectSubject
             )
 

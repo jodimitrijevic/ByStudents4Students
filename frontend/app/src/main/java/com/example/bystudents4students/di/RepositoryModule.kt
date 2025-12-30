@@ -1,5 +1,7 @@
 package com.example.bystudents4students.di
 
+import com.example.bystudents4students.data.repository.CityRepository
+import com.example.bystudents4students.data.repository.CityRepositoryImpl
 import com.example.bystudents4students.data.repository.FacultyRepository
 import com.example.bystudents4students.data.repository.FacultyRepositoryImpl
 import com.example.bystudents4students.data.repository.InterestRepository
@@ -64,4 +66,10 @@ abstract class RepositoryModule {
     abstract fun bindUniversityRepository(
         universityImpl: UniversityRepositoryImpl
     ): UniversityRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCityRepository(
+        impl: CityRepositoryImpl
+    ): CityRepository
 }

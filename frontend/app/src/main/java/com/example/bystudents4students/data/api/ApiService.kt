@@ -64,12 +64,6 @@ interface ApiService {
     suspend fun getRecommendedUsers(
         @Path("userId") userId: Int
     ): List<RecommendedUser>
- 
-    @GET("City")
-    suspend fun getCities(): List<City>
-
-    @GET("University")
-    suspend fun getUniversities(): List<University>
 
     @GET("Faculty/by-university/{universityId}")
     suspend fun getFacultiesByUniversity(

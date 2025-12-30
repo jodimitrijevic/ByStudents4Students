@@ -4,8 +4,13 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.repository.CityRepository
+import com.example.bystudents4students.data.repository.FacultyRepository
 import com.example.bystudents4students.data.repository.FilterRepository
+import com.example.bystudents4students.data.repository.InterestRepository
+import com.example.bystudents4students.data.repository.UniversityRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.scopes.ViewModelScoped
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -14,7 +19,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FilterViewModel @Inject constructor(
-    private val filterRepository: FilterRepository
+    private val filterRepository: FilterRepository,
+    private val universityRepository : UniversityRepository,
+    private val cityRepository: CityRepository,
+    private val facultyRepository: FacultyRepository,
+    //private val interestRepository: InterestRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FilterUiState())
@@ -27,9 +36,10 @@ class FilterViewModel @Inject constructor(
     private fun loadInitialData() {
         viewModelScope.launch {
             try {
-                val cities = filterRepository.getCities()
-                val universities = filterRepository.getUniversities()
-                val interests = filterRepository.getActivityTypes(2)
+                val cities = cityRepository.getAllCities()
+                val universities = universityRepository.getUniversities()
+                val faculties = facultyRepository.getAllFaculties()
+                val interests = filterRepository.getActivityTypes(2) //prepraviti
 
                 _uiState.update {
                     it.copy(
@@ -52,116 +62,216 @@ class FilterViewModel @Inject constructor(
     fun selectCity(cityId: Int?) {
         Log.d("FILTER", "City selected: $cityId")
 
-        _uiState.update {
-            it.copy(
-                selectedCityId = cityId
-            )
+        viewModelScope.launch {
+            val cityName = cityId?.let {
+                try {
+                    cityRepository.getCityById(it).name
+                } catch (e: Exception) {
+                    Log.e("Filter", "Greška prilikom uzimanja grada po id-u", e)
+                    null
+                }
+            }
+
+            _uiState.update { state ->
+                val allFaculties = facultyRepository.getAllFaculties()
+                val filteredFaculties = cityName?.let { name ->
+                    allFaculties.filter { it.cityName == name }
+                } ?: allFaculties
+
+                val filteredUniversities = state.universities.filter { uni ->
+                    filteredFaculties.any { it.universityName == uni.name }
+                }
+
+                val newSelectedFacultyId = state.selectedFacultyId?.takeIf { id ->
+                    filteredFaculties.any { it.id == id }
+                }
+                val newSelectedUniversityId = state.selectedUniversityId?.takeIf { id ->
+                    filteredUniversities.any { it.id == id }
+                }
+
+                state.copy(
+                    selectedCityId = cityId,
+                    faculties = filteredFaculties,
+                    universities = filteredUniversities,
+                    selectedFacultyId = newSelectedFacultyId,
+                    selectedUniversityId = newSelectedUniversityId,
+                    selectedStudyProgramId = null,
+                    studyPrograms = emptyList(),
+                    subjects = emptyList()
+                )
+            }
         }
     }
 
     fun selectUniversity(universityId: Int?) {
         Log.d("FILTER", "University selected: $universityId")
 
-        _uiState.update {
-            it.copy(
-                selectedUniversityId = universityId,
-                selectedFacultyId = null,
-                selectedStudyProgramId = null,
-                faculties = emptyList(),
-                studyPrograms = emptyList(),
-                subjects = emptyList()
-            )
-        }
-
-        universityId ?: return
-
         viewModelScope.launch {
-            try {
-                val faculties = filterRepository.getFaculties(universityId)
-                _uiState.update {
-                    it.copy(faculties = faculties)
+            val validFaculties = universityId?.let {
+                try {
+                    facultyRepository.getFacultiesByUniversity(it)
+                } catch (e: Exception) {
+                    Log.e("Filter", "Greška prilikom učitavanja fakulteta", e)
+                    emptyList()
                 }
-            } catch (e: Exception) {
-                Log.e("FILTER", "Error loading faculties", e)
+            } ?: emptyList()
+
+            _uiState.update { state ->
+                val validCities = state.cities.filter { city ->
+                    validFaculties.any { it.cityName == city.name }
+                }
+
+                val newSelectedFacultyId = if (state.selectedFacultyId != null &&
+                    validFaculties.any { it.id == state.selectedFacultyId }
+                ) state.selectedFacultyId else null
+
+                val newSelectedCityId = if (state.selectedCityId != null &&
+                    validCities.any { it.id == state.selectedCityId }
+                ) state.selectedCityId else null
+
+                val newSelectedStudyProgramId = if (newSelectedFacultyId != null) state.selectedStudyProgramId else null
+                val newSubjects = if (newSelectedFacultyId != null) state.subjects else emptyList()
+
+                state.copy(
+                    selectedUniversityId = universityId,
+                    faculties = validFaculties,
+                    cities = validCities,
+                    selectedFacultyId = newSelectedFacultyId,
+                    selectedCityId = newSelectedCityId,
+                    selectedStudyProgramId = newSelectedStudyProgramId,
+                    studyPrograms = if (newSelectedFacultyId != null) state.studyPrograms else emptyList(),
+                    subjects = newSubjects
+                )
             }
         }
     }
 
-    fun selectFaculty(facultyId: Int?) {
-        _uiState.update {
-            it.copy(
-                selectedFacultyId = facultyId,
-                selectedStudyProgramId = null,
-                studyPrograms = emptyList(),
-                subjects = emptyList()
-            )
-        }
 
-        facultyId ?: return
+
+    fun selectFaculty(facultyId: Int?) {
+        Log.d("FILTER", "Faculty selected: $facultyId")
 
         viewModelScope.launch {
+            _uiState.update { state ->
+                val selectedFaculty = state.faculties.firstOrNull { it.id == facultyId }
+
+                val newSelectedCityId = selectedFaculty?.let { faculty ->
+                    state.cities.firstOrNull { it.name == faculty.cityName }?.id
+                }
+
+                val newSelectedUniversityId = selectedFaculty?.let { faculty ->
+                    state.universities.firstOrNull { it.name == faculty.universityName }?.id
+                }
+
+                state.copy(
+                    selectedFacultyId = facultyId,
+                    selectedCityId = newSelectedCityId,
+                    selectedUniversityId = newSelectedUniversityId,
+                    selectedStudyProgramId = null,
+                    studyPrograms = emptyList(),
+                    subjects = emptyList()
+                )
+            }
+
+            facultyId ?: return@launch
+
             try {
                 val programs = filterRepository.getStudyPrograms(facultyId)
                 _uiState.update {
                     it.copy(studyPrograms = programs)
                 }
             } catch (e: Exception) {
-                Log.e("FILTER", "Error loading study programs", e)
+                Log.e("FILTER", "Greška prilikom učitavanja studijskih programa", e)
             }
         }
     }
+
 
 
     fun selectStudyProgram(programId: Int?) {
-        _uiState.update {
-            it.copy(
-                selectedStudyProgramId = programId,
-                subjects = emptyList()
-            )
-        }
-
-        programId ?: return
+        Log.d("Filter", "StudyProgram selected: $programId")
 
         viewModelScope.launch {
-            try {
-                val subjects = filterRepository.getSubjects(programId)
-                _uiState.update {
-                    it.copy(subjects = subjects)
+            _uiState.update { state ->
+                state.copy(
+                    selectedStudyProgramId = programId,
+                    subjects = emptyList()
+                )
+            }
+
+            if (programId != null) {
+                try {
+                    val subjects = filterRepository.getSubjects(programId)
+                    _uiState.update { state ->
+                        state.copy(subjects = subjects)
+                    }
+                } catch (e: Exception) {
+                    Log.e("Filter", "Greska prilikom ucitavanja predmeta", e)
                 }
-            } catch (e: Exception) {
-                Log.e("FILTER", "Error loading subjects", e)
             }
         }
     }
 
 
+
     fun selectStudyLevel(level: String?) {
-        _uiState.update { it.copy(selectedStudyLevel = level) }
+        Log.d("Filter", "Izabrana je godina studija: $level")
+        _uiState.update { state ->
+            state.copy(selectedStudyLevel = level)
+        }
     }
 
     fun selectStudyYear(year: Int?) {
-        _uiState.update { it.copy(selectedStudyYear = year) }
+        Log.d("Filter", "Izabrana je godina studija: $year")
+        _uiState.update { state ->
+            val level = state.selectedStudyLevel
+            if (level == null) {
+                Log.d("Filter", "Ne mozemo izabrati godinu studija ako nismo izabrali nivo studija")
+                state.copy(selectedStudyYear = null)
+            } else {
+                state.copy(selectedStudyYear = year)
+            }
+        }
     }
+
+
 
     fun selectGender(gender: String?) {
         val mapped = when (gender) {
-            "Muški" -> "Male"
-            "Ženski" -> "Female"
+            "Muški" -> "Muško"
+            "Ženski" -> "Žensko"
+            "Nije bitno" -> "Nije bitno"
             else -> null
         }
 
-        _uiState.update {
-            it.copy(selectedGender = mapped)
+        Log.d("Filter", "Gender selected: $mapped")
+        _uiState.update { state ->
+            state.copy(selectedGender = mapped)
         }
     }
 
     fun selectActivityType(activityTypeId: Int?) {
-        _uiState.update { it.copy(selectedActivityTypeId = activityTypeId) }
+        Log.d("Filter", "Activity type selected: $activityTypeId")
+        _uiState.update { state ->
+            state.copy(selectedActivityTypeId = activityTypeId)
+        }
     }
 
     fun selectSubject(subjectId: Int?) {
-        _uiState.update { it.copy(selectedSubjectId = subjectId) }
+        _uiState.update { state ->
+            if (state.selectedStudyProgramId == null) {
+                Log.d("Filter", "Ne mozete izabrati predmet bez studijskog programa")
+                state.copy(selectedSubjectId = null)
+            } else {
+                val validSubject = state.subjects.any { it.id == subjectId }
+                val newSelectedSubjectId = if (validSubject) subjectId else null
+
+                Log.d("Filter", "Subject selected: $newSelectedSubjectId")
+                state.copy(selectedSubjectId = newSelectedSubjectId)
+            }
+        }
     }
+
 
     fun buildFilterRequest(): FilterRequest {
         val state = _uiState.value
