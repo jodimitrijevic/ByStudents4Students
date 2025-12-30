@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.meeting_update
 
 import android.util.Log
+import android.webkit.URLUtil
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingUpdateDto
@@ -10,6 +11,7 @@ import com.example.bystudents4students.data.repository.SubjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,6 +24,9 @@ class UpdateMeetingViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(MeetingUpdateUiState())
     val uiState: StateFlow<MeetingUpdateUiState> = _uiState
+
+    private val _isLocationValid = MutableStateFlow(true)
+    val isLocationValid: StateFlow<Boolean> = _isLocationValid
 
     fun loadMeeting(meetingId: Int) {
         viewModelScope.launch {
@@ -41,6 +46,9 @@ class UpdateMeetingViewModel @Inject constructor(
                     val subjectResult = subjectId?.let { subjectRepository.getSubjectById(it) }
                     val subject = subjectResult?.getOrNull()
 
+                    val location = meeting.location
+                    val isOnline = isValidUrl(location)
+
                     _uiState.value = _uiState.value.copy(
                         id = meeting.id,
                         title = meeting.title,
@@ -48,8 +56,8 @@ class UpdateMeetingViewModel @Inject constructor(
                         date = meeting.date,
                         timeFrom = meeting.timeFrom,
                         timeTo = meeting.timeTo,
-                        location = meeting.location,
-                        isOnline = meeting.location.isNullOrEmpty(),
+                        location = location,
+                        isOnline = isOnline,
                         type = meeting.type,
                         groupType = meeting.groupType,
                         participantCount = meeting.participantCount,
@@ -58,6 +66,9 @@ class UpdateMeetingViewModel @Inject constructor(
                         isLoading = false,
                         errors = emptyMap()
                     )
+
+                    validateLocation(isOnline, location)
+
                 } else {
                     _uiState.value = _uiState.value.copy(
                         errorMessage = "Sastanak nije pronađen",
@@ -101,30 +112,29 @@ class UpdateMeetingViewModel @Inject constructor(
         }
     }
 
-    fun onLocationChange(newLocation: String) {
-        _uiState.value = _uiState.value.copy(location = newLocation)
-        if (!_uiState.value.isOnline) {
-            if (newLocation.isBlank()) {
-                addError("location", "Lokacija je obavezna ako sastanak nije online")
-            } else {
-                clearErrorIfValid("location", true)
-            }
+    fun isValidUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        return URLUtil.isValidUrl(url)
+    }
+
+    private fun validateLocation(isOnline: Boolean, location: String?) {
+        _isLocationValid.value = if (isOnline && !location.isNullOrBlank()) {
+            isValidUrl(location)
         } else {
-            clearErrorIfValid("location", true)
+            true
         }
     }
 
-    fun onIsOnlineChange(newValue: Boolean) {
-        _uiState.value = _uiState.value.copy(isOnline = newValue)
-        val location = _uiState.value.location ?: ""
+    fun setLocation(location: String) {
+        _uiState.update { it.copy(location = location) }
+        val isOnline = _uiState.value.isOnline
+        validateLocation(isOnline, location)
+    }
 
-        if (newValue) {
-            clearErrorIfValid("location", true)
-        } else {
-            if (location.isBlank()) {
-                addError("location", "Lokacija je obavezna ako sastanak nije online")
-            }
-        }
+    fun setIsOnline(isOnline: Boolean) {
+        _uiState.update { it.copy(isOnline = isOnline) }
+        val location = _uiState.value.location
+        validateLocation(isOnline, location)
     }
 
     fun onTypeChange(newType: String) {
@@ -237,6 +247,29 @@ class UpdateMeetingViewModel @Inject constructor(
         }
     }
 
+    fun loadRequests(meetingId: Int) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isRequestsLoading = true,
+                requestError = null
+            )
+
+            val result = repository.getMeetingRequests(meetingId)
+
+            _uiState.value = if (result.isSuccess) {
+                _uiState.value.copy(
+                    requests = result.getOrNull() ?: emptyList(),
+                    isRequestsLoading = false
+                )
+            } else {
+                _uiState.value.copy(
+                    isRequestsLoading = false,
+                    requestError = "Greška pri učitavanju zahteva"
+                )
+            }
+        }
+    }
+
     fun removeParticipant(meetingId: Int, userId: Int) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
@@ -270,6 +303,39 @@ class UpdateMeetingViewModel @Inject constructor(
         }
     }
 
+    fun removeRequest(meetingId: Int, userId: Int) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, successMessage = null)
+
+            val result = repository.removeRequest(meetingId, userId)
+
+            if (result.isSuccess) {
+                val updatedList = _uiState.value.requests.filterNot { it.userId == userId }
+                _uiState.value = _uiState.value.copy(
+                    requests = updatedList,
+                    isLoading = false,
+                    successMessage = "Zahtev uspešno uklonjen"
+                )
+                Log.i("UpdateMeetingVM", "Request $userId removed successfully from meeting $meetingId")
+            } else {
+                val exception = result.exceptionOrNull()
+                val errorMsg = when (exception) {
+                    null -> "Nepoznata greška pri brisanju zahteva"
+                    else -> {
+                        "Greška: ${exception::class.simpleName} - ${exception.message}"
+                    }
+                }
+
+                Log.e("UpdateMeetingVM", "Failed to remove request $userId from meeting $meetingId", exception)
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = errorMsg
+                )
+            }
+        }
+    }
+
     fun updateMeeting() {
         if (!validate()) return
 
@@ -287,8 +353,8 @@ class UpdateMeetingViewModel @Inject constructor(
                 timeFrom = timeFromFormatted,
                 timeTo = timeToFormatted,
                 date = s.date,
-                location = s.location ?: "",
-                isOnline = s.isOnline,
+                location = s.location,
+                isOnline = isValidUrl(s.location),  // koristi proveru URL-a ovde
                 groupType = s.groupType,
                 participantCount = s.participantCount,
                 type = s.type

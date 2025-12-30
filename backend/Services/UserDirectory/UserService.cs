@@ -190,5 +190,28 @@ namespace backend.Services.UserDirectory
 
             return score;
         }
+
+        public async Task<List<BlockedUserDTO>> GetBlockedUsersAsync(int userId)
+        {
+            var blockedUsers = await _repository.GetBlockedUsersAsync(userId);
+            return _mapper.Map<List<BlockedUserDTO>>(blockedUsers);
+        }
+
+        public async Task<List<BlockedUserDTO>> GetBlockerUsersAsync(int userId)
+        {
+            var blockerUsers = await _repository.GetBlockerUsersAsync(userId);
+            return _mapper.Map<List<BlockedUserDTO>>(blockerUsers);
+        }
+
+        public async Task<bool> UnblockUserAsync(int userId, int blockedUserId)
+        {
+            return await _repository.UnblockUserAsync(userId, blockedUserId);
+        }
+
+
+        public async Task<bool> BlockUserAsync(int userId, int blockedUserId)
+        {
+            return await _repository.BlockUserAsync(userId, blockedUserId);
+        }
     }
 }

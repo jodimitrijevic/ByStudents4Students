@@ -11,54 +11,50 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.common.DatePickerField
+import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.TimePickerField
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateMeetingScreen(
-  //  onNavigateBack: () -> Unit,
+    navController: NavHostController,
     viewModel: CreateMeetingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Kreiraj sastanak",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center
-                    )
-                },
-//                navigationIcon = {
-//                    IconButton(onClick = onNavigateBack) {
-//                        Icon(
-//                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-//                            contentDescription = "Nazad"
-//                        )
-//                    }
-//                }
+            CenterAlignedTopAppBar(
+                title = { Text("Kreiraj sastanak") },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            navController.popBackStack()
+                        }
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
+                    }
+                }
             )
+        },
+        bottomBar = {
+            BottomBar(navController = navController)
         }
-    ) { innerPadding ->
-
+    ){ innerPadding ->
 
         Column(
             modifier = Modifier
@@ -85,6 +81,7 @@ fun CreateMeetingContent(
 
     var timeError by rememberSaveable { mutableStateOf<String?>(null) }
     var dateError by rememberSaveable { mutableStateOf<String?>(null) }
+    var linkError by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun validateDateAndTime(timeFrom: String, timeTo: String, date: String): Pair<String?, String?> {
         var timeErr: String? = null
@@ -123,6 +120,14 @@ fun CreateMeetingContent(
         dateError = dError
     }
 
+    LaunchedEffect(uiState.location, uiState.isOnline) {
+        linkError = if (uiState.isOnline && uiState.location.isNotBlank() && !viewModel.isValidUrl(uiState.location)) {
+            "Uneti link nije validan"
+        } else {
+            null
+        }
+    }
+
     val subjectRequired =
         uiState.selectedActivityType?.name in listOf("Učenje", "Projekat")
 
@@ -134,7 +139,8 @@ fun CreateMeetingContent(
                 uiState.date.isNotBlank() &&
                 (!subjectRequired || uiState.selectedSubject != null) &&
                 timeError == null &&
-                dateError == null
+                dateError == null &&
+                linkError == null
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
@@ -248,20 +254,41 @@ fun CreateMeetingContent(
         }
 
         CardSection("Način sastanka") {
-
-            DropdownField(
-                label = "Način sastanka",
-                options = listOf("Onlajn", "Uživo"),
-                selectedOption = uiState.meetingMode ?: "",
-                onSelect = viewModel::setMeetingMode
+            MeetingModeToggle(
+                isOnline = uiState.isOnline,
+                onModeChange = viewModel::setIsOnline
             )
 
-            if (uiState.meetingMode == "Uživo") {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val isLocationValid by viewModel.isLocationValid.collectAsState()
+
+            if (uiState.isOnline) {
+                OutlinedTextField(
+                    value = uiState.location,
+                    onValueChange = { newValue ->
+                        viewModel.setLocation(newValue)
+                    },
+                    label = { Text("Unesite link za onlajn sastanak") },
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = !isLocationValid,
+                    singleLine = true,
+                )
+                if (!isLocationValid) {
+                    Text(
+                        text = "Uneti link nije validan",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                    )
+                }
+            } else {
                 OutlinedTextField(
                     value = uiState.location,
                     onValueChange = viewModel::setLocation,
-                    label = { Text("Lokacija") },
-                    modifier = Modifier.fillMaxWidth()
+                    label = { Text("Lokacija sastanka") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
                 )
             }
         }
@@ -328,21 +355,6 @@ fun CreateMeetingContent(
             }
         }
 
-        Button(
-            onClick = {
-                errorMessage = null
-                successMessage = null
-                viewModel.createMeeting(
-                    onSuccess = { successMessage = "Sastanak uspešno kreiran!" },
-                    onError = { errorMessage = it }
-                )
-            },
-            enabled = isFormValid,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Kreiraj sastanak")
-        }
-
         AnimatedVisibility(
             visible = errorMessage != null,
             enter = fadeIn(),
@@ -366,6 +378,21 @@ fun CreateMeetingContent(
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
+
+        Button(
+            onClick = {
+                errorMessage = null
+                successMessage = null
+                viewModel.createMeeting(
+                    onSuccess = { successMessage = "Sastanak uspešno kreiran!" },
+                    onError = { errorMessage = it }
+                )
+            },
+            enabled = isFormValid,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Kreiraj sastanak")
+        }
     }
 }
 
@@ -385,7 +412,6 @@ fun CardSection(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = {
                 Text(
                     text = title,

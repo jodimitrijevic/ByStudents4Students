@@ -7,6 +7,7 @@ import com.example.bystudents4students.data.model.MeetingUpdateDto
 import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
+import com.example.bystudents4students.data.model.MeetingViewDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -49,8 +50,22 @@ interface MeetingApi {
     @GET("Meeting/history/{userId}")
     suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
     @GET("Meeting/active/{userId}")
-    suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
+    suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingViewDto>
     @GET("Meeting/{id}")
-    suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
+    suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingViewDto
+
+    @GET("Meeting/{id}")
+    suspend fun getMeetingDetails2(@Path("id") meetingId: Int): MeetingHistoryDetails
+
+    @GET("Meeting/{meetingId}/requests")
+    suspend fun getMeetingRequests(
+        @Path("meetingId") meetingId: Int
+    ): List<MeetingParticipantDto>
+
+    @DELETE("Meeting/{meetingId}/requests/{userId}")
+    suspend fun removeRequest(
+        @Path("meetingId") meetingId: Int,
+        @Path("userId") userId: Int
+    ): Response<Unit>
 
 }

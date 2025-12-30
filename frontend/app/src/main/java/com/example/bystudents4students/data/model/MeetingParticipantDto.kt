@@ -6,5 +6,5 @@ data class MeetingParticipantDto(
     val lastName: String,
     val university: String?,
     val faculty: String?,
-    val profileImage: String?
+    val profileImageUrl: String?
 )

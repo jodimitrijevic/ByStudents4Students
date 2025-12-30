@@ -2,6 +2,11 @@
 {
     public class BlockedUserDTO
     {
-        public int BlockedUserId { get; set; }
+        public int Id { get; set; }
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? FacultyName { get; set; }
+        public string? UniversityName { get; set; }
+        public string? ProfileImage { get; set; }
     }
 }

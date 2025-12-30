@@ -1,4 +1,4 @@
-using backend.DTOs.UserDirectory;
+﻿using backend.DTOs.UserDirectory;
 using backend.Services.UserDirectory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -94,5 +94,39 @@ namespace backend.Controllers
             return Ok(users);
         }
 
+
+        [HttpGet("{userId}/blocked")]
+        public async Task<IActionResult> GetBlockedUsers(int userId)
+        {
+            var blockedUsers = await _service.GetBlockedUsersAsync(userId);
+            return Ok(blockedUsers);
+        }
+
+        [HttpGet("{userId}/blockers")]
+        public async Task<IActionResult> GetBlockerUsers(int userId)
+        {
+            var blockerUsers = await _service.GetBlockerUsersAsync(userId);
+            return Ok(blockerUsers);
+        }
+
+        [HttpDelete("{userId}/blocked/{blockedUserId}")]
+        public async Task<IActionResult> UnblockUser(int userId, int blockedUserId)
+        {
+            var result = await _service.UnblockUserAsync(userId, blockedUserId);
+            if (!result)
+                return NotFound("Korisnik nije pronadjen ili nije blokiran.");
+
+            return NoContent();
+        }
+
+        [HttpPost("{userId}/blocked/{blockedUserId}")]
+        public async Task<IActionResult> BlockUser(int userId, int blockedUserId)
+        {
+            var result = await _service.BlockUserAsync(userId, blockedUserId);
+            if (!result)
+                return BadRequest("Neuspešno blokiranje korisnika.");
+
+            return NoContent();
+        }
     }
 }

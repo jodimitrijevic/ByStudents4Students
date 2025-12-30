@@ -11,8 +11,9 @@ namespace backend.Services.UserDirectory
         Task<bool> DeleteAsync(int id);
         Task<List<RecommendedUserDto>> GetRecommendedUsersAsync(int userId);
         Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId,RecommendedUserFilterDto filters);
-        //Task<List<UserDTO>> GetBlockedUsersAsync(int blockerId);
-        //Task BlockUserAsync(int blockerId, int blockedId);
-        //Task UnblockUserAsync(int blockerId, int blockedId);
+        Task<List<BlockedUserDTO>> GetBlockedUsersAsync(int userId);
+        Task<List<BlockedUserDTO>> GetBlockerUsersAsync(int userId);
+        Task<bool> UnblockUserAsync(int userId, int blockedUserId);
+        Task<bool> BlockUserAsync(int userId, int blockedUserId);
     }
 }

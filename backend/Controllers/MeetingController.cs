@@ -40,12 +40,10 @@ namespace backend.Controllers
 
             try
             {
-                // Service vraća Meeting entitet
                 var meeting = await _service.CreateMeetingAsync(dto);
 
                 Console.WriteLine($"[CONTROLLER] Meeting created: ID={meeting.Id}");
 
-                // ✅ Konvertuj u DTO pre slanja response-a!
                 var meetingDto = _mapper.Map<MeetingDetailsDto>(meeting);
 
                 Console.WriteLine($"[CONTROLLER] Returning DTO");
@@ -76,14 +74,14 @@ namespace backend.Controllers
         }
 
         [HttpGet("history/{userId}")]
-        public async Task<ActionResult<List<MeetingDetailsDto>>> GetMeetingHistory(int userId)
+        public async Task<ActionResult<List<MeetingViewDTO>>> GetMeetingHistory(int userId)
         {
             var meetings = await _service.GetMeetingHistoryForUserAsync(userId);
             return Ok(meetings);
         }
 
         [HttpGet("active/{userId}")]
-        public async Task<ActionResult<List<MeetingDetailsDto>>> GetActiveMeetings(int userId)
+        public async Task<ActionResult<List<MeetingViewDTO>>> GetActiveMeetings(int userId)
         {
             var meetings = await _service.GetActiveMeetingsForUserAsync(userId);
             return Ok(meetings);
@@ -111,5 +109,23 @@ namespace backend.Controllers
             if (!success) return NotFound();
             return NoContent();
         }
+
+        [HttpGet("{meetingId}/requests")]
+        public async Task<ActionResult<List<MeetingParticipantDto>>> GetRequests(int meetingId)
+        {
+            return Ok(await _service.GetRequestsAsync(meetingId));
+        }
+
+        [HttpDelete("{meetingId}/requests/{userId}")]
+        public async Task<IActionResult> RemoveRequest(int meetingId, int userId)
+        {
+            var success = await _service.RemoveRequestAsync(meetingId, userId);
+
+            if (!success)
+                return NotFound("Učesnik ili sastanak nisu pronađeni.");
+
+            return NoContent();
+        }
+
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,9 +24,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.rememberAsyncImagePainter
 import com.example.bystudents4students.data.model.UserProfile
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun UserProfileScreen(
     onNavigateBack: () -> Unit,
@@ -54,6 +56,7 @@ fun UserProfileScreen(
             BottomNavigationBar()
         }
     ) { paddingValues ->
+
         if (uiState.isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -104,7 +107,13 @@ fun UserProfileScreen(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         // Akcije
-                        ActionButtons()
+                        ActionButtons(
+                            profile = profile,
+                            blockedUserIds = uiState.blockedUserIds,
+                            onBlockUser = { userIdToBlock ->
+                                viewModel.blockUser(userIdToBlock)
+                            }
+                        )
 
                         Spacer(modifier = Modifier.height(16.dp))
                     }
@@ -116,6 +125,18 @@ fun UserProfileScreen(
 
 @Composable
 fun ProfileHeaderCard(profile: UserProfile) {
+    val baseUrl = "http://10.0.2.2:5049"
+
+    val profileImageUrl = remember(profile.imageUrl) {
+        when {
+            profile.imageUrl.isNullOrBlank() -> null
+            profile.imageUrl.startsWith("http") -> profile.imageUrl
+            else -> baseUrl + profile.imageUrl
+        }
+    }
+
+    val painter = rememberAsyncImagePainter(model = profileImageUrl)
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -130,7 +151,6 @@ fun ProfileHeaderCard(profile: UserProfile) {
             Box(
                 contentAlignment = Alignment.BottomEnd
             ) {
-                // Placeholder za sliku
                 Box(
                     modifier = Modifier
                         .size(100.dp)
@@ -138,10 +158,21 @@ fun ProfileHeaderCard(profile: UserProfile) {
                         .background(Color(0xFFBBDEFB)),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (profile.imageUrl != null) {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
+                    if (profileImageUrl != null) {
+                        androidx.compose.foundation.Image(
+                            painter = painter,
+                            contentDescription = "Profilna slika",
+                            modifier = Modifier
+                                .size(100.dp)
+                                .clip(CircleShape)
+                        )
                     } else {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp))
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(60.dp)
+                        )
                     }
                 }
 
@@ -183,14 +214,14 @@ fun ProfileHeaderCard(profile: UserProfile) {
             profile.status?.let {
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    color = if(it == "Active") Color(0xFFE8F5E9) else Color(0xFFEEEEEE),
+                    color = if (it == "Active") Color(0xFFE8F5E9) else Color(0xFFEEEEEE),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         text = it,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if(it == "Active") Color(0xFF2E7D32) else Color.Gray
+                        color = if (it == "Active") Color(0xFF2E7D32) else Color.Gray
                     )
                 }
             }
@@ -368,10 +399,14 @@ fun ReputationRow(label: String, value: Double?) {
 }
 
 @Composable
-fun ActionButtons() {
+fun ActionButtons(
+    profile: UserProfile,
+    blockedUserIds: Set<Int>,
+    onBlockUser: (Int) -> Unit
+) {
     Column {
         OutlinedButton(
-            onClick = { /* TODO */ },
+            onClick = { /* TODO: prijavi korisnika */ },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2196F3))
@@ -383,15 +418,17 @@ fun ActionButtons() {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(
-            onClick = { /* TODO */ },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
-        ) {
-            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Blokiraj")
+        if (profile.id !in blockedUserIds) {
+            Button(
+                onClick = { onBlockUser(profile.id) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+            ) {
+                Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Blokiraj")
+            }
         }
     }
 }

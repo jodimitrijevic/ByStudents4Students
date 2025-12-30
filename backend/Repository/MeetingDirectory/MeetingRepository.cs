@@ -98,39 +98,15 @@ namespace backend.Repository.MeetingDirectory
 
         public async Task<List<Meeting>> GetActiveMeetingsForUserAsync(int userId)
         {
-            var now = DateTime.Now;
-            var today = DateOnly.FromDateTime(now);
-            var currentTime = TimeOnly.FromDateTime(now);
+            var nowDate = DateOnly.FromDateTime(DateTime.Now);
+            var nowTime = TimeOnly.FromDateTime(DateTime.Now);
 
-            Console.WriteLine($"[ACTIVE] Getting meetings for userId: {userId}");
-            Console.WriteLine($"[ACTIVE] Current: {now}, Today: {today}, Time: {currentTime}");
-
-            // Prvo, uzmi SVE sastanke za ovog korisnika bez filtera
-            var allUserMeetings = await _context.Meetings
-                .Include(m => m.Subject)
-                .Include(m => m.User)
-                .Include(m => m.UsersNavigation) // ✅ Ovo mapira na MeetingUser tabelu
-                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+            return await _context.Meetings
+                .Where(m =>
+                    (m.Date > nowDate || (m.Date == nowDate && m.TimeTo >= nowTime)) &&
+                    m.UsersNavigation.Any(u => u.Id == userId)
+                )
                 .ToListAsync();
-
-            Console.WriteLine($"[ACTIVE] Found {allUserMeetings.Count} total meetings for user {userId}");
-
-            foreach (var m in allUserMeetings)
-            {
-                var isFuture = m.Date > today || (m.Date == today && m.TimeFrom > currentTime);
-                Console.WriteLine($"[ACTIVE] Meeting {m.Id}: '{m.Title}' - Date: {m.Date}, Time: {m.TimeFrom}-{m.TimeTo}, IsFuture: {isFuture}");
-            }
-
-            // Sada filtriraj za buduće
-            var futureMeetings = allUserMeetings
-                .Where(m => m.Date > today || (m.Date == today && m.TimeFrom > currentTime))
-                .OrderBy(m => m.Date)
-                .ThenBy(m => m.TimeFrom)
-                .ToList();
-
-            Console.WriteLine($"[ACTIVE] Returning {futureMeetings.Count} future meetings");
-
-            return futureMeetings;
         }
 
         public async Task<Meeting?> GetByIdForUpdateAsync(int id)
@@ -142,6 +118,9 @@ namespace backend.Repository.MeetingDirectory
         {
             var meeting = await _context.Meetings
                 .Include(m => m.UsersNavigation)
+                .ThenInclude(u => u.Faculty)      
+                .Include(m => m.UsersNavigation)
+                .ThenInclude(u => u.University)    
                 .FirstOrDefaultAsync(m => m.Id == meetingId);
 
             return meeting?.UsersNavigation.ToList() ?? new List<User>();
@@ -167,5 +146,36 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
+
+        public async Task<List<User>> GetRequestsAsync(int meetingId)
+        {
+            var meeting = await _context.Meetings
+            .Include(m => m.Users)
+            .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            return meeting?.Users.ToList() ?? new List<User>();
+        }
+
+        public async Task<bool> RemoveRequestAsync(int meetingId, int userId)
+        {
+            var meeting = await _context.Meetings
+                .Include(m => m.Users)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null)
+                return false;
+
+            var user = meeting.Users
+                .FirstOrDefault(u => u.Id == userId);
+
+            if (user == null)
+                return false;
+
+            meeting.Users.Remove(user);
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
+
     }
 }

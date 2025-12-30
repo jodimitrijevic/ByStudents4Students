@@ -8,7 +8,7 @@ import com.example.bystudents4students.ui.navigation.AppDestinations
 sealed class BottomNavItem(
     val route: String,
     val icon: ImageVector,
-    val label: String
+    val label: String,
 ) {
     object Home : BottomNavItem(
         route = AppDestinations.HOME_ROUTE,
@@ -23,7 +23,7 @@ sealed class BottomNavItem(
     )
 
     object Create : BottomNavItem(
-        route = "create",
+        route = AppDestinations.CREATE_MEETING_ROUTE,
         icon = Icons.Default.AddCircle,
         label = "Kreiraj"
     )

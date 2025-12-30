@@ -1,117 +1,274 @@
 package com.example.bystudents4students.ui.meeting_details
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.rememberAsyncImagePainter
+import com.example.bystudents4students.ui.common.BottomBar
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavController
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.data.model.MeetingParticipantDto
+import com.example.bystudents4students.data.model.UserProfile
+import com.example.bystudents4students.ui.common.getActivityIcon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeetingDetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
     navController: NavController,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onEditClick: (Int) -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val meeting by viewModel.meeting.collectAsState()
+    val admin by viewModel.adminProfile.collectAsState()
+    val participants by viewModel.participants.collectAsState()
+    val interestName by viewModel.interestName.collectAsState()
+    val subjectName by viewModel.subjectName.collectAsState()
+    val canEdit by viewModel.canEdit.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val error by viewModel.error.collectAsState()
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Detalji sastanka",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { Text("Detalji sastanka", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Nazad")
                     }
                 }
             )
         },
-        bottomBar = {
-            BottomBar(navController = navController)
-        }
+        bottomBar = { BottomBar(navController = navController) }
     ) { paddingValues ->
-        val details = uiState.meetingDetails
-        if (uiState.isLoading) {
+
+        if (isLoading) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues), contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
-        } else if (uiState.error != null) {
+            return@Scaffold
+        }
+
+        if (error != null) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues), contentAlignment = Alignment.Center
             ) {
-                Text("Došlo je do greške: ${uiState.error}")
+                Text("Došlo je do greške: $error", color = MaterialTheme.colorScheme.error)
             }
-        } else if (details != null) {
-            DetailsContent(
-                meeting = details,
+            return@Scaffold
+        }
+
+        meeting?.let { details ->
+            Column(
                 modifier = Modifier
                     .padding(paddingValues)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
-            )
-        } else {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
             ) {
-                Text("Nema dostupnih detalja o sastanku.")
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.White
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    AdminInfo(admin = admin, modifier = Modifier.padding(16.dp))
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.White
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = details.title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(12.dp))
+
+                        ActivityTypeRow(interestName, Modifier.padding(bottom = 12.dp))
+
+                        if (!subjectName.isNullOrEmpty()) {
+                            DetailRow(label = "Predmet:", value = subjectName)
+                        }
+
+                        DetailRow(label = "Pol:", value = details.gender)
+                        DetailRow(label = "Datum:", value = details.date)
+                        DetailRow(label = "Vreme:", value = "${details.timeFrom} - ${details.timeTo}")
+                        DetailRow(label = "Lokacija:", value = details.location)
+                        DetailRow(label = "Tip grupe:", value = details.groupType)
+                        DetailRow(label = "Broj učesnika:", value = details.participantCount.toString())
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.White
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Učesnici (${participants.size}):",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(12.dp))
+
+                        if (participants.isEmpty()) {
+                            Text("Nema učesnika.", style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.heightIn(max = 250.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                userScrollEnabled = true
+                            ) {
+                                items(participants) { participant ->
+                                    ParticipantItem(participant)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                if (canEdit) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Button(
+                            onClick = { meeting?.id?.let { onEditClick(it) } }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Uredi sastanak",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = "Uredi sastanak")
+                        }
+                    }
+                }
             }
+        } ?: Box(
+            Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Nema dostupnih detalja o sastanku.")
         }
     }
 }
 
 @Composable
-fun DetailsContent(meeting: MeetingHistoryDetails, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Detalji sastanka",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+fun AdminInfo(admin: UserProfile?, modifier: Modifier = Modifier) {
+    val baseUrl = "http://192.168.1.10:5049"
+    val profileImageUrl = when {
+        admin?.imageUrl.isNullOrBlank() -> null
+        admin!!.imageUrl!!.startsWith("http") -> admin.imageUrl
+        else -> baseUrl + admin.imageUrl
+    }
 
-                DetailRow(label = "Naziv:", value = meeting.title)
-                DetailRow(label = "Tip aktivnosti:", value = meeting.type)
-                DetailRow(label = "Predmet:", value = meeting.subject)
-                DetailRow(label = "Preferirani pol:", value = meeting.gender)
-                DetailRow(label = "Vreme:", value = "${meeting.date}, ${meeting.timeFrom} - ${meeting.timeTo}")
-                DetailRow(label = "Lokacija:", value = meeting.location)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+    ) {
+        if (profileImageUrl == null) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Default admin icon",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(40.dp)
+                )
             }
+        } else {
+            AsyncImage(
+                model = profileImageUrl,
+                contentDescription = "Profilna slika admina",
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(Modifier.width(16.dp))
 
+        Column {
+            Text(
+                text = "${admin?.firstName ?: "Nepoznat"} ${admin?.lastName ?: ""}",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            if (!admin?.universityName.isNullOrEmpty()) {
+                Text(
+                    text = admin.universityName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (!admin?.facultyName.isNullOrEmpty()) {
+                Text(
+                    text = admin.facultyName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
@@ -120,37 +277,114 @@ fun DetailRow(label: String, value: String?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            modifier = Modifier.width(130.dp)
         )
-        Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = value ?: "Nije specificirano",
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun PreviewMeetingDetailsScreen() {
-    DetailsContent(
-        meeting = MeetingHistoryDetails(
-            id = 1,
-            title = "Projekat iz Matematike 2",
-            subject = "Integralni račun",
-            type = "Grupni rad",
-            location = "Univerzitetska biblioteka",
-            gender = "Bez preferencije",
-            date = "12. maj 2023",
-            timeFrom = "14:00",
-            timeTo = "16:00"
+fun ActivityTypeRow(activityName: String?, modifier: Modifier = Modifier) {
+    val icon = getActivityIcon(activityName)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = activityName ?: "Tip aktivnosti",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp)
         )
-    )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = activityName ?: "Nepoznat tip aktivnosti",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+fun ParticipantItem(participant: MeetingParticipantDto) {
+    val baseUrl = "http://10.0.2.2:5049"
+    val profileImageUrl = when {
+        participant.profileImageUrl.isNullOrBlank() -> null
+        participant.profileImageUrl.startsWith("http") -> participant.profileImageUrl
+        else -> baseUrl + participant.profileImageUrl
+    }
+
+    val painter = rememberAsyncImagePainter(model = profileImageUrl)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(12.dp)
+        ) {
+            if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Default avatar",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = profileImageUrl,
+                    contentDescription = "${participant.firstName} ${participant.lastName}",
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column {
+                Text(
+                    text = "${participant.firstName} ${participant.lastName}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = participant.university?.takeIf { it.isNotBlank() } ?: "Nepoznato univerzitet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = participant.faculty?.takeIf { it.isNotBlank() } ?: "Nepoznat fakultet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }

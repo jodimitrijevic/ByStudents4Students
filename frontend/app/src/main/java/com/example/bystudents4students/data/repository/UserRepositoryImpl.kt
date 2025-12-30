@@ -7,15 +7,12 @@ import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
-import com.example.bystudents4students.data.model.BlockedUser
+import com.example.bystudents4students.data.model.BlockedUserDto
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.di.AuthRetrofit
 import com.example.bystudents4students.di.RegularRetrofit
 import com.example.bystudents4students.data.model.FilterRequest
-import com.example.bystudents4students.data.model.MeetingHistory
-import com.example.bystudents4students.data.model.MeetingHistoryDetails
-import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.RecommendedUser
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -158,16 +155,6 @@ class UserRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-    override suspend fun getBlockedUsers(userId: Int): List<BlockedUser> {
-        return apiService.getBlockedUsers(userId)
-    }
-
-    override suspend fun unblockUser(blockerId: Int, blockedId: Int) {
-        val response = apiService.unblockUser(blockerId, blockedId)
-        if (!response.isSuccessful) {
-            throw Exception("API greška pri odblokiranju: ${response.code()}")
-        }
-    }
 
     override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser>{
         return apiService.getRecommendedUsers(userId);
@@ -180,5 +167,41 @@ class UserRepositoryImpl @Inject constructor(
             userId = userId,
             filter = filter
         )
+    }
+
+    override suspend fun getBlockedUsers(userId: Int): Result<List<BlockedUserDto>> =
+        runCatching {
+            apiService.getBlockedUsers(userId)
+        }
+
+    override suspend fun getUsersWhoBlockedMe(userId: Int): Result<List<BlockedUserDto>> =
+        runCatching {
+            apiService.getUsersWhoBlockedMe(userId)
+        }
+
+    override suspend fun unblockUser(userId: Int, blockedUserId: Int): Result<Unit> {
+        return try {
+            val response = apiService.unblockUser(userId, blockedUserId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Greška: ${response.code()} ${response.message()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun blockUser(userId: Int, blockedUserId: Int): Result<Unit> {
+        return try {
+            val response = apiService.blockUser(userId, blockedUserId)
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Neuspešno blokiranje korisnika: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }
