@@ -47,6 +47,12 @@ public partial class User
 
     public int TotalRatings { get; set; }
 
+    public string? FcmToken { get; set; }
+
+    public virtual ICollection<AppNotification> AppNotificationReceivers { get; set; } = new List<AppNotification>();
+
+    public virtual ICollection<AppNotification> AppNotificationSenders { get; set; } = new List<AppNotification>();
+
     public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
 
     public virtual Faculty? Faculty { get; set; }

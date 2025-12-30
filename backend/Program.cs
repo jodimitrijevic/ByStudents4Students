@@ -6,6 +6,7 @@ using backend.Repository.CityDirectory;
 using backend.Repository.FacultyDirectory;
 using backend.Repository.InterestCategoryDirectory;
 using backend.Repository.MeetingDirectory;
+using backend.Repository.NotificationDirectory;
 using backend.Repository.RatingDirectory;
 using backend.Repository.StudyProgramDirectory;
 using backend.Repository.SubjectDirectory;
@@ -17,11 +18,14 @@ using backend.Services.CityDirectory;
 using backend.Services.EmailDirectory;
 using backend.Services.FacultyDirectory;
 using backend.Services.MeetingDirectory;
+using backend.Services.NotificationDirectory;
 using backend.Services.RatingDirectory;
 using backend.Services.StudyProgramDirectory;
 using backend.Services.SubjectDirectory;
 using backend.Services.UniversityDirectory;
 using backend.Services.UserDirectory;
+using FirebaseAdmin;
+using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +37,10 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+FirebaseApp.Create(new AppOptions()
+{
+    Credential = GoogleCredential.FromFile("firebase-auth.json") 
+});
 
 builder.Services.AddControllers();
 
@@ -69,6 +77,8 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
+builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<IStudyProgramService, StudyProgramService>();
@@ -104,6 +114,8 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.Services.AddScoped<IRatingRepository, RatingRepository>();
 builder.Services.AddScoped<IRatingService, RatingService>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 var app = builder.Build();
 

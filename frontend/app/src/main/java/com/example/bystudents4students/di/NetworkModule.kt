@@ -6,6 +6,7 @@ import com.example.bystudents4students.data.api.FacultyApi
 import com.example.bystudents4students.data.api.InterestApi
 import com.example.bystudents4students.data.api.MeetingApi
 import com.example.bystudents4students.data.api.RatingApi
+import com.example.bystudents4students.data.api.NotificationApi
 import com.example.bystudents4students.data.api.StudyProgramApi
 import com.example.bystudents4students.data.api.SubjectApi
 import com.example.bystudents4students.data.api.UniversityApi
@@ -146,6 +147,13 @@ object NetworkModule {
         @RegularRetrofit ratingApi: RatingApi
     ): RatingRepository {
         return RatingRepositoryImpl(ratingApi)
+    }
+
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideNotificationApi(@RegularRetrofit okHttpClient: OkHttpClient): NotificationApi {
+        return createRetrofit(okHttpClient).create(NotificationApi::class.java)
     }
 
 }

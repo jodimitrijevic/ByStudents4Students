@@ -30,6 +30,7 @@ import com.example.bystudents4students.ui.meeting_history.HistoryScreen
 import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
 import com.example.bystudents4students.ui.meeting_update.EditMeetingScreen
 import com.example.bystudents4students.ui.my_profile.MyProfileScreen
+import com.example.bystudents4students.ui.notifications.NotificationsScreen
 import com.example.bystudents4students.ui.profile_creation.ProfileCreationScreen
 import com.example.bystudents4students.ui.register_email.EmailRegistrationScreen
 import com.example.bystudents4students.ui.register_password.RegisterPasswordScreen
@@ -76,7 +77,6 @@ fun AppNavHost(
                 }
             )
         }
-
         composable(
             route = "profileCreation/{userId}/{facultyId}/{universityId}",
             arguments = listOf(
@@ -268,6 +268,13 @@ fun AppNavHost(
                 }
             )
         }
-
+        composable("notifications") {
+            NotificationsScreen (
+                onNavigateBack = { navController.popBackStack() },
+                onViewMeeting = { meetingId ->
+                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                }
+            )
+        }
     }
 }
