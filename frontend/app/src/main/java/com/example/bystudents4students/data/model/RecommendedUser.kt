@@ -8,5 +8,6 @@ data class RecommendedUser(
     val facultyName: String,
     val studyProgramName: String,
     val cityName: String,
-    val matchScore: Double
+    val matchScore: Double,
+    val status: String?
 )

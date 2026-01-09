@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.RecommendedUser
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import coil.compose.rememberAsyncImagePainter
 
 @Composable
@@ -44,7 +46,7 @@ fun RecommendedUserItem(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if(profileImageUrl != null){
+            if (profileImageUrl != null) {
                 androidx.compose.foundation.Image(
                     painter = painter,
                     contentDescription = "Profilna slika",
@@ -52,7 +54,7 @@ fun RecommendedUserItem(
                         .size(50.dp)
                         .clip(CircleShape)
                 )
-            } else{
+            } else {
                 Icon(
                     Icons.Default.Person,
                     contentDescription = null,
@@ -63,10 +65,33 @@ fun RecommendedUserItem(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = "${user.firstName} ${user.lastName}",
+            Column(
                 modifier = Modifier.weight(1f)
-            )
+            ) {
+                Text(
+                    text = "${user.firstName} ${user.lastName}"
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .background(statusToColor(user.status), shape = CircleShape)
+                    )
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Text(
+                        text = user.status ?: "N/A",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = statusToColor(user.status)
+                    )
+                }
+            }
 
             OutlinedButton(
                 onClick = { onUserClick(user.userId) }
@@ -74,5 +99,14 @@ fun RecommendedUserItem(
                 Text("Detalji")
             }
         }
+    }
+}
+
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }

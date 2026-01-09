@@ -264,25 +264,6 @@ fun ProfileHeader(
 
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = (-4).dp, y = 4.dp)
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(statusColor(status))
-                    .border(2.dp, Color.White, CircleShape)
-                    .clickable {
-                        Toast
-                            .makeText(
-                                context,
-                                status ?: "Nedostupan",
-                                Toast.LENGTH_SHORT
-                            )
-                            .show()
-                    }
-            )
-
-            Box(
-                modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = 4.dp, y = 4.dp)
                     .size(32.dp)
@@ -308,6 +289,34 @@ fun ProfileHeader(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable {
+                    Toast.makeText(
+                        context,
+                        status ?: "Status nije postavljen",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(statusColor(status))
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Text(
+                    text = status ?: "Status nije postavljen",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+            }
         }
     }
 }
