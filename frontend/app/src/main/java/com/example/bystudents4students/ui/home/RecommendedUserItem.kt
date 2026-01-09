@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.home
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,14 +25,8 @@ fun RecommendedUserItem(
     user: RecommendedUser,
     onUserClick: (Int) -> Unit
 ) {
-    val baseUrl = "http://10.0.2.2:5049"
-
     val profileImageUrl = remember(user.profileImage) {
-        when {
-            user.profileImage.isNullOrBlank() -> null
-            user.profileImage.startsWith("http") -> user.profileImage
-            else -> baseUrl + user.profileImage
-        }
+        user.profileImage.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)

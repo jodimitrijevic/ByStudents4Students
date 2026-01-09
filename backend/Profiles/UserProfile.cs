@@ -34,7 +34,6 @@ namespace backend.Profiles
                 .ForMember(d => d.UserId, opt => opt.MapFrom(s => s.Id))
                 .ForMember(d => d.FirstName, opt => opt.MapFrom(s => s.FirstName))
                 .ForMember(d => d.LastName, opt => opt.MapFrom(s => s.LastName))
-                .ForMember(d => d.ProfileImage, opt => opt.MapFrom(s => s.ProfileImage))
                 .ForMember(d => d.FacultyName, opt => opt.MapFrom(s => s.Faculty.Name))
                 .ForMember(d => d.StudyProgramName, opt => opt.MapFrom(s => s.StudyProgram.Name))
                 .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name))

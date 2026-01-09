@@ -211,7 +211,6 @@ fun ProfileHeader(
     status: String?
 ) {
     val context = LocalContext.current
-    val baseUrl = "http://10.0.2.2:5049"
 
     var imageUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -228,9 +227,10 @@ fun ProfileHeader(
     val displayImageUrl = when {
         imageUri != null -> imageUri.toString()
         selectedImageFile != null -> Uri.fromFile(selectedImageFile).toString()
-        profile?.imageUrl != null -> "$baseUrl${profile.imageUrl}"
+        !profile?.imageUrl.isNullOrBlank() -> profile.imageUrl
         else -> null
     }
+
 
     Row(
         modifier = Modifier.fillMaxWidth(),

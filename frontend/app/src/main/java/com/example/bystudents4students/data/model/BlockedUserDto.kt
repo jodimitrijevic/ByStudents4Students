@@ -8,5 +8,6 @@ data class BlockedUserDto(
     val lastName: String?,
     val facultyName: String?,
     val universityName: String?,
-    val profileImage: String?
+    val profileImage: String?,
+    val status: String?
 )

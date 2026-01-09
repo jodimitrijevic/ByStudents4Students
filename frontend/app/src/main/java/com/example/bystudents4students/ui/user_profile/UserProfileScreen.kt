@@ -125,15 +125,10 @@ fun UserProfileScreen(
 
 @Composable
 fun ProfileHeaderCard(profile: UserProfile) {
-    val baseUrl = "http://10.0.2.2:5049"
     val statusColor = statusToColor(profile.status)
 
     val profileImageUrl = remember(profile.imageUrl) {
-        when {
-            profile.imageUrl.isNullOrBlank() -> null
-            profile.imageUrl.startsWith("http") -> profile.imageUrl
-            else -> baseUrl + profile.imageUrl
-        }
+        profile.imageUrl.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)

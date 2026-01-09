@@ -11,12 +11,14 @@ namespace backend.Services.UserDirectory
         private readonly IUserRepository _repository;
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
+        private readonly string _baseUrl;
 
-        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context)
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
+            _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
@@ -30,7 +32,14 @@ namespace backend.Services.UserDirectory
             var user = await _repository.GetByIdAsync(id);
             if (user == null) return null;
 
-            return _mapper.Map<UserDTO>(user);
+            var userDto = _mapper.Map<UserDTO>(user);
+
+            if (!string.IsNullOrEmpty(userDto.ProfileImage) && !userDto.ProfileImage.StartsWith("http"))
+            {
+                userDto.ProfileImage = _baseUrl.TrimEnd('/') + "/" + userDto.ProfileImage.TrimStart('/');
+            }
+
+            return userDto;
         }
 
         public async Task<UserDTO> CreateAsync(UserCreateDTO dto)
@@ -121,6 +130,12 @@ namespace backend.Services.UserDirectory
             {
                 var dto = _mapper.Map<RecommendedUserDto>(candidate);
                 dto.MatchScore = CalculateMatchScore(candidate, currentUser);
+
+                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
+                }
+
                 result.Add(dto);
             }
 
@@ -142,6 +157,12 @@ namespace backend.Services.UserDirectory
             {
                 var dto = _mapper.Map<RecommendedUserDto>(u);
                 dto.MatchScore = CalculateMatchScore(u, currentUser);
+
+                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
+                }
+
                 return dto;
             });
 
@@ -194,7 +215,18 @@ namespace backend.Services.UserDirectory
         public async Task<List<BlockedUserDTO>> GetBlockedUsersAsync(int userId)
         {
             var blockedUsers = await _repository.GetBlockedUsersAsync(userId);
-            return _mapper.Map<List<BlockedUserDTO>>(blockedUsers);
+            var dtos = _mapper.Map<List<BlockedUserDTO>>(blockedUsers);
+
+            foreach (var dto in dtos)
+            {
+                if (!string.IsNullOrWhiteSpace(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl.TrimEnd('/') + dto.ProfileImage;
+                }
+            }
+
+            return dtos;
+
         }
 
         public async Task<List<BlockedUserDTO>> GetBlockerUsersAsync(int userId)
