@@ -74,17 +74,22 @@ fun ProfileCreationScreen(
                         modifier = Modifier.padding(start = 16.dp, top = 8.dp)
                     )
                 }
+                uiState.successMessage?.let { success ->
+                    Text(
+                        text = success,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, top = 8.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
-                    onClick = {
-                        if (uiState.isFormValid) {
-                            viewModel.submitProfile(userId = userId, context = context)
-                        } else {
-                            viewModel.setGeneralErrorMessage("Molimo popunite sva obavezna polja.")
-                        }
-                    },
+                    onClick = { viewModel.submitProfile(userId, context) },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = uiState.isFormValid && !uiState.isLoading
+                    enabled = !uiState.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(if (uiState.isLoading) "Čuvanje..." else "Sačuvaj i nastavi")
                 }
@@ -105,7 +110,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -114,18 +119,16 @@ fun ProfileCreationScreen(
                     ProfileImagePicker(
                         imageUri = uiState.profileImageUri,
                         onPickImage = {
-                            viewModel.setProfileImageTouched()
                             launcher.launch("image/*")
                         },
                         onRemoveImage = {
                             viewModel.setProfileImage(null)
-                            viewModel.setProfileImageTouched()
                         }
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    if (uiState.profileImageTouched && uiState.profileImageUri == null) {
+                    if (uiState.hasSubmittedAttempt && uiState.profileImageUri == null) {
                         Text(
                             text = uiState.profileImageError ?: "Profilna slika je obavezna",
                             color = MaterialTheme.colorScheme.error,
@@ -184,7 +187,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     DropdownField(
@@ -210,6 +213,12 @@ fun ProfileCreationScreen(
                         selectedOption = uiState.gender,
                         onSelect = { viewModel.setGender(it) }
                     )
+                    DropdownField(
+                        label = "Status",
+                        options = uiState.availableStatuses,
+                        selectedOption = uiState.userStatus,
+                        onSelect = { viewModel.setStatus(it) }
+                    )
                 }
             }
 
@@ -218,7 +227,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     InterestsSelection(
@@ -248,7 +257,7 @@ fun ProfileImagePicker(
                 .size(120.dp)
                 .clip(CircleShape)
                 .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                .clickable(enabled = imageUri == null) { onPickImage() } // može samo ako slike nema
+                .clickable(enabled = imageUri == null) { onPickImage() }
                 .align(Alignment.Center),
             contentAlignment = Alignment.Center
         ) {

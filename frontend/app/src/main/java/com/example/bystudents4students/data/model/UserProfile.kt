@@ -24,5 +24,5 @@ data class UserProfile(
     val rating3: Double?,
     val status: String?,
     val interestNames: List<String>?,
-    val interestIds: List<Int>?
+    val interestIds: List<Int>?,
 )

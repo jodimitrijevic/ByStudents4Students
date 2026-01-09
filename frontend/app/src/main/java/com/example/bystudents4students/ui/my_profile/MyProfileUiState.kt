@@ -42,5 +42,12 @@ data class MyProfileUiState(
 
     // Validation errors
     val firstNameError: String? = null,
-    val lastNameError: String? = null
+    val lastNameError: String? = null,
+
+    val userStatus: String = "Nedostupan",
+    val availableStatuses: List<String> = listOf(
+        "Dostupan za učenje",
+        "Dostupan za kafu/druženje",
+        "Nedostupan"
+    )
 )

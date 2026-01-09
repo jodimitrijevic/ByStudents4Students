@@ -54,6 +54,7 @@ class UserRepositoryImpl @Inject constructor(
         data["studyYear"] = profileRequest.studyYear.toString().toPart()
         data["studyLevel"] = profileRequest.studyLevel.toPart()
         profileRequest.gender?.let { data["gender"] = it.toPart() }
+        data["status"] = profileRequest.status.toPart()
 
         profileRequest.interestIds.forEachIndexed { index, interestId ->
             data["interestIds[$index]"] = interestId.toString().toPart()

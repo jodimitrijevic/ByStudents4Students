@@ -1,9 +1,11 @@
 package com.example.bystudents4students.ui.my_profile
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -119,7 +121,8 @@ fun MyProfileScreen(
                 ProfileHeader(
                     profile = uiState.userProfile,
                     selectedImageFile = uiState.selectedImageFile,
-                    onImageSelected = viewModel::onImageSelected
+                    onImageSelected = viewModel::onImageSelected,
+                    status = uiState.userStatus
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -191,11 +194,21 @@ fun MyProfileScreen(
     }
 }
 
+fun statusColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF4CAF50)
+        "Dostupan za kafu/druženje" -> Color(0xFFFFC107)
+        "Nedostupan" -> Color(0xFFE53935)
+        else -> Color(0xFFE53935)
+    }
+}
+
 @Composable
 fun ProfileHeader(
     profile: UserProfile?,
     selectedImageFile: File?,
-    onImageSelected: (File?) -> Unit
+    onImageSelected: (File?) -> Unit,
+    status: String?
 ) {
     val context = LocalContext.current
     val baseUrl = "http://10.0.2.2:5049"
@@ -248,6 +261,25 @@ fun ProfileHeader(
                     )
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-4).dp, y = 4.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(statusColor(status))
+                    .border(2.dp, Color.White, CircleShape)
+                    .clickable {
+                        Toast
+                            .makeText(
+                                context,
+                                status ?: "Nedostupan",
+                                Toast.LENGTH_SHORT
+                            )
+                            .show()
+                    }
+            )
 
             Box(
                 modifier = Modifier
@@ -333,6 +365,18 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
                 selectedValue = uiState.gender,
                 options = uiState.genders,
                 onValueSelected = viewModel::onGenderChange
+            )
+
+            DropdownSelector(
+                label = "Status dostupnosti",
+                selectedValue = if (uiState.userStatus.isBlank())
+                    "Izaberite status"
+                else
+                    uiState.userStatus,
+                options = uiState.availableStatuses,
+                onValueSelected = { selectedStatus ->
+                    viewModel.onStatusChange(selectedStatus)
+                }
             )
         }
     }

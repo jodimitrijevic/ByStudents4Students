@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.my_profile
 
 import android.util.Log
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
@@ -64,7 +65,8 @@ class MyProfileViewModel @Inject constructor(
                         universityName = profile.universityName ?: "",
                         facultyId = profile.facultyId,
                         selectedInterestIds = profile.interestIds ?: emptyList(),
-                        interestCategories = interestsByCategory
+                        interestCategories = interestsByCategory,
+                        userStatus = profile.status ?: "Nedostupan"
                     )
                 }
 
@@ -343,7 +345,8 @@ class MyProfileViewModel @Inject constructor(
                     studyLevel = state.selectedStudyLevel,
                     studyYear = state.selectedStudyYear,
                     gender = state.gender,
-                    interestIds = state.selectedInterestIds
+                    interestIds = state.selectedInterestIds,
+                    status = state.userStatus
                 )
 
                 val response = userRepository.updateUserProfile(
@@ -383,5 +386,9 @@ class MyProfileViewModel @Inject constructor(
 
     fun clearMessages() {
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+
+    fun onStatusChange(status: String) {
+        _uiState.update { it.copy(userStatus = status) }
     }
 }
