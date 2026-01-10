@@ -8,6 +8,8 @@ import com.example.bystudents4students.data.repository.CityRepository
 import com.example.bystudents4students.data.repository.FacultyRepository
 import com.example.bystudents4students.data.repository.FilterRepository
 import com.example.bystudents4students.data.repository.InterestRepository
+import com.example.bystudents4students.data.repository.StudyProgramRepository
+import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UniversityRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.scopes.ViewModelScoped
@@ -23,6 +25,8 @@ class FilterViewModel @Inject constructor(
     private val universityRepository : UniversityRepository,
     private val cityRepository: CityRepository,
     private val facultyRepository: FacultyRepository,
+    private val subjectRepository: SubjectRepository,
+    private val studyProgramRepository: StudyProgramRepository,
     //private val interestRepository: InterestRepository
 ) : ViewModel() {
 
@@ -45,6 +49,7 @@ class FilterViewModel @Inject constructor(
                     it.copy(
                         cities = cities,
                         universities = universities,
+                        faculties = faculties,
                         interests = interests
                     )
                 }
@@ -96,6 +101,7 @@ class FilterViewModel @Inject constructor(
                     selectedFacultyId = newSelectedFacultyId,
                     selectedUniversityId = newSelectedUniversityId,
                     selectedStudyProgramId = null,
+                    selectedSubjectId = null,
                     studyPrograms = emptyList(),
                     subjects = emptyList()
                 )
@@ -139,6 +145,7 @@ class FilterViewModel @Inject constructor(
                     selectedFacultyId = newSelectedFacultyId,
                     selectedCityId = newSelectedCityId,
                     selectedStudyProgramId = newSelectedStudyProgramId,
+                    selectedSubjectId = null,
                     studyPrograms = if (newSelectedFacultyId != null) state.studyPrograms else emptyList(),
                     subjects = newSubjects
                 )
@@ -168,6 +175,7 @@ class FilterViewModel @Inject constructor(
                     selectedCityId = newSelectedCityId,
                     selectedUniversityId = newSelectedUniversityId,
                     selectedStudyProgramId = null,
+                    selectedSubjectId = null,
                     studyPrograms = emptyList(),
                     subjects = emptyList()
                 )
@@ -176,7 +184,8 @@ class FilterViewModel @Inject constructor(
             facultyId ?: return@launch
 
             try {
-                val programs = filterRepository.getStudyPrograms(facultyId)
+                val programs = studyProgramRepository.getStudyProgramsByFaculty(facultyId)
+                Log.d("Medicinski", "Study programs for faculty $facultyId: $programs")
                 _uiState.update {
                     it.copy(studyPrograms = programs)
                 }
@@ -195,22 +204,32 @@ class FilterViewModel @Inject constructor(
             _uiState.update { state ->
                 state.copy(
                     selectedStudyProgramId = programId,
+                    selectedSubjectId = null,
                     subjects = emptyList()
                 )
             }
 
-            if (programId != null) {
-                try {
-                    val subjects = filterRepository.getSubjects(programId)
-                    _uiState.update { state ->
-                        state.copy(subjects = subjects)
-                    }
-                } catch (e: Exception) {
-                    Log.e("Filter", "Greska prilikom ucitavanja predmeta", e)
+            if (programId == null) return@launch
+
+            try {
+                val subjects = subjectRepository.getSubjectsByProgram(programId)
+                Log.d("Filter", "Fetched subjects: $subjects")
+                _uiState.update { state ->
+                    state.copy(
+                        subjects = subjects
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("Filter", "Greska prilikom ucitavanja predmeta", e)
+                _uiState.update { state ->
+                    state.copy(subjects = emptyList())
                 }
             }
         }
     }
+
+
+
 
 
 
@@ -258,19 +277,18 @@ class FilterViewModel @Inject constructor(
     }
 
     fun selectSubject(subjectId: Int?) {
-        _uiState.update { state ->
-            if (state.selectedStudyProgramId == null) {
-                Log.d("Filter", "Ne mozete izabrati predmet bez studijskog programa")
-                state.copy(selectedSubjectId = null)
-            } else {
-                val validSubject = state.subjects.any { it.id == subjectId }
-                val newSelectedSubjectId = if (validSubject) subjectId else null
-
-                Log.d("Filter", "Subject selected: $newSelectedSubjectId")
-                state.copy(selectedSubjectId = newSelectedSubjectId)
-            }
+    _uiState.update { state ->
+        val selected = if (state.selectedStudyProgramId == null) {
+            null
+        } else {
+            state.subjects.firstOrNull { it.id == subjectId }?.id
         }
+
+        Log.d("Filter", "Subject selected: $selected")
+        state.copy(selectedSubjectId = selected)
     }
+}
+
 
 
     fun buildFilterRequest(): FilterRequest {
