@@ -1,9 +1,12 @@
 package com.example.bystudents4students.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.modifier.modifierLocalConsumer
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
@@ -31,7 +34,23 @@ fun HomeScreen(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
                 userProfileImage = uiState.currentUser?.imageUrl,
                 onFilterClick = onFilterClick,
-                onNotificationsClick =   { navController.navigate("notifications") }
+                onNotificationsClick =   { navController.navigate("notifications") },
+                actions = {
+                    if (filters != null) {
+                        OutlinedButton(
+                            onClick = { sharedFilterViewModel.clearFilters() },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .height(36.dp)
+                                .padding(end = 8.dp)
+                        ) {
+                            Text("Poništi filtere")
+                        }
+                    }
+                }
             )
         },
         bottomBar = {BottomBar(navController)}

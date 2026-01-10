@@ -23,7 +23,8 @@ fun HomeTopBar(
     userProfileImage: String?,
     onMapClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
-    onFilterClick: () -> Unit = {}
+    onFilterClick: () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
     val baseUrl = "http://10.0.2.2:5049"
     val profileImageUrl = remember(userProfileImage){
@@ -104,6 +105,7 @@ fun HomeTopBar(
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
+            actions()
         }
     )
 }
