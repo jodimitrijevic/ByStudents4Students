@@ -10,8 +10,9 @@ data class MeetingUpdateResponse(
     val timeTo: String,
     val date: String,
     val isOnline: Boolean,
-    val location: String?,
+    val location: String,
     val groupType: String,
     val participantCount: Int,
     val type: String,
+    val userId: Int
 )

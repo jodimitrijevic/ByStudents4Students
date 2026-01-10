@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -283,26 +286,36 @@ fun EditMeetingScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else {
-                    Column {
-                        uiState.participants.forEachIndexed { index, participant ->
-                            ParticipantRow(
-                                participant = participant,
-                                onRemoveClick = {
-                                    viewModel.removeParticipant(
-                                        meetingId = meetingId,
-                                        userId = participant.userId
-                                    )
+                    val adminUserId = uiState.adminUserId
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Column {
+                            uiState.participants.forEachIndexed { index, participant ->
+                                ParticipantRow(
+                                    participant = participant,
+                                    isAdmin = participant.userId == adminUserId,
+                                    onRemoveClick = {
+                                        viewModel.removeParticipant(
+                                            meetingId = meetingId,
+                                            userId = participant.userId
+                                        )
+                                    }
+                                )
+                                if (index < uiState.participants.lastIndex) {
+                                    Spacer(modifier = Modifier.height(8.dp))
                                 }
-                            )
-                            if (index < uiState.participants.lastIndex) {
-                                Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
                     }
                 }
             }
 
-            CardSection(title = " Zahtevi za učestvovanje") {
+            CardSection(title = "Zahtevi za učestvovanje") {
                 if (uiState.isRequestsLoading) {
                     CircularProgressIndicator()
                 }
@@ -321,19 +334,26 @@ fun EditMeetingScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else {
-                    Column {
-                        uiState.requests.forEachIndexed { index, request ->
-                            ParticipantRow(
-                                participant = request,
-                                onRemoveClick = {
-                                    viewModel.removeRequest(
-                                        meetingId = meetingId,
-                                        userId = request.userId
-                                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Column {
+                            uiState.requests.forEachIndexed { index, request ->
+                                ParticipantRow(
+                                    participant = request,
+                                    onRemoveClick = {
+                                        viewModel.removeRequest(
+                                            meetingId = meetingId,
+                                            userId = request.userId
+                                        )
+                                    }
+                                )
+                                if (index < uiState.requests.lastIndex) {
+                                    Spacer(modifier = Modifier.height(8.dp))
                                 }
-                            )
-                            if (index < uiState.requests.lastIndex) {
-                                Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
                     }
@@ -411,76 +431,111 @@ fun DropdownSelector(
 @Composable
 fun ParticipantRow(
     participant: MeetingParticipantDto,
+    isAdmin: Boolean = false,
     onRemoveClick: () -> Unit
 ) {
-    val baseUrl = "http://10.0.2.2:5049"
-    val profileImageUrl = when {
-        participant.profileImageUrl.isNullOrBlank() -> null
-        participant.profileImageUrl!!.startsWith("http") -> participant.profileImageUrl
-        else -> baseUrl + participant.profileImageUrl
+    val profileImageUrl = remember(participant.profileImageUrl) {
+        participant.profileImageUrl.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+    Card(
+        modifier = Modifier
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(12.dp)
+        ) {
+            Box(modifier = Modifier.size(48.dp)) {
+                if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Default avatar",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = profileImageUrl,
+                        contentDescription = "${participant.firstName} ${participant.lastName}",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(statusToColor(participant.status))
+                        .align(Alignment.BottomEnd)
+                        .offset(x = (-2).dp, y = (-2).dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Profilna slika nije dostupna",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    text = "${participant.firstName} ${participant.lastName}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = participant.university?.takeIf { it.isNotBlank() }
+                        ?: "Nepoznato univerzitet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = participant.faculty?.takeIf { it.isNotBlank() }
+                        ?: "Nepoznat fakultet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (!isAdmin) {
+                IconButton(
+                    onClick = onRemoveClick,
                     modifier = Modifier.size(32.dp)
-                )
-            }
-        } else {
-            AsyncImage(
-                model = profileImageUrl,
-                contentDescription = "${participant.firstName} ${participant.lastName}",
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "${participant.firstName} ${participant.lastName}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (!participant.university.isNullOrEmpty()) {
-                Text(
-                    text = participant.university,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (!participant.faculty.isNullOrEmpty()) {
-                Text(
-                    text = participant.faculty,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Ukloni učesnika",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
+    }
+}
 
-        IconButton(onClick = onRemoveClick) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Ukloni učesnika",
-                tint = MaterialTheme.colorScheme.error
-            )
-        }
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }

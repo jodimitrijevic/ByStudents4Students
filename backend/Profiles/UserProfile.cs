@@ -26,8 +26,8 @@ namespace backend.Profiles
             CreateMap<User, MeetingParticipantDto>()
                 .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.University, opt => opt.MapFrom(src => src.University != null ? src.University.Name : null))
-                .ForMember(dest => dest.Faculty, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))
-                .ForMember(dest => dest.ProfileImageUrl, opt => opt.MapFrom(src => src.ProfileImage));
+                .ForMember(dest => dest.Faculty, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null));
+
 
 
             CreateMap<User, RecommendedUserDto>()

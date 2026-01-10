@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.active_meetings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -213,7 +215,10 @@ fun ActiveMeetingItem(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    AdminProfileImage(imageUrl = admin.imageUrl)
+                    AdminProfileImage(
+                        imageUrl = admin.imageUrl,
+                        status = admin.status
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
@@ -243,39 +248,63 @@ fun ActiveMeetingItem(
 }
 
 @Composable
-fun AdminProfileImage(imageUrl: String?) {
-    val baseUrl = "http://10.0.2.2:5049"
-    val profileImageUrl = when {
-        imageUrl.isNullOrBlank() -> null
-        imageUrl.startsWith("http") -> imageUrl
-        else -> baseUrl + imageUrl
+fun AdminProfileImage(
+    imageUrl: String?,
+    status: String?
+) {
+    val profileImageUrl = remember(imageUrl) {
+        imageUrl?.takeIf { it.isNotBlank() }
     }
 
-    val painter = rememberAsyncImagePainter(model = profileImageUrl)
-
     Box(
-        modifier = Modifier
-            .size(80.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+        modifier = Modifier.size(80.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = "Default admin icon",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp)
-            )
-        } else {
-            AsyncImage(
-                model = profileImageUrl,
-                contentDescription = "Admin profilna slika",
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (profileImageUrl == null) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Default admin icon",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp)
+                )
+            } else {
+                AsyncImage(
+                    model = profileImageUrl,
+                    contentDescription = "Admin profilna slika",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
         }
+
+        Box(
+            modifier = Modifier
+                .size(14.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = (-2).dp, y = (-2).dp)
+                .clip(CircleShape)
+                .background(statusToColor(status))
+                .border(
+                    width = 2.dp,
+                    color = Color.White,
+                    shape = CircleShape
+                )
+        )
+    }
+}
+
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }

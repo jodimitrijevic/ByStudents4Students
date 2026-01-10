@@ -31,5 +31,6 @@ data class MeetingUpdateUiState(
     val requestError: String? = null,
 
 
-    val errors: Map<String, String> = emptyMap()
+    val errors: Map<String, String> = emptyMap(),
+    val adminUserId: Int? = null
 )
