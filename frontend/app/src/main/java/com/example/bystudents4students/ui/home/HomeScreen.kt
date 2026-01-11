@@ -8,6 +8,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @Composable
 fun HomeScreen(
@@ -31,7 +32,8 @@ fun HomeScreen(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
                 userProfileImage = uiState.currentUser?.imageUrl,
                 onFilterClick = onFilterClick,
-                onNotificationsClick =   { navController.navigate("notifications") }
+                onNotificationsClick =   { navController.navigate("notifications") },
+                onMapClick = { navController.navigate(AppDestinations.MAP_ROUTE) }
             )
         },
         bottomBar = {BottomBar(navController)}

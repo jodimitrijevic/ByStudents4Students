@@ -5,6 +5,8 @@ import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.BlockedUserDto
 import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.model.Map.NearbyUser
+import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.model.RecommendedUser
@@ -25,5 +27,7 @@ interface UserRepository {
     suspend fun getUsersWhoBlockedMe(userId: Int): Result<List<BlockedUserDto>>
     suspend fun unblockUser(userId: Int, blockedUserId: Int): Result<Unit>
     suspend fun blockUser(userId: Int, blockedUserId: Int): Result<Unit>
+    suspend fun getNearbyUsers(userId: Int, request: NearbyUsersRequest): List<NearbyUser>
+    suspend fun updateUserLocation(userId: Int, latitude: Double, longitude: Double): Result<Unit>
 
 }

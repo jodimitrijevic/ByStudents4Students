@@ -14,6 +14,9 @@ import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.di.AuthRetrofit
 import com.example.bystudents4students.di.RegularRetrofit
 import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.model.Map.LocationRequest
+import com.example.bystudents4students.data.model.Map.NearbyUser
+import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -225,6 +228,37 @@ class UserRepositoryImpl @Inject constructor(
             Log.d("FCM_SYNC", "Token uspešno sinhronizovan za usera: $userId")
         } catch (e: Exception) {
             Log.e("FCM_SYNC", "Greška pri sinhronizaciji tokena: ${e.message}")
+        }
+    }
+
+    override suspend fun getNearbyUsers(
+        userId: Int,
+        request: NearbyUsersRequest
+    ): List<NearbyUser> {
+        return try {
+            apiService.getNearbyUsers(userId, request)
+        } catch (e: Exception) {
+            throw Exception("Greška pri učitavanju korisnika u blizini", e)
+        }
+    }
+
+    override suspend fun updateUserLocation(
+        userId: Int,
+        latitude: Double,
+        longitude: Double
+    ): Result<Unit> {
+        return try {
+            val response = apiService.updateUserLocation(
+                userId,
+                LocationRequest(latitude, longitude)
+            )
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Neuspešno ažuriranje lokacije"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

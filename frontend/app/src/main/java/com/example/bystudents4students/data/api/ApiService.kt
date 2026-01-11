@@ -24,6 +24,9 @@ import retrofit2.Response
 import retrofit2.http.DELETE
 import retrofit2.http.Path
 import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.model.Map.LocationRequest
+import com.example.bystudents4students.data.model.Map.NearbyUser
+import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 
 interface ApiService {
     @Multipart
@@ -95,5 +98,17 @@ interface ApiService {
     suspend fun blockUser(
         @Path("userId") userId: Int,
         @Path("blockedUserId") blockedUserId: Int
+    ): Response<Unit>
+
+    @POST("User/{userId}/nearby")
+    suspend fun getNearbyUsers(
+        @Path("userId") userId: Int,
+        @Body request: NearbyUsersRequest
+    ): List<NearbyUser>
+
+    @PUT("User/{userId}/location")
+    suspend fun updateUserLocation(
+        @Path("userId") userId: Int,
+        @Body location: LocationRequest
     ): Response<Unit>
 }

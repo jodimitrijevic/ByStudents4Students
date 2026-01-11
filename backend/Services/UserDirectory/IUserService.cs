@@ -15,5 +15,7 @@ namespace backend.Services.UserDirectory
         Task<List<BlockedUserDTO>> GetBlockerUsersAsync(int userId);
         Task<bool> UnblockUserAsync(int userId, int blockedUserId);
         Task<bool> BlockUserAsync(int userId, int blockedUserId);
+        Task<List<NearbyUserDTO>> GetNearbyUsersAsync(int userId, NearbyUsersRequestDTO request);
+        Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude);
     }
 }
