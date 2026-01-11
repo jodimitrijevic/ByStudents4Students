@@ -89,13 +89,15 @@ class HomeViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        recommendedUsers = users
+                        recommendedUsers = users,
+                        errorMessage = if (users.isEmpty()) "Nema preporučenih korisnika trenutno." else null
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        recommendedUsers = emptyList(),
                         errorMessage = e.message
                             ?: "Greška pri učitavanju preporučenih korisnika"
                     )
@@ -119,13 +121,15 @@ class HomeViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        recommendedUsers = users
+                        recommendedUsers = users,
+                        errorMessage = if (users.isEmpty()) "Nema preporučenih korisnika za izabrane filtere." else null
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        recommendedUsers = emptyList(),
                         errorMessage = e.message ?: "Greška pri filtriranju"
                     )
                 }

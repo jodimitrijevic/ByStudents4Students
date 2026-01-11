@@ -72,7 +72,11 @@ fun HomeScreen(
 
                 else -> {
                     if (uiState.recommendedUsers.isEmpty()) {
-                        EmptyState()
+                        if(uiState.errorMessage != null){
+                            ErrorState(uiState.errorMessage!!)
+                        }else{
+                            EmptyState()
+                        }
                     } else {
                         RecommendedUsersList(
                             users = uiState.recommendedUsers,
