@@ -2,7 +2,10 @@ package com.example.bystudents4students.ui.common
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +27,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,155 +39,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import java.time.Instant
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TimePickerField(
-    label: String,
-    time: String,
-    onTimeSelected: (String) -> Unit
-) {
-    var showPicker by rememberSaveable { mutableStateOf(false) }
-
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            tonalElevation = 2.dp,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Text(
-                    text = if (time.isBlank()) "Izaberite vreme" else time,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (time.isBlank())
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    else
-                        MaterialTheme.colorScheme.onSurface
-                )
-
-                IconButton(onClick = { showPicker = true }) {
-                    Icon(
-                        imageVector = Icons.Default.AccessTime,
-                        contentDescription = "Izaberi vreme",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-    }
-
-    if (showPicker) {
-        val timeState = rememberTimePickerState()
-
-        Dialog(onDismissRequest = { showPicker = false }) {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                tonalElevation = 8.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    TimePicker(state = timeState)
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = { showPicker = false }) {
-                            Text("Poništi")
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(onClick = {
-                            val formatted =
-                                "%02d:%02d".format(timeState.hour, timeState.minute)
-                            onTimeSelected(formatted)
-                            showPicker = false
-                        }) {
-                            Text("OK")
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickerField(
+fun DatePickerBox(
     label: String,
     date: String,
-    onDateSelected: (String) -> Unit
+    onDateSelected: (String) -> Unit,
+    placeholderText: String = "Odaberite $label"
 ) {
-    var showPicker by rememberSaveable { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
 
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = date,
+            onValueChange = {},
+            readOnly = true,
+            enabled = true,
+            label = { Text(label) },
+            placeholder = { Text(placeholderText) },
+            trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            tonalElevation = 2.dp,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Text(
-                    text = if (date.isBlank()) "Izaberite datum" else date,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (date.isBlank())
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    else
-                        MaterialTheme.colorScheme.onSurface
-                )
-
-                IconButton(onClick = { showPicker = true }) {
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = "Izaberi datum",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { showPicker = true }
+                .background(Color.Transparent)
+        )
     }
 
     if (showPicker) {
@@ -210,6 +110,90 @@ fun DatePickerField(
             }
         ) {
             DatePicker(state = dateState)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerBox(
+    label: String,
+    time: String,
+    onTimeSelected: (String) -> Unit,
+    placeholderText: String = "Odaberite $label"
+) {
+    var showPicker by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = time,
+            onValueChange = {},
+            readOnly = true,
+            enabled = true,
+            label = { Text(label) },
+            placeholder = { Text(placeholderText) },
+            trailingIcon = { Icon(Icons.Default.AccessTime, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { showPicker = true }
+                .background(Color.Transparent)
+        )
+    }
+
+    if (showPicker) {
+        val timeState = rememberTimePickerState()
+
+        TimePickerDialog(
+            onCancel = { showPicker = false },
+            onConfirm = {
+                val formatted = "%02d:%02d".format(timeState.hour, timeState.minute)
+                onTimeSelected(formatted)
+                showPicker = false
+            }
+        ) {
+            TimePicker(state = timeState)
+        }
+    }
+}
+
+@Composable
+fun TimePickerDialog(
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Dialog(onDismissRequest = onCancel) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                content()
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onCancel) {
+                        Text("Poništi")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = onConfirm) {
+                        Text("OK")
+                    }
+                }
+            }
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.example.bystudents4students.ui.meeting_creation
 
+import android.os.Build
 import android.webkit.URLUtil
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
@@ -409,6 +411,7 @@ class CreateMeetingViewModel @Inject constructor(
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     fun formatDateToISO(date: String): String {
         return try {
             val localDate = java.time.LocalDate.parse(date)
@@ -418,6 +421,7 @@ class CreateMeetingViewModel @Inject constructor(
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     fun createMeeting(
         onSuccess: () -> Unit,
         onError: (String) -> Unit
@@ -427,7 +431,10 @@ class CreateMeetingViewModel @Inject constructor(
         clearError()
 
         if (ui.title.isBlank()) return onError("Naziv sastanka je obavezan")
+        if (ui.selectedType.isBlank()) return onError("Izaberi tip sastanka")
         if (ui.selectedActivityType == null) return onError("Izaberi tip aktivnosti")
+        if (ui.selectedGroupType.isNullOrBlank()) return onError("Izaberi tip grupe")
+        if (ui.selectedGender.isBlank()) return onError("Izaberi pol")
 
         if (ui.selectedActivityType.name in listOf("Učenje", "Projekat")) {
             if (ui.selectedUniversity == null) return onError("Izaberi univerzitet")
@@ -441,9 +448,17 @@ class CreateMeetingViewModel @Inject constructor(
         if (ui.isOnline == false && ui.location.isBlank())
             return onError("Lokacija je obavezna")
 
-        if (ui.isOnline == true && ui.location.isBlank())
-            return onError("Link sastanka je obavezan")
+        if (ui.isOnline == true) {
+            if (ui.location.isBlank()) return onError("Link sastanka je obavezan")
+            if (!isValidUrl(ui.location)) return onError("Uneti link nije validan")
+        }
 
+        val count = ui.participantCount
+        when (ui.selectedGroupType) {
+            "1-na-1" -> if (count != 2) return onError("Broj učesnika za 1-na-1 mora biti 2")
+            "Mala grupa" -> if (count !in 2..5) return onError("Broj učesnika za malu grupu mora biti između 2 i 5")
+            "Velika grupa" -> if (count < 6) return onError("Broj učesnika za veliku grupu mora biti najmanje 6")
+        }
 
         val formattedTimeFrom = formatTimeToHHmmss(ui.timeFrom)
         val formattedTimeTo = formatTimeToHHmmss(ui.timeTo)

@@ -12,18 +12,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bystudents4students.ui.common.BottomBar
-import com.example.bystudents4students.ui.common.DatePickerField
+import com.example.bystudents4students.ui.common.TimePickerBox
 import com.example.bystudents4students.ui.common.MeetingModeToggle
-import com.example.bystudents4students.ui.common.TimePickerField
+import com.example.bystudents4students.ui.common.DatePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
 import com.example.bystudents4students.ui.navigation.AppDestinations
 
@@ -60,10 +63,12 @@ fun CreateMeetingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ){
+            Spacer(modifier = Modifier.height(12.dp))
             CreateMeetingContent(uiState, viewModel)
         }
     }
@@ -83,13 +88,18 @@ fun CreateMeetingContent(
     var dateError by rememberSaveable { mutableStateOf<String?>(null) }
     var linkError by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun validateDateAndTime(timeFrom: String, timeTo: String, date: String): Pair<String?, String?> {
+    fun validateDateAndTime(
+        timeFrom: String,
+        timeTo: String,
+        date: String
+    ): Pair<String?, String?> {
         var timeErr: String? = null
         var dateErr: String? = null
 
         if (timeFrom.isNotBlank() && timeTo.isNotBlank()) {
             val fromParts = timeFrom.split(":").mapNotNull { it.toIntOrNull() }
             val toParts = timeTo.split(":").mapNotNull { it.toIntOrNull() }
+
             if (fromParts.size == 2 && toParts.size == 2) {
                 val fromMinutes = fromParts[0] * 60 + fromParts[1]
                 val toMinutes = toParts[0] * 60 + toParts[1]
@@ -106,6 +116,7 @@ fun CreateMeetingContent(
             } catch (e: Exception) {
                 null
             }
+
             if (selectedDate != null && selectedDate.isBefore(today)) {
                 dateErr = "Izabrani datum ne može biti u prošlosti"
             }
@@ -121,15 +132,16 @@ fun CreateMeetingContent(
     }
 
     LaunchedEffect(uiState.location, uiState.isOnline) {
-        linkError = if (uiState.isOnline && uiState.location.isNotBlank() && !viewModel.isValidUrl(uiState.location)) {
-            "Uneti link nije validan"
-        } else {
-            null
-        }
+        linkError =
+            if (uiState.isOnline &&
+                uiState.location.isNotBlank() &&
+                !viewModel.isValidUrl(uiState.location)
+            ) {
+                "Uneti link nije validan"
+            } else null
     }
 
-    val subjectRequired =
-        uiState.selectedActivityType?.name in listOf("Učenje", "Projekat")
+    val subjectRequired = uiState.selectedActivityType?.name in listOf("Učenje", "Projekat")
 
     val isFormValid =
         uiState.title.isNotBlank() &&
@@ -142,28 +154,42 @@ fun CreateMeetingContent(
                 dateError == null &&
                 linkError == null
 
+    val displayType = uiState.selectedType.ifBlank { "" }
+    val displayActivity = uiState.selectedActivityType?.name.orEmpty()
+    val displayUniversity = uiState.selectedUniversity?.name.orEmpty()
+    val displayFaculty = uiState.selectedFaculty?.name.orEmpty()
+    val displayStudyLevel = uiState.selectedStudyLevel ?: ""
+    val displayStudyProgram = uiState.selectedStudyProgram?.name.orEmpty()
+    val displayStudyYear = uiState.selectedStudyYear?.toString() ?: ""
+    val displaySubject = uiState.selectedSubject?.name.orEmpty()
+    val displayGroupType = uiState.selectedGroupType.orEmpty()
+    val displayGender = uiState.selectedGender.orEmpty()
+
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
-        CardSection("Osnovne informacije") {
-
+        UnifiedCardSection(
+            title = "Osnovne informacije",
+            icon = Icons.Default.Info
+        ) {
             OutlinedTextField(
                 value = uiState.title,
                 onValueChange = viewModel::setTitle,
                 label = { Text("Naziv sastanka") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Odaberite naziv sastanka") }
             )
 
-            DropdownField(
+            UnifiedDropdownField(
                 label = "Tip sastanka",
                 options = uiState.typeOptions,
-                selectedOption = uiState.selectedType,
+                selectedOption = displayType,
                 onSelect = viewModel::setType
             )
 
-            DropdownField(
+            UnifiedDropdownField(
                 label = "Tip aktivnosti",
                 options = uiState.activityTypes.map { it.name },
-                selectedOption = uiState.selectedActivityType?.name ?: "",
+                selectedOption = displayActivity,
                 onSelect = {
                     viewModel.selectActivityType(
                         uiState.activityTypes.find { a -> a.name == it }
@@ -173,19 +199,20 @@ fun CreateMeetingContent(
         }
 
         if (subjectRequired) {
-
-            CardSection("Detalji o predmetu") {
-
+            UnifiedCardSection(
+                title = "Detalji o predmetu",
+                icon = Icons.Default.School
+            ) {
                 Text(
                     text = "Izaberite podatke redom kako bi se filtrirali dostupni predmeti.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                DropdownField(
+                UnifiedDropdownField(
                     label = "Univerzitet",
                     options = uiState.universities.map { it.name },
-                    selectedOption = uiState.selectedUniversity?.name ?: "",
+                    selectedOption = displayUniversity,
                     enabled = !uiState.isLoadingUniversities,
                     isLoading = uiState.isLoadingUniversities,
                     onSelect = {
@@ -195,10 +222,10 @@ fun CreateMeetingContent(
                     }
                 )
 
-                DropdownField(
+                UnifiedDropdownField(
                     label = "Fakultet",
                     options = uiState.faculties.map { it.name },
-                    selectedOption = uiState.selectedFaculty?.name ?: "",
+                    selectedOption = displayFaculty,
                     enabled = uiState.selectedUniversity != null && !uiState.isLoadingFaculties,
                     isLoading = uiState.isLoadingFaculties,
                     onSelect = {
@@ -208,18 +235,18 @@ fun CreateMeetingContent(
                     }
                 )
 
-                DropdownField(
+                UnifiedDropdownField(
                     label = "Nivo studija",
                     options = uiState.studyLevels,
-                    selectedOption = uiState.selectedStudyLevel ?: "",
+                    selectedOption = displayStudyLevel,
                     enabled = uiState.selectedFaculty != null,
                     onSelect = viewModel::selectStudyLevel
                 )
 
-                DropdownField(
+                UnifiedDropdownField(
                     label = "Studijski program",
                     options = uiState.studyPrograms.map { it.name },
-                    selectedOption = uiState.selectedStudyProgram?.name ?: "",
+                    selectedOption = displayStudyProgram,
                     enabled = uiState.selectedStudyLevel != null && !uiState.isLoadingPrograms,
                     isLoading = uiState.isLoadingPrograms,
                     onSelect = {
@@ -229,19 +256,19 @@ fun CreateMeetingContent(
                     }
                 )
 
-                DropdownField(
+                UnifiedDropdownField(
                     label = "Godina studija",
                     options = uiState.studyYears.map { it.toString() },
-                    selectedOption = uiState.selectedStudyYear?.toString() ?: "",
+                    selectedOption = displayStudyYear,
                     enabled = uiState.selectedStudyProgram != null && !uiState.isLoadingYears,
                     isLoading = uiState.isLoadingYears,
                     onSelect = { it.toIntOrNull()?.let(viewModel::selectStudyYear) }
                 )
 
-                DropdownField(
+                UnifiedDropdownField(
                     label = "Predmet",
                     options = uiState.subjects.map { it.name },
-                    selectedOption = uiState.selectedSubject?.name ?: "",
+                    selectedOption = displaySubject,
                     enabled = uiState.selectedStudyYear != null && !uiState.isLoadingSubjects,
                     isLoading = uiState.isLoadingSubjects,
                     onSelect = {
@@ -253,7 +280,10 @@ fun CreateMeetingContent(
             }
         }
 
-        CardSection("Način sastanka") {
+        UnifiedCardSection(
+            title = "Način sastanka",
+            icon = Icons.Default.Public
+        ) {
             MeetingModeToggle(
                 isOnline = uiState.isOnline,
                 onModeChange = viewModel::setIsOnline
@@ -263,45 +293,45 @@ fun CreateMeetingContent(
 
             val isLocationValid by viewModel.isLocationValid.collectAsState()
 
-            if (uiState.isOnline) {
-                OutlinedTextField(
-                    value = uiState.location,
-                    onValueChange = { newValue ->
-                        viewModel.setLocation(newValue)
-                    },
-                    label = { Text("Unesite link za onlajn sastanak") },
-                    modifier = Modifier.fillMaxWidth(),
-                    isError = !isLocationValid,
-                    singleLine = true,
-                )
-                if (!isLocationValid) {
+            OutlinedTextField(
+                value = uiState.location,
+                onValueChange = viewModel::setLocation,
+                label = {
                     Text(
-                        text = "Uneti link nije validan",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                        if (uiState.isOnline)
+                            "Unesite link za onlajn sastanak"
+                        else
+                            "Unesite lokaciju sastanka"
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                isError = uiState.isOnline && !isLocationValid,
+                placeholder = {
+                    Text(
+                        if (uiState.isOnline)
+                            "Odaberite link za onlajn sastanak"
+                        else
+                            "Odaberite lokaciju sastanka"
                     )
                 }
-            } else {
-                OutlinedTextField(
-                    value = uiState.location,
-                    onValueChange = viewModel::setLocation,
-                    label = { Text("Lokacija sastanka") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-            }
+            )
         }
 
-        CardSection("Grupa") {
-            DropdownField(
+        UnifiedCardSection(
+            title = "Grupa",
+            icon = Icons.Default.Group
+        ) {
+            UnifiedDropdownField(
                 label = "Tip grupe",
                 options = uiState.groupTypes,
-                selectedOption = uiState.selectedGroupType ?: "",
+                selectedOption = displayGroupType,
                 onSelect = viewModel::selectGroupType
             )
 
-            if (uiState.selectedGroupType == "Mala grupa" || uiState.selectedGroupType == "Velika grupa") {
+            if (
+                uiState.selectedGroupType == "Mala grupa" ||
+                uiState.selectedGroupType == "Velika grupa"
+            ) {
                 Text("Broj učesnika")
 
                 ParticipantCountStepper(
@@ -311,123 +341,140 @@ fun CreateMeetingContent(
                 )
             }
 
-            DropdownField(
+            UnifiedDropdownField(
                 label = "Preferirani pol",
                 options = uiState.genderOptions,
-                selectedOption = uiState.selectedGender,
+                selectedOption = displayGender,
                 onSelect = viewModel::selectGender
             )
         }
 
-        CardSection("Vreme sastanka") {
-
-            TimePickerField("Vreme od", uiState.timeFrom, viewModel::setTimeFrom)
-            TimePickerField("Vreme do", uiState.timeTo, viewModel::setTimeTo)
-
-            AnimatedVisibility(
-                visible = timeError != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
+        UnifiedCardSection(
+            title = "Vreme sastanka",
+            icon = Icons.Default.Schedule
+        ) {
+            TimePickerBox(
+                label = "Vreme od",
+                time = uiState.timeFrom,
+                onTimeSelected = viewModel::setTimeFrom,
+                placeholderText = "Odaberite vreme od"
+            )
+            if (timeError != null) {
                 Text(
                     text = timeError ?: "",
                     color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 16.dp)
                 )
             }
 
-            DatePickerField(
-                label = "Datum sastanka",
-                date = uiState.date,
-                onDateSelected = viewModel::setDate
+            Spacer(Modifier.height(12.dp))
+
+            TimePickerBox(
+                label = "Vreme do",
+                time = uiState.timeTo,
+                onTimeSelected = viewModel::setTimeTo,
+                placeholderText = "Odaberite vreme do"
             )
 
-            AnimatedVisibility(
-                visible = dateError != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
+            Spacer(Modifier.height(12.dp))
+
+            DatePickerBox(
+                label = "Datum sastanka",
+                date = uiState.date,
+                onDateSelected = viewModel::setDate,
+                placeholderText = "Odaberite datum"
+            )
+            if (dateError != null) {
                 Text(
                     text = dateError ?: "",
                     color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 16.dp)
                 )
             }
         }
+    }
 
-        AnimatedVisibility(
-            visible = errorMessage != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Text(
-                text = errorMessage ?: "",
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        AnimatedVisibility(
-            visible = successMessage != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Text(
-                text = successMessage ?: "",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        Button(
-            onClick = {
-                errorMessage = null
-                successMessage = null
+    Button(
+        onClick = {
+            errorMessage = null
+            successMessage = null
+            if (isFormValid) {
                 viewModel.createMeeting(
                     onSuccess = { successMessage = "Sastanak uspešno kreiran!" },
                     onError = { errorMessage = it }
                 )
-            },
-            enabled = isFormValid,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Kreiraj sastanak")
-        }
+            } else {
+                errorMessage = "Molimo popunite sva obavezna polja ispravno."
+            }
+        },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text("Kreiraj sastanak")
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    if (errorMessage != null) {
+        Text(
+            text = errorMessage!!,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+    } else if (successMessage != null) {
+        Text(
+            text = successMessage!!,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }
 
 @Composable
-fun CardSection(
+fun UnifiedCardSection(
     title: String,
+    icon: ImageVector,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), shape = MaterialTheme.shapes.medium),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        )
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            content = {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.titleMedium
                 )
-                content()
             }
-        )
+
+            content()
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DropdownField(
+fun UnifiedDropdownField(
     label: String,
     options: List<String>,
     selectedOption: String,
@@ -437,12 +484,17 @@ fun DropdownField(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
+    val displayText = if (selectedOption.isNotBlank()) selectedOption else "Odaberite $label"
+
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { if (enabled) expanded = !expanded }
+        onExpandedChange = { if (enabled) expanded = !expanded },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
     ) {
         OutlinedTextField(
-            value = selectedOption.ifBlank { "Odaberite $label" },
+            value = displayText,
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
@@ -453,29 +505,23 @@ fun DropdownField(
                 else
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded)
             },
-            modifier = Modifier.menuAnchor().fillMaxWidth()
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth()
         )
 
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            if (options.isEmpty()) {
+            options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text("Nema dostupnih opcija") },
-                    onClick = {},
-                    enabled = false
+                    text = { Text(option) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
                 )
-            } else {
-                options.forEach {
-                    DropdownMenuItem(
-                        text = { Text(it) },
-                        onClick = {
-                            onSelect(it)
-                            expanded = false
-                        }
-                    )
-                }
             }
         }
     }

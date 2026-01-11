@@ -41,14 +41,14 @@ data class CreateMeetingUiState(
     val date: String = "",
 
     val typeOptions: List<String> = listOf("Javni sastanak", "Privatni sastanak"),
-    val selectedType: String = "Javni sastanak",
+    val selectedType: String = "",
 
     val groupTypes: List<String> = listOf("1-na-1", "Mala grupa", "Velika grupa"),
     val selectedGroupType: String? = null,
     val participantCount: Int = 2,
 
     val genderOptions: List<String> = listOf("Nije bitno", "Muško", "Žensko"),
-    val selectedGender: String = "Nije bitno",
+    val selectedGender: String = "",
 
     val userId: Int = 9,
 
