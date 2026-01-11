@@ -35,7 +35,8 @@ import com.example.bystudents4students.ui.navigation.AppDestinations
 @Composable
 fun CreateMeetingScreen(
     navController: NavHostController,
-    viewModel: CreateMeetingViewModel = hiltViewModel()
+    viewModel: CreateMeetingViewModel = hiltViewModel(),
+    onNavigateToActiveMeetings: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -46,7 +47,12 @@ fun CreateMeetingScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            navController.popBackStack()
+                            navController.navigate(AppDestinations.HOME_ROUTE) {
+                                popUpTo(navController.graph.startDestinationId) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
                         }
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
@@ -69,7 +75,7 @@ fun CreateMeetingScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ){
             Spacer(modifier = Modifier.height(12.dp))
-            CreateMeetingContent(uiState, viewModel)
+            CreateMeetingContent(uiState, viewModel, onNavigateToActiveMeetings)
         }
     }
 }
@@ -79,7 +85,8 @@ fun CreateMeetingScreen(
 @Composable
 fun CreateMeetingContent(
     uiState: CreateMeetingUiState,
-    viewModel: CreateMeetingViewModel
+    viewModel: CreateMeetingViewModel,
+    onNavigateToActiveMeetings: (Int) -> Unit
 ) {
     var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -402,7 +409,10 @@ fun CreateMeetingContent(
             successMessage = null
             if (isFormValid) {
                 viewModel.createMeeting(
-                    onSuccess = { successMessage = "Sastanak uspešno kreiran!" },
+                    onSuccess = {
+                        successMessage = "Sastanak uspešno kreiran!"
+                        onNavigateToActiveMeetings(uiState.userId)
+                    },
                     onError = { errorMessage = it }
                 )
             } else {
@@ -417,7 +427,6 @@ fun CreateMeetingContent(
     ) {
         Text("Kreiraj sastanak")
     }
-
     Spacer(modifier = Modifier.height(8.dp))
 
     if (errorMessage != null) {

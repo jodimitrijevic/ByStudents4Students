@@ -24,7 +24,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,6 +54,8 @@ fun MeetingDetailsScreen(
     val canEdit by viewModel.canEdit.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    var isLeaving by remember { mutableStateOf(false) }
+    var leaveError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -195,6 +199,50 @@ fun MeetingDetailsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(text = "Uredi sastanak")
                         }
+                    }
+                }else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Button(
+                            onClick = {
+                                isLeaving = true
+                                viewModel.leaveMeeting(
+                                    meetingId = details.id,
+                                    userId = viewModel.currentUserId,
+                                    onSuccess = {
+                                        isLeaving = false
+                                        onNavigateBack()
+                                    },
+                                    onError = { errorMsg ->
+                                        isLeaving = false
+                                        leaveError = errorMsg
+                                    }
+                                )
+                            },
+                            enabled = !isLeaving,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                        ) {
+                            if (isLeaving) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            } else {
+                                Text("Napusti sastanak")
+                            }
+                        }
+                        leaveError?.let { error ->
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+
                     }
                 }
             }

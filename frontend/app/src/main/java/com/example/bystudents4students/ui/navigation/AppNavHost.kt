@@ -125,7 +125,13 @@ fun AppNavHost(
 
         composable(AppDestinations.CREATE_MEETING_ROUTE) {
             CreateMeetingScreen(
-                navController = navController
+                navController = navController,
+                onNavigateToActiveMeetings = { userId ->
+                    navController.navigate(AppDestinations.activeMeetingsRouteWithArg(userId)) {
+                        popUpTo(AppDestinations.CREATE_MEETING_ROUTE) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 

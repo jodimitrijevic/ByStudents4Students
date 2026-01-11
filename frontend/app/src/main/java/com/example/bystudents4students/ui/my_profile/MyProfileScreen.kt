@@ -194,12 +194,12 @@ fun MyProfileScreen(
     }
 }
 
-fun statusColor(status: String?): Color {
+fun statusToColor(status: String?): Color {
     return when (status) {
-        "Dostupan za učenje" -> Color(0xFF4CAF50)
-        "Dostupan za kafu/druženje" -> Color(0xFFFFC107)
-        "Nedostupan" -> Color(0xFFE53935)
-        else -> Color(0xFFE53935)
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }
 
@@ -306,7 +306,7 @@ fun ProfileHeader(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(statusColor(status))
+                        .background(statusToColor(status))
                 )
 
                 Spacer(modifier = Modifier.width(6.dp))
