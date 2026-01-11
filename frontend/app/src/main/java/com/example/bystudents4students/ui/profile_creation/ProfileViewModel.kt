@@ -14,6 +14,7 @@ import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -28,6 +29,9 @@ class ProfileViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState
+
+    private val _profileSaved = MutableStateFlow(false)
+    val profileSaved: StateFlow<Boolean> = _profileSaved.asStateFlow()
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
 
@@ -133,7 +137,10 @@ class ProfileViewModel @Inject constructor(
 
     fun setStudyProgram(programId: Int) {
         _uiState.update {
-            it.copy(selectedStudyProgramId = programId)
+            it.copy(
+                selectedStudyProgramId = programId,
+                yearOfStudy = 0
+            )
         }
         validateFormAndSetErrors()
     }
@@ -177,6 +184,7 @@ class ProfileViewModel @Inject constructor(
         val isStudyLevelSet = state.studyLevel.isNotBlank()
         val isYearOfStudyValid = state.yearOfStudy > 0
         val isStatusSelected = state.userStatus != "Odaberite status aktivnosti"
+        val isAtLeastOneInterestSelected = state.selectedInterestIds.isNotEmpty()
 
         val isValid = firstNameError == null &&
                 lastNameError == null &&
@@ -184,7 +192,8 @@ class ProfileViewModel @Inject constructor(
                 isStudyLevelSet &&
                 isYearOfStudyValid &&
                 profileImageError == null &&
-                isStatusSelected
+                isStatusSelected &&
+                isAtLeastOneInterestSelected
 
         _uiState.update {
             it.copy(
@@ -235,6 +244,17 @@ class ProfileViewModel @Inject constructor(
             _uiState.update { it.copy(hasSubmittedAttempt = true) }
             val currentState = uiState.value
 
+            if (currentState.profileImageUri == null) {
+                _uiState.update {
+                    it.copy(
+                        generalErrorMessage = "Profilna slika je obavezna",
+                        isLoading = false,
+                        successMessage = null
+                    )
+                }
+                return@launch
+            }
+
             if (!currentState.isFormValid) {
                 _uiState.update {
                     it.copy(
@@ -268,6 +288,7 @@ class ProfileViewModel @Inject constructor(
                             generalErrorMessage = null
                         )
                     }
+                    _profileSaved.value = true
                 } else {
                     val errorBody = response.errorBody()?.string()
                     Log.e("ProfileViewModel", "Server error ${response.code()}: $errorBody")
@@ -299,7 +320,6 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
-
 
     fun setGeneralErrorMessage(message: String?) {
         _uiState.update { it.copy(generalErrorMessage = message) }
