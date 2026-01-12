@@ -11,36 +11,52 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.meeting_filter.SharedMeetingFilterViewModel
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import kotlinx.coroutines.flow.update
 
 @Composable
 fun HomeScreen(
     sharedFilterViewModel: SharedFilterViewModel,
+    sharedMeetingFilterViewModel: SharedMeetingFilterViewModel,
     navController : NavController,
     onUserClick: (Int) -> Unit,
-    onFilterClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
+    val meetingFilters by sharedMeetingFilterViewModel.filters.collectAsState()
 
      LaunchedEffect(filters) {
         viewModel.setFilters(filters)
     }
 
+    LaunchedEffect(meetingFilters) {
+        viewModel.setMeetingFilters(meetingFilters)
+    }
 
     Scaffold(
         topBar = {
             HomeTopBar(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
                 userProfileImage = uiState.currentUser?.imageUrl,
-                onFilterClick = onFilterClick,
+                onFilterClick = {
+                    when (uiState.activeTab) {
+                        HomeTab.RECOMMENDED ->
+                            navController.navigate(AppDestinations.FILTER_ROUTE)
+
+                        HomeTab.PUBLIC_MEETINGS ->
+                            navController.navigate(AppDestinations.MEETING_FILTER_ROUTE)
+                    }
+                },
                 onNotificationsClick =   { navController.navigate("notifications") },
                 actions = {
-                    if (filters != null) {
+                    if (filters != null || meetingFilters != null) {
                         OutlinedButton(
-                            onClick = { sharedFilterViewModel.clearFilters() },
+                            onClick = {
+                                sharedFilterViewModel.clearFilters()
+                                sharedMeetingFilterViewModel.clearFilters()
+                            },
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.primary
                             ),
@@ -76,7 +92,9 @@ fun HomeScreen(
                     selected = uiState.activeTab == HomeTab.PUBLIC_MEETINGS,
                     onClick = {
                         viewModel.setActiveTab(HomeTab.PUBLIC_MEETINGS)
-                        viewModel.loadRecommendedMeetings()
+                        if (viewModel.uiState.value.recommendedMeetings.isEmpty()) {
+                            viewModel.loadRecommendedMeetings()
+                        }
                     },
                     text = { Text("Javni sastanci") }
                 )

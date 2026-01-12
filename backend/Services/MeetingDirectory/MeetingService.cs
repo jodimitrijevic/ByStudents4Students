@@ -172,5 +172,35 @@ namespace backend.Services.MeetingDirectory
 
             return recommended;
         }
+
+        public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
+        {
+            var recommendedMeetings = await GetRecommendedMeetingsForUserAsync(userId);
+
+            var query = recommendedMeetings.AsQueryable();
+
+            if (!string.IsNullOrEmpty(filters.Type))
+                query = query.Where(m => m.Type == filters.Type);
+
+            if (!string.IsNullOrEmpty(filters.Subject))
+                query = query.Where(m => m.Subject != null && m.Subject.Contains(filters.Subject));
+
+            if (!string.IsNullOrEmpty(filters.Location))
+                query = query.Where(m => m.Location != null && m.Location.Contains(filters.Location));
+
+            if (filters.DateFrom.HasValue)
+                query = query.Where(m => m.Date >= filters.DateFrom.Value);
+
+            if (filters.DateTo.HasValue)
+                query = query.Where(m => m.Date <= filters.DateTo.Value);
+
+            if (filters.MinParticipants.HasValue)
+                query = query.Where(m => m.ParticipantCount >= filters.MinParticipants.Value);
+
+            if (filters.MaxParticipants.HasValue)
+                query = query.Where(m => m.ParticipantCount <= filters.MaxParticipants.Value);
+
+            return query.ToList();
+        }
     }
 }

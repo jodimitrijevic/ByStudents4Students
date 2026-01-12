@@ -13,6 +13,7 @@ import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.MeetingViewDto
 import com.example.bystudents4students.data.model.RecommendedMeetingDto
+import com.example.bystudents4students.data.model.RecommendedMeetingFilter
 import retrofit2.Response
 
 interface MeetingRepository {
@@ -29,4 +30,5 @@ interface MeetingRepository {
     suspend fun getMeetingRequests(meetingId: Int): Result<List<MeetingParticipantDto>>
     suspend fun removeRequest( meetingId: Int, userId: Int): Result<Unit>
     suspend fun getRecommendedMeetings(userId: Int): List<RecommendedMeetingDto>
+    suspend fun getFilteredRecommendedMeetings(userId: Int, filters: RecommendedMeetingFilter): List<RecommendedMeetingDto>
 }

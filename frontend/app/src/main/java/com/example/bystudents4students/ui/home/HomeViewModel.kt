@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.model.RecommendedMeetingFilter
 import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,9 @@ class HomeViewModel @Inject constructor(
     private val _filters = MutableStateFlow<FilterRequest?>(null)
     val filters: StateFlow<FilterRequest?> = _filters
 
+    private val _meetingFilters = MutableStateFlow<RecommendedMeetingFilter?>(null)
+    val meetingFiltersFlow: StateFlow<RecommendedMeetingFilter?> = _meetingFilters
+
     private var currentUserId: Int = -1
 
      init {
@@ -39,6 +43,7 @@ class HomeViewModel @Inject constructor(
          {
              loadCurrentUser()
              observeFilters()
+             observeMeetingFilters()
          }
         else{
             _uiState.update { it.copy(errorMessage = "Korisnik nije prijavljen") }
@@ -47,6 +52,13 @@ class HomeViewModel @Inject constructor(
 
     fun setFilters(filters: FilterRequest?) {
         _filters.value = filters
+    }
+
+    fun setMeetingFilters(filters: RecommendedMeetingFilter?) {
+        _meetingFilters.value = filters
+        filters?.let {
+            loadFilteredRecommendedMeetings(it)
+        } ?: loadRecommendedMeetings()
     }
 
     private fun initializeUserId() {
@@ -63,6 +75,18 @@ class HomeViewModel @Inject constructor(
                     loadFilteredRecommendedUsers(filters = currentFilters)
                 } else {
                     loadRecommendedUsers()
+                }
+            }
+        }
+    }
+
+    private fun observeMeetingFilters() {
+        viewModelScope.launch {
+            _meetingFilters.collectLatest { filters ->
+                if (filters != null) {
+                    loadFilteredRecommendedMeetings(filters)
+                } else {
+                    loadRecommendedMeetings()
                 }
             }
         }
@@ -112,7 +136,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                val meetings = meetingRepository.getRecommendedMeetings(currentUserId) // backend GET /recommended/{userId}
+                Log.d("HomeViewModel", "Slanje filtera: $filters")
+                val meetings = meetingRepository.getRecommendedMeetings(currentUserId)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -157,6 +182,30 @@ class HomeViewModel @Inject constructor(
                         isLoading = false,
                         recommendedUsers = emptyList(),
                         errorMessage = e.message ?: "Greška pri filtriranju"
+                    )
+                }
+            }
+        }
+    }
+    fun loadFilteredRecommendedMeetings(filters: RecommendedMeetingFilter) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+
+            try {
+                val meetings = meetingRepository.getFilteredRecommendedMeetings(currentUserId, filters)
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedMeetings = meetings,
+                        errorMessage = if (meetings.isEmpty()) "Nema sastanaka za izabrane filtere." else null
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedMeetings = emptyList(),
+                        errorMessage = e.message ?: "Greška pri filtriranju sastanaka"
                     )
                 }
             }

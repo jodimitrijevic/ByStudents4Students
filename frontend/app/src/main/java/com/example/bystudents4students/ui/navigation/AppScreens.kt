@@ -25,5 +25,6 @@ object AppDestinations {
     const val EDIT_MEETING_ROUTE = "edit_meeting_route/{meetingId}"
     fun editMeetingRouteWithArg(meetingId: Int) =
         "edit_meeting_route/$meetingId"
+    const val MEETING_FILTER_ROUTE = "meeting_filter"
 }
 const val MEETING_ID_ARG = "meetingId"

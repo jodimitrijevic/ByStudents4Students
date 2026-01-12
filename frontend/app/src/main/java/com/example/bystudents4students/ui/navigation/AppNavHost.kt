@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -26,6 +27,8 @@ import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen
 import com.example.bystudents4students.ui.meeting_details.PastMeetingDetailsScreen
 import com.example.bystudents4students.ui.meeting_details.PastMeetingDetailsViewModel
 import com.example.bystudents4students.ui.meeting_details.MeetingDetailsScreen
+import com.example.bystudents4students.ui.meeting_filter.MeetingFilterScreen
+import com.example.bystudents4students.ui.meeting_filter.SharedMeetingFilterViewModel
 import com.example.bystudents4students.ui.meeting_history.HistoryScreen
 import com.example.bystudents4students.ui.meeting_statistics.StatisticsScreen
 import com.example.bystudents4students.ui.meeting_update.EditMeetingScreen
@@ -93,21 +96,23 @@ fun AppNavHost(
         }
 
         composable(AppDestinations.HOME_ROUTE) {
+            val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
+            val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel = hiltViewModel()
+
             HomeScreen(
                 sharedFilterViewModel = sharedFilterViewModel,
+                sharedMeetingFilterViewModel = sharedMeetingFilterViewModel,
                 navController = navController,
                 onUserClick = { userId ->
-                    navController.navigate(
-                        AppDestinations.userProfileRouteWithArg(userId)
-                    )
-                },
-                onFilterClick = {
-                    navController.navigate(AppDestinations.FILTER_ROUTE)
+                    navController.navigate(AppDestinations.userProfileRouteWithArg(userId))
                 }
             )
         }
 
-        composable(AppDestinations.FILTER_ROUTE) {
+        composable(AppDestinations.FILTER_ROUTE) { backStackEntry ->
+            val homeBackStackEntry = navController.getBackStackEntry(AppDestinations.HOME_ROUTE)
+            val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel(homeBackStackEntry)
+
             FilterScreen(
                 navController = navController,
                 sharedFilterViewModel = sharedFilterViewModel
@@ -274,6 +279,16 @@ fun AppNavHost(
                 onViewMeeting = { meetingId ->
                     navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
                 }
+            )
+        }
+
+        composable(AppDestinations.MEETING_FILTER_ROUTE) { backStackEntry ->
+            val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel =
+                hiltViewModel(navController.getBackStackEntry(AppDestinations.HOME_ROUTE))
+
+            MeetingFilterScreen(
+                navController = navController,
+                sharedMeetingFilterViewModel = sharedMeetingFilterViewModel
             )
         }
     }
