@@ -128,5 +128,23 @@ namespace backend.Controllers
 
             return NoContent();
         }
+
+        [HttpPost("{userId}/nearby")]
+        public async Task<IActionResult> GetNearbyUsers(int userId, [FromBody] NearbyUsersRequestDTO request)
+        {
+            var users = await _service.GetNearbyUsersAsync(userId, request);
+            return Ok(users);
+        }
+
+        [HttpPut("{userId}/location")]
+        public async Task<IActionResult> UpdateUserLocation(int userId, [FromBody] LocationDTO location)
+        {
+            var result = await _service.UpdateUserLocationAsync(userId, location.Latitude, location.Longitude);
+
+            if (!result)
+                return NotFound("Korisnik nije pronađen");
+
+            return NoContent();
+        }
     }
 }

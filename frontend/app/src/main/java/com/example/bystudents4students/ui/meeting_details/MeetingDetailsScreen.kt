@@ -57,6 +57,10 @@ fun MeetingDetailsScreen(
     var isLeaving by remember { mutableStateOf(false) }
     var leaveError by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(Unit) {
+        viewModel.loadMeetingDetails()
+    }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -104,9 +108,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     AdminInfo(admin = admin, modifier = Modifier.padding(16.dp))
@@ -117,9 +119,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -150,9 +150,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -166,13 +164,10 @@ fun MeetingDetailsScreen(
                         if (participants.isEmpty()) {
                             Text("Nema učesnika.", style = MaterialTheme.typography.bodyMedium)
                         } else {
-                            LazyColumn(
-                                modifier = Modifier.heightIn(max = 250.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                userScrollEnabled = true
-                            ) {
-                                items(participants) { participant ->
+                            Column {
+                                participants.forEach { participant ->
                                     ParticipantItem(participant)
+                                    Spacer(modifier = Modifier.height(8.dp))
                                 }
                             }
                         }
@@ -189,7 +184,7 @@ fun MeetingDetailsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Button(
-                            onClick = { meeting?.id?.let { onEditClick(it) } }
+                            onClick = { onEditClick(details.id) }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
@@ -200,49 +195,50 @@ fun MeetingDetailsScreen(
                             Text(text = "Uredi sastanak")
                         }
                     }
-                }else {
+                } else {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Button(
-                            onClick = {
-                                isLeaving = true
-                                viewModel.leaveMeeting(
-                                    meetingId = details.id,
-                                    userId = viewModel.currentUserId,
-                                    onSuccess = {
-                                        isLeaving = false
-                                        onNavigateBack()
-                                    },
-                                    onError = { errorMsg ->
-                                        isLeaving = false
-                                        leaveError = errorMsg
-                                    }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Button(
+                                onClick = {
+                                    isLeaving = true
+                                    viewModel.leaveMeeting(
+                                        meetingId = details.id,
+                                        userId = viewModel.currentUserId,
+                                        onSuccess = {
+                                            isLeaving = false
+                                            onNavigateBack()
+                                        },
+                                        onError = { errorMsg ->
+                                            isLeaving = false
+                                            leaveError = errorMsg
+                                        }
+                                    )
+                                },
+                                enabled = !isLeaving,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                            ) {
+                                if (isLeaving) {
+                                    CircularProgressIndicator(
+                                        color = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                } else {
+                                    Text("Napusti sastanak")
+                                }
+                            }
+                            leaveError?.let { error ->
+                                Text(
+                                    text = error,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 8.dp)
                                 )
-                            },
-                            enabled = !isLeaving,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
-                        ) {
-                            if (isLeaving) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            } else {
-                                Text("Napusti sastanak")
                             }
                         }
-                        leaveError?.let { error ->
-                            Text(
-                                text = error,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                        }
-
                     }
                 }
             }

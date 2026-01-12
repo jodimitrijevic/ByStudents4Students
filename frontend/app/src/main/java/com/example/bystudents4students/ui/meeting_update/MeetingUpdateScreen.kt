@@ -289,7 +289,7 @@ fun EditMeetingScreen(
                             val detailsRoute = AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
 
                             navController.navigate(detailsRoute) {
-                                popUpTo(AppDestinations.ACTIVE_MEETING_DETAILS_ROUTE) {
+                                popUpTo(AppDestinations.EDIT_MEETING_ROUTE) {
                                     inclusive = true
                                 }
                                 launchSingleTop = true

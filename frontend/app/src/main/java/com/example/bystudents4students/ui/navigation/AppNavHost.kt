@@ -37,6 +37,7 @@ import com.example.bystudents4students.ui.register_password.RegisterPasswordScre
 import com.example.bystudents4students.ui.start_page.StartScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
+import com.example.bystudents4students.ui.map.MapScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -116,6 +117,18 @@ fun AppNavHost(
             FilterScreen(
                 navController = navController,
                 sharedFilterViewModel = sharedFilterViewModel
+            )
+        }
+
+        composable(AppDestinations.MAP_ROUTE) {
+            MapScreen(
+                navController = navController,
+                sharedFilterViewModel = sharedFilterViewModel,
+                onUserClick = { userId ->
+                    navController.navigate(
+                        AppDestinations.userProfileRouteWithArg(userId)
+                    )
+                }
             )
         }
 

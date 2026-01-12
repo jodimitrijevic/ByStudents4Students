@@ -61,7 +61,7 @@ class DetailsViewModel @Inject constructor(
         loadMeetingDetails()
     }
 
-    private fun loadMeetingDetails() {
+     fun loadMeetingDetails() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null

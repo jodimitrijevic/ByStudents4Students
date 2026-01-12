@@ -49,6 +49,10 @@ public partial class User
 
     public string? FcmToken { get; set; }
 
+    public double? Latitude { get; set; }
+
+    public double? Longitude { get; set; }
+
     public virtual ICollection<AppNotification> AppNotificationReceivers { get; set; } = new List<AppNotification>();
 
     public virtual ICollection<AppNotification> AppNotificationSenders { get; set; } = new List<AppNotification>();

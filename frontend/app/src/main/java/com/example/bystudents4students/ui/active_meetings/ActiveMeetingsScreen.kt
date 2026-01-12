@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +45,10 @@ fun ActiveMeetingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val meetings by viewModel.filteredMeetings.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadActiveMeetings()
+    }
 
     Scaffold(
         topBar = {
@@ -89,13 +96,13 @@ fun ActiveMeetingsScreen(
                     )
                 }
             } else {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    meetings.forEach { meeting ->
+                    items(meetings) { meeting ->
                         ActiveMeetingItem(
                             meeting = meeting,
                             onClick = { onNavigateToDetails(meeting.id) },
