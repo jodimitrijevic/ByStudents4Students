@@ -26,18 +26,18 @@ namespace backend.Profiles
             CreateMap<User, MeetingParticipantDto>()
                 .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.University, opt => opt.MapFrom(src => src.University != null ? src.University.Name : null))
-                .ForMember(dest => dest.Faculty, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))
-                .ForMember(dest => dest.ProfileImageUrl, opt => opt.MapFrom(src => src.ProfileImage));
+                .ForMember(dest => dest.Faculty, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null));
+
 
 
             CreateMap<User, RecommendedUserDto>()
                 .ForMember(d => d.UserId, opt => opt.MapFrom(s => s.Id))
                 .ForMember(d => d.FirstName, opt => opt.MapFrom(s => s.FirstName))
                 .ForMember(d => d.LastName, opt => opt.MapFrom(s => s.LastName))
-                .ForMember(d => d.ProfileImage, opt => opt.MapFrom(s => s.ProfileImage))
                 .ForMember(d => d.FacultyName, opt => opt.MapFrom(s => s.Faculty.Name))
                 .ForMember(d => d.StudyProgramName, opt => opt.MapFrom(s => s.StudyProgram.Name))
-                .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name));
+                .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name))
+                .ForMember(d => d.Status, opt => opt.MapFrom(s => s.Status));
 
             CreateMap<User, BlockedUserDTO>()
             .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))

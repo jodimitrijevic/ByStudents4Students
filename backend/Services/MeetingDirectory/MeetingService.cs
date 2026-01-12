@@ -12,12 +12,14 @@ namespace backend.Services.MeetingDirectory
         private readonly IMeetingRepository _repository;
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
+        private readonly string _baseUrl;
 
-        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context)
+        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
+            _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
         }
 
         public async Task<List<MeetingDetailsDto>> GetAllMeetingsAsync()
@@ -68,18 +70,7 @@ namespace backend.Services.MeetingDirectory
             meeting.GroupType = dto.GroupType;
             meeting.ParticipantCount = dto.ParticipantCount;
             meeting.Type = dto.Type;
-
-            if (dto.IsOnline)
-            {
-                meeting.Location = "";
-            }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(dto.Location))
-                    throw new InvalidOperationException("Lokacija je obavezna.");
-
-                meeting.Location = dto.Location.Trim();
-            }
+            meeting.Location = dto.Location.Trim();
 
             await _repository.UpdateAsync(meeting);
             return true;
@@ -109,7 +100,17 @@ namespace backend.Services.MeetingDirectory
         public async Task<List<MeetingParticipantDto>> GetParticipantsAsync(int meetingId)
         {
             var users = await _repository.GetParticipantsAsync(meetingId);
-            return _mapper.Map<List<MeetingParticipantDto>>(users);
+            var dtos = _mapper.Map<List<MeetingParticipantDto>>(users);
+
+            foreach (var dto in dtos)
+            {
+                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
+                }
+            }
+
+            return dtos;
         }
 
         public async Task<bool> RemoveParticipantAsync(int meetingId, int userId)
@@ -120,7 +121,17 @@ namespace backend.Services.MeetingDirectory
         public async Task<List<MeetingParticipantDto>> GetRequestsAsync(int meetingId)
         {
             var users = await _repository.GetRequestsAsync(meetingId);
-            return _mapper.Map<List<MeetingParticipantDto>>(users);
+            var dtos = _mapper.Map<List<MeetingParticipantDto>>(users);
+
+            foreach (var dto in dtos)
+            {
+                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
+                }
+            }
+
+            return dtos;
         }
 
         public async Task<bool> RemoveRequestAsync(int meetingId, int userId)

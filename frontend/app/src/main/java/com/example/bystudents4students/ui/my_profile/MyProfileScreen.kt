@@ -1,9 +1,11 @@
 package com.example.bystudents4students.ui.my_profile
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +34,9 @@ import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.navigation.AppDestinations
 import java.io.File
+import androidx.compose.runtime.collectAsState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -90,7 +94,29 @@ fun MyProfileScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = "Moj Profil", style = MaterialTheme.typography.titleLarge) }
+                title = {
+                    Text(
+                        text = "Moj Profil",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            navController.navigate(AppDestinations.HOME_ROUTE) {
+                                popUpTo(AppDestinations.HOME_ROUTE) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Nazad na početnu"
+                        )
+                    }
+                }
             )
         },
         bottomBar = {
@@ -119,7 +145,8 @@ fun MyProfileScreen(
                 ProfileHeader(
                     profile = uiState.userProfile,
                     selectedImageFile = uiState.selectedImageFile,
-                    onImageSelected = viewModel::onImageSelected
+                    onImageSelected = viewModel::onImageSelected,
+                    status = uiState.userStatus
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -174,15 +201,34 @@ fun MyProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
-                    onClick = onLogout,
+                    onClick = {
+                        viewModel.logout {
+                            navController.navigate("start") {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFE53935),
+                        contentColor = Color.White
+                    ),
+                    enabled = !(viewModel.uiState.collectAsState().value.isLoading)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Odjava")
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Odjavi se")
+                    if (viewModel.uiState.collectAsState().value.isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Odjava")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Odjavi se")
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
@@ -191,14 +237,23 @@ fun MyProfileScreen(
     }
 }
 
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
+    }
+}
+
 @Composable
 fun ProfileHeader(
     profile: UserProfile?,
     selectedImageFile: File?,
-    onImageSelected: (File?) -> Unit
+    onImageSelected: (File?) -> Unit,
+    status: String?
 ) {
     val context = LocalContext.current
-    val baseUrl = "http://10.0.2.2:5049"
 
     var imageUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -215,9 +270,10 @@ fun ProfileHeader(
     val displayImageUrl = when {
         imageUri != null -> imageUri.toString()
         selectedImageFile != null -> Uri.fromFile(selectedImageFile).toString()
-        profile?.imageUrl != null -> "$baseUrl${profile.imageUrl}"
+        !profile?.imageUrl.isNullOrBlank() -> profile.imageUrl
         else -> null
     }
+
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -276,6 +332,34 @@ fun ProfileHeader(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable {
+                    Toast.makeText(
+                        context,
+                        status ?: "Status nije postavljen",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(statusToColor(status))
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Text(
+                    text = status ?: "Status nije postavljen",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+            }
         }
     }
 }
@@ -333,6 +417,18 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
                 selectedValue = uiState.gender,
                 options = uiState.genders,
                 onValueSelected = viewModel::onGenderChange
+            )
+
+            DropdownSelector(
+                label = "Status dostupnosti",
+                selectedValue = if (uiState.userStatus.isBlank())
+                    "Izaberite status"
+                else
+                    uiState.userStatus,
+                options = uiState.availableStatuses,
+                onValueSelected = { selectedStatus ->
+                    viewModel.onStatusChange(selectedStatus)
+                }
             )
         }
     }

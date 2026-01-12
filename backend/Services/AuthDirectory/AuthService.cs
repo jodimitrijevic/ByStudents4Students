@@ -311,5 +311,20 @@ namespace backend.Services.AuthDirectory
 
             return true;
         }
+
+        public async Task<bool> LogoutAsync(int userId)
+        {
+            var user = await context.Users.FindAsync(userId);
+
+            if (user == null)
+                return false;
+
+            user.RefreshToken = null;
+            user.RefreshTokenExpiryTime = null;
+            user.FcmToken = null;
+
+            context.Users.Update(user);
+            return await context.SaveChangesAsync() > 0;
+        }
     }
 }

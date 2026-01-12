@@ -14,6 +14,7 @@ import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -28,6 +29,9 @@ class ProfileViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState
+
+    private val _profileSaved = MutableStateFlow(false)
+    val profileSaved: StateFlow<Boolean> = _profileSaved.asStateFlow()
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
 
@@ -133,7 +137,10 @@ class ProfileViewModel @Inject constructor(
 
     fun setStudyProgram(programId: Int) {
         _uiState.update {
-            it.copy(selectedStudyProgramId = programId)
+            it.copy(
+                selectedStudyProgramId = programId,
+                yearOfStudy = 0
+            )
         }
         validateFormAndSetErrors()
     }
@@ -152,17 +159,14 @@ class ProfileViewModel @Inject constructor(
 
     fun setProfileImage(uri: Uri?) {
         _uiState.update {
-            it.copy(
-                profileImageUri = uri,
-                profileImageTouched = true
-            )
+            it.copy(profileImageUri = uri)
         }
         validateFormAndSetErrors()
     }
 
-    fun setProfileImageTouched() {
+    fun setStatus(newStatus: String) {
         _uiState.update {
-            it.copy(profileImageTouched = true)
+            it.copy(userStatus = newStatus)
         }
         validateFormAndSetErrors()
     }
@@ -170,7 +174,7 @@ class ProfileViewModel @Inject constructor(
     private fun validateFormAndSetErrors() {
         val state = _uiState.value
 
-        val profileImageError = if (state.profileImageUri == null && state.profileImageTouched) {
+        val profileImageError = if (state.profileImageUri == null && state.hasSubmittedAttempt) {
             "Profilna slika je obavezna"
         } else null
 
@@ -179,13 +183,17 @@ class ProfileViewModel @Inject constructor(
         val isStudyProgramSelected = state.selectedStudyProgramId != 0
         val isStudyLevelSet = state.studyLevel.isNotBlank()
         val isYearOfStudyValid = state.yearOfStudy > 0
+        val isStatusSelected = state.userStatus != "Odaberite status aktivnosti"
+        val isAtLeastOneInterestSelected = state.selectedInterestIds.isNotEmpty()
 
         val isValid = firstNameError == null &&
                 lastNameError == null &&
                 isStudyProgramSelected &&
                 isStudyLevelSet &&
                 isYearOfStudyValid &&
-                profileImageError == null
+                profileImageError == null &&
+                isStatusSelected &&
+                isAtLeastOneInterestSelected
 
         _uiState.update {
             it.copy(
@@ -215,7 +223,8 @@ class ProfileViewModel @Inject constructor(
             studyYear = state.yearOfStudy,
             studyLevel = state.studyLevel,
             gender = state.gender,
-            interestIds = state.selectedInterestIds.toList()
+            interestIds = state.selectedInterestIds.toList(),
+            status = state.userStatus
         )
     }
 
@@ -230,35 +239,82 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun submitProfile(userId: Int, context: Context) {
+        Log.d("ProfileViewModel", "submitProfile called")
         viewModelScope.launch {
+            _uiState.update { it.copy(hasSubmittedAttempt = true) }
             val currentState = uiState.value
-            if (!currentState.isFormValid) {
-                _uiState.update { it.copy(generalErrorMessage = "Forma nije validna, proverite podatke.") }
+
+            if (currentState.profileImageUri == null) {
+                _uiState.update {
+                    it.copy(
+                        generalErrorMessage = "Profilna slika je obavezna",
+                        isLoading = false,
+                        successMessage = null
+                    )
+                }
                 return@launch
             }
 
-            _uiState.update { it.copy(isLoading = true, generalErrorMessage = null) }
+            if (!currentState.isFormValid) {
+                _uiState.update {
+                    it.copy(
+                        generalErrorMessage = "Forma nije validna, proverite podatke.",
+                        successMessage = null
+                    )
+                }
+                return@launch
+            }
+
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    generalErrorMessage = null,
+                    successMessage = null
+                )
+            }
+
             try {
                 val imageFile = currentState.profileImageUri?.let { uriToFile(it, context) }
                 val request = gatherProfileData()
+                Log.d("ProfileViewModel", "Sending status: ${request.status}")
 
                 val response = userRepository.updateUserProfile(userId, request, imageFile)
                 if (response.isSuccessful) {
-                    _uiState.update { it.copy(isSubmitted = true, isLoading = false) }
+                    _uiState.update {
+                        it.copy(
+                            isSubmitted = true,
+                            isLoading = false,
+                            successMessage = "Profil uspešno kreiran!",
+                            generalErrorMessage = null
+                        )
+                    }
+                    _profileSaved.value = true
                 } else {
                     val errorBody = response.errorBody()?.string()
+                    Log.e("ProfileViewModel", "Server error ${response.code()}: $errorBody")
+
+                    val userMessage = when (response.code()) {
+                        400 -> "Podaci nisu validni. Proverite obavezna polja i format unosa."
+                        401 -> "Niste ovlašćeni. Molimo prijavite se ponovo."
+                        500 -> "Došlo je do greške na serveru. Pokušajte kasnije."
+                        else -> "Greška prilikom čuvanja podataka. Pokušajte ponovo."
+                    }
+
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            generalErrorMessage = "Greška: ${response.code()} ${response.message()} - $errorBody"
+                            generalErrorMessage = userMessage,
+                            successMessage = null
                         )
                     }
                 }
             } catch (e: Exception) {
+                Log.e("ProfileViewModel", "Exception during profile submit", e)
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        generalErrorMessage = e.localizedMessage ?: "Nepoznata greška"
+                        generalErrorMessage = "Nešto nije u redu. Molimo pokušajte ponovo kasnije.",
+                        successMessage = null
                     )
                 }
             }

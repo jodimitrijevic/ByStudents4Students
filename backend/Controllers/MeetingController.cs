@@ -42,17 +42,10 @@ namespace backend.Controllers
             {
                 var meeting = await _service.CreateMeetingAsync(dto);
 
-                Console.WriteLine($"[CONTROLLER] Meeting created: ID={meeting.Id}");
-
-                var meetingDto = _mapper.Map<MeetingDetailsDto>(meeting);
-
-                Console.WriteLine($"[CONTROLLER] Returning DTO");
-
-                return CreatedAtAction(nameof(GetMeetingById), new { id = meeting.Id }, meetingDto);
+                return Ok(meeting.Id);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[CONTROLLER ERROR] {ex.Message}");
                 return StatusCode(500, ex.Message);
             }
         }

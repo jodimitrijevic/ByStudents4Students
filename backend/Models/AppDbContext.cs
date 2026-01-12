@@ -47,8 +47,6 @@ public partial class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.UseCollation("C");
-
         modelBuilder.Entity<AppNotification>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("AppNotification_pkey");

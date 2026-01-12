@@ -31,6 +31,7 @@ class DetailsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val meetingId: Int = checkNotNull(savedStateHandle[MEETING_ID_ARG])
+    val currentUserId: Int = tokenManager.getUserId()
 
     private val _meeting = MutableStateFlow<MeetingViewDto?>(null)
     val meeting: StateFlow<MeetingViewDto?> = _meeting.asStateFlow()
@@ -60,7 +61,7 @@ class DetailsViewModel @Inject constructor(
         loadMeetingDetails()
     }
 
-    private fun loadMeetingDetails() {
+     fun loadMeetingDetails() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
@@ -95,6 +96,22 @@ class DetailsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _error.value = "Greška pri učitavanju detalja: ${e.message}"
                 _isLoading.value = false
+            }
+        }
+    }
+
+    fun leaveMeeting(
+        meetingId: Int,
+        userId: Int,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                meetingRepository.removeParticipant(meetingId, userId)
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.message ?: "Greška pri napuštanju sastanka")
             }
         }
     }

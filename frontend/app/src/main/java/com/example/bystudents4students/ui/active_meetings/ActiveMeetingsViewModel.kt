@@ -40,7 +40,7 @@ class ActiveMeetingsViewModel @Inject constructor(
         loadActiveMeetings()
     }
 
-    private fun loadActiveMeetings() {
+    fun loadActiveMeetings() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {

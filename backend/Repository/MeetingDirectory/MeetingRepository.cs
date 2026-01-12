@@ -150,8 +150,11 @@ namespace backend.Repository.MeetingDirectory
         public async Task<List<User>> GetRequestsAsync(int meetingId)
         {
             var meeting = await _context.Meetings
-            .Include(m => m.Users)
-            .FirstOrDefaultAsync(m => m.Id == meetingId);
+                .Include(m => m.Users)
+                .ThenInclude(u => u.Faculty)
+                .Include(m => m.Users)
+                .ThenInclude(u => u.University)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
 
             return meeting?.Users.ToList() ?? new List<User>();
         }

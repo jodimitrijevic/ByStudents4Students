@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -25,11 +28,12 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.ui.common.BottomBar
-import com.example.bystudents4students.ui.common.DatePickerField
+import com.example.bystudents4students.ui.common.DatePickerBox
 import com.example.bystudents4students.ui.common.MeetingModeToggle
-import com.example.bystudents4students.ui.common.TimePickerField
+import com.example.bystudents4students.ui.common.TimePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
-import com.example.bystudents4students.ui.meeting_creation.CardSection
+import com.example.bystudents4students.ui.meeting_creation.UnifiedCardSection
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,12 +55,7 @@ fun EditMeetingScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Izmena sastanka",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { Text("Izmena sastanka") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
@@ -68,17 +67,21 @@ fun EditMeetingScreen(
             )
         },
         bottomBar = { BottomBar(navController = navController) }
-    )  { paddingValues ->
+    ) { padding ->
+
         Column(
             modifier = Modifier
-                .padding(paddingValues)
+                .padding(padding)
                 .fillMaxSize()
-                .background(Color(0xFFF5F5F5))
                 .verticalScroll(scrollState)
-                .padding(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            CardSection(title = "Osnovni podaci") {
+            UnifiedCardSection(
+                title = "Osnovni podaci",
+                icon = Icons.Default.Info
+            ) {
                 OutlinedTextField(
                     value = uiState.title,
                     onValueChange = viewModel::onTitleChange,
@@ -86,136 +89,125 @@ fun EditMeetingScreen(
                     isError = uiState.errors.containsKey("title"),
                     modifier = Modifier.fillMaxWidth()
                 )
-                uiState.errors["title"]?.let { errorMsg ->
-                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+
+                uiState.errors["title"]?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
                 OutlinedTextField(
                     value = uiState.activityTypeName,
                     onValueChange = {},
                     label = { Text("Tip aktivnosti") },
-                    modifier = Modifier.fillMaxWidth(),
                     readOnly = true,
-                    enabled = false
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 if (uiState.subjectName.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = uiState.subjectName,
                         onValueChange = {},
                         label = { Text("Predmet") },
-                        modifier = Modifier.fillMaxWidth(),
                         readOnly = true,
-                        enabled = false
+                        enabled = false,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            CardSection(title = "Vreme i Lokacija") {
-                DatePickerField(
+            UnifiedCardSection(
+                title = "Vreme i datum",
+                icon = Icons.Default.Schedule
+            ) {
+                DatePickerBox(
                     label = "Datum",
                     date = uiState.date,
-                    onDateSelected = viewModel::onDateChange
+                    onDateSelected = viewModel::onDateChange,
+                    placeholderText = "Odaberite datum"
                 )
-                uiState.errors["date"]?.let { errorMsg ->
-                    Text(
-                        text = errorMsg,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+
+                uiState.errors["date"]?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
-                TimePickerField(
+                TimePickerBox(
                     label = "Vreme od",
                     time = viewModel.getFormattedTimeForDisplay(uiState.timeFrom),
-                    onTimeSelected = viewModel::onTimeFromChange
+                    onTimeSelected = viewModel::onTimeFromChange,
+                    placeholderText = "Odaberite vreme od"
                 )
-                uiState.errors["timeFrom"]?.let { errorMsg ->
-                    Text(
-                        text = errorMsg,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+
+                uiState.errors["timeFrom"]?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
-                TimePickerField(
+                TimePickerBox(
                     label = "Vreme do",
                     time = viewModel.getFormattedTimeForDisplay(uiState.timeTo),
-                    onTimeSelected = viewModel::onTimeToChange
+                    onTimeSelected = viewModel::onTimeToChange,
+                    placeholderText = "Odaberite vreme do"
                 )
-                uiState.errors["timeTo"]?.let { errorMsg ->
-                    Text(
-                        text = errorMsg,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+
+                uiState.errors["timeTo"]?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
                 }
             }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-            CardSection("Način sastanka") {
+            UnifiedCardSection(
+                title = "Način sastanka",
+                icon = Icons.Default.Public
+            ) {
                 MeetingModeToggle(
                     isOnline = uiState.isOnline,
                     onModeChange = viewModel::setIsOnline
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
                 val isLocationValid by viewModel.isLocationValid.collectAsState()
 
-                if (uiState.isOnline) {
-                    OutlinedTextField(
-                        value = uiState.location ?: "",
-                        onValueChange = { newValue -> viewModel.setLocation(newValue) },
-                        label = { Text("Unesite link za onlajn sastanak") },
-                        modifier = Modifier.fillMaxWidth(),
-                        isError = !isLocationValid,
-                        singleLine = true,
-                    )
-                    if (!isLocationValid) {
+                OutlinedTextField(
+                    value = uiState.location.orEmpty(),
+                    onValueChange = viewModel::setLocation,
+                    label = {
                         Text(
-                            text = "Uneti link nije validan",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                            if (uiState.isOnline)
+                                "Link za onlajn sastanak"
+                            else
+                                "Lokacija sastanka"
                         )
-                    }
-                } else {
-                    OutlinedTextField(
-                        value = uiState.location ?: "",
-                        onValueChange = viewModel::setLocation,
-                        label = { Text("Lokacija sastanka") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
+                    },
+                    isError = uiState.isOnline && !isLocationValid,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (uiState.isOnline && !isLocationValid) {
+                    Text(
+                        "Uneti link nije validan",
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            CardSection(title = "Detalji sastanka") {
+            UnifiedCardSection(
+                title = "Detalji sastanka",
+                icon = Icons.Default.Settings
+            ) {
                 DropdownSelector(
                     label = "Tip sastanka",
                     selectedValue = uiState.type,
                     options = listOf("Privatni sastanak", "Javni sastanak"),
                     onValueSelected = viewModel::onTypeChange
                 )
-                uiState.errors["type"]?.let { errorMsg ->
-                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
                 DropdownSelector(
                     label = "Tip grupe",
@@ -223,14 +215,11 @@ fun EditMeetingScreen(
                     options = listOf("1-na-1", "Mala grupa", "Velika grupa"),
                     onValueSelected = viewModel::onGroupTypeChange
                 )
-                uiState.errors["groupType"]?.let { errorMsg ->
-                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
                 if (uiState.groupType == "1-na-1") {
-                    Text("Broj učesnika: 2", style = MaterialTheme.typography.bodyLarge)
+                    Text("Broj učesnika: 2")
                 } else {
                     ParticipantCountStepper(
                         count = uiState.participantCount,
@@ -239,7 +228,7 @@ fun EditMeetingScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
                 DropdownSelector(
                     label = "Pol",
@@ -247,110 +236,72 @@ fun EditMeetingScreen(
                     options = listOf("Muški", "Ženski", "Neodređeno"),
                     onValueSelected = viewModel::onGenderChange
                 )
-                uiState.errors["gender"]?.let { errorMsg ->
-                    Text(text = errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (uiState.errors.isNotEmpty()) {
-                val combinedErrors = uiState.errors.values.joinToString(separator = "\n")
-                Text(
-                    text = combinedErrors,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
-
-            CardSection(title = "Učesnici") {
+            UnifiedCardSection(
+                title = "Učesnici",
+                icon = Icons.Default.Group
+            ) {
                 if (uiState.isParticipantsLoading) {
                     CircularProgressIndicator()
-                }
-
-                uiState.participantError?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-                if (uiState.participants.isEmpty()) {
-                    Text(
-                        text = "Nema učesnika",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                } else if (uiState.participants.isEmpty()) {
+                    Text("Nema učesnika")
                 } else {
-                    Column {
-                        uiState.participants.forEachIndexed { index, participant ->
-                            ParticipantRow(
-                                participant = participant,
-                                onRemoveClick = {
-                                    viewModel.removeParticipant(
-                                        meetingId = meetingId,
-                                        userId = participant.userId
-                                    )
-                                }
-                            )
-                            if (index < uiState.participants.lastIndex) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                    uiState.participants.forEach {
+                        ParticipantRow(
+                            participant = it,
+                            isAdmin = it.userId == uiState.adminUserId,
+                            onRemoveClick = {
+                                viewModel.removeParticipant(meetingId, it.userId)
                             }
-                        }
+                        )
                     }
                 }
             }
 
-            CardSection(title = " Zahtevi za učestvovanje") {
+
+            UnifiedCardSection(
+                title = "Zahtevi za učestvovanje",
+                icon = Icons.Default.MarkEmailUnread
+            ) {
                 if (uiState.isRequestsLoading) {
                     CircularProgressIndicator()
-                }
-
-                uiState.requestError?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-                if (uiState.requests.isEmpty()) {
-                    Text(
-                        text = "Nema učesnika",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                } else if (uiState.requests.isEmpty()) {
+                    Text("Nema zahteva")
                 } else {
-                    Column {
-                        uiState.requests.forEachIndexed { index, request ->
-                            ParticipantRow(
-                                participant = request,
-                                onRemoveClick = {
-                                    viewModel.removeRequest(
-                                        meetingId = meetingId,
-                                        userId = request.userId
-                                    )
-                                }
-                            )
-                            if (index < uiState.requests.lastIndex) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                    uiState.requests.forEach {
+                        ParticipantRow(
+                            participant = it,
+                            onRemoveClick = {
+                                viewModel.removeRequest(meetingId, it.userId)
                             }
-                        }
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
             Button(
-                onClick = viewModel::updateMeeting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                enabled = !uiState.isLoading && uiState.errors.isEmpty()
-            ) {
+                onClick = {
+                    viewModel.updateMeeting(
+                        onSuccess = {
+                            val detailsRoute = AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
+
+                            navController.navigate(detailsRoute) {
+                                popUpTo(AppDestinations.EDIT_MEETING_ROUTE) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                },
+                enabled = !uiState.isLoading && uiState.errors.isEmpty(),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ){
                 if (uiState.isLoading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
                 } else {
                     Text("Sačuvaj promene")
                 }
@@ -411,76 +362,111 @@ fun DropdownSelector(
 @Composable
 fun ParticipantRow(
     participant: MeetingParticipantDto,
+    isAdmin: Boolean = false,
     onRemoveClick: () -> Unit
 ) {
-    val baseUrl = "http://10.0.2.2:5049"
-    val profileImageUrl = when {
-        participant.profileImageUrl.isNullOrBlank() -> null
-        participant.profileImageUrl!!.startsWith("http") -> participant.profileImageUrl
-        else -> baseUrl + participant.profileImageUrl
+    val profileImageUrl = remember(participant.profileImageUrl) {
+        participant.profileImageUrl.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+    Card(
+        modifier = Modifier
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(12.dp)
+        ) {
+            Box(modifier = Modifier.size(48.dp)) {
+                if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Default avatar",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = profileImageUrl,
+                        contentDescription = "${participant.firstName} ${participant.lastName}",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(statusToColor(participant.status))
+                        .align(Alignment.BottomEnd)
+                        .offset(x = (-2).dp, y = (-2).dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Profilna slika nije dostupna",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    text = "${participant.firstName} ${participant.lastName}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = participant.university?.takeIf { it.isNotBlank() }
+                        ?: "Nepoznato univerzitet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = participant.faculty?.takeIf { it.isNotBlank() }
+                        ?: "Nepoznat fakultet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (!isAdmin) {
+                IconButton(
+                    onClick = onRemoveClick,
                     modifier = Modifier.size(32.dp)
-                )
-            }
-        } else {
-            AsyncImage(
-                model = profileImageUrl,
-                contentDescription = "${participant.firstName} ${participant.lastName}",
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "${participant.firstName} ${participant.lastName}",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (!participant.university.isNullOrEmpty()) {
-                Text(
-                    text = participant.university,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (!participant.faculty.isNullOrEmpty()) {
-                Text(
-                    text = participant.faculty,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Ukloni učesnika",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
+    }
+}
 
-        IconButton(onClick = onRemoveClick) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Ukloni učesnika",
-                tint = MaterialTheme.colorScheme.error
-            )
-        }
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }

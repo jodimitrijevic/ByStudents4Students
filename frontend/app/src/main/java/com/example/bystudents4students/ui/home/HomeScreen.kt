@@ -1,12 +1,16 @@
 package com.example.bystudents4students.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
@@ -34,6 +38,19 @@ fun HomeScreen(
     LaunchedEffect(meetingFilters) {
         viewModel.setMeetingFilters(meetingFilters)
     }
+    val context = LocalContext.current
+    var backPressedTime by remember { mutableLongStateOf(0L) }
+
+    BackHandler {
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - backPressedTime < 2000) {
+            (context as? Activity)?.finish()
+        } else {
+            Toast.makeText(context, "Kliknite još jednom za izlaz", Toast.LENGTH_SHORT).show()
+            backPressedTime = currentTime
+        }
+    }
+
 
     Scaffold(
         topBar = {
@@ -68,7 +85,10 @@ fun HomeScreen(
                             Text("Poništi filtere")
                         }
                     }
-                }
+                },
+                //onFilterClick = onFilterClick,
+                //onNotificationsClick =   { navController.navigate("notifications") },
+                onMapClick = { navController.navigate(AppDestinations.MAP_ROUTE) }
             )
         },
         bottomBar = {BottomBar(navController)}

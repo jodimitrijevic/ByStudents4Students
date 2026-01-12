@@ -7,5 +7,6 @@ data class UserCreateRequest (
     val studyYear: Int,
     val studyLevel: String,
     val gender: String?,
-    val interestIds: List<Int>
+    val interestIds: List<Int>,
+    val status: String
 )

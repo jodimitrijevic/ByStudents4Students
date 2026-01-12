@@ -64,7 +64,8 @@ class UpdateMeetingViewModel @Inject constructor(
                         activityTypeName = interestName,
                         subjectName = subject?.name ?: "",
                         isLoading = false,
-                        errors = emptyMap()
+                        errors = emptyMap(),
+                        adminUserId = meeting.userId
                     )
 
                     validateLocation(isOnline, location)
@@ -132,7 +133,13 @@ class UpdateMeetingViewModel @Inject constructor(
     }
 
     fun setIsOnline(isOnline: Boolean) {
-        _uiState.update { it.copy(isOnline = isOnline) }
+        _uiState.update { currentState ->
+            if (isOnline && (currentState.location.isNullOrBlank() || !isValidUrl(currentState.location))) {
+                currentState.copy(isOnline = true, location = "")
+            } else {
+                currentState.copy(isOnline = isOnline)
+            }
+        }
         val location = _uiState.value.location
         validateLocation(isOnline, location)
     }
@@ -336,7 +343,7 @@ class UpdateMeetingViewModel @Inject constructor(
         }
     }
 
-    fun updateMeeting() {
+    fun updateMeeting(onSuccess: () -> Unit) {
         if (!validate()) return
 
         val s = _uiState.value
@@ -354,7 +361,7 @@ class UpdateMeetingViewModel @Inject constructor(
                 timeTo = timeToFormatted,
                 date = s.date,
                 location = s.location,
-                isOnline = isValidUrl(s.location),  // koristi proveru URL-a ovde
+                isOnline = s.isOnline,
                 groupType = s.groupType,
                 participantCount = s.participantCount,
                 type = s.type
@@ -362,10 +369,14 @@ class UpdateMeetingViewModel @Inject constructor(
 
             val result = repository.updateMeeting(s.id, dto)
 
-            _uiState.value = if (result.isSuccess) {
-                s.copy(isLoading = false, successMessage = "Sastanak uspešno ažuriran")
+            if (result.isSuccess) {
+                _uiState.value = s.copy(isLoading = false, successMessage = "Sastanak uspešno ažuriran")
+                onSuccess()
             } else {
-                s.copy(isLoading = false, errorMessage = result.exceptionOrNull()?.message ?: "Greška pri ažuriranju")
+                _uiState.value = s.copy(
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message ?: "Greška pri ažuriranju"
+                )
             }
         }
     }

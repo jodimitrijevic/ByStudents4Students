@@ -22,7 +22,7 @@ interface MeetingApi {
     @POST("meeting")
     suspend fun createMeeting(
         @Body meetingCreateRequest: MeetingCreateRequest
-    ): Response<MeetingCreateRequest>
+    ): Response<Int>
 
     @DELETE("Meeting/{id}")
     suspend fun deleteMeeting(@Path("id") id: Int)

@@ -107,6 +107,8 @@ CREATE TABLE "User" (
     "RefreshTokenExpiryTime" TIMESTAMP,
 	"TotalRatings" INTEGER NOT NULL DEFAULT 0,
 	"FcmToken" VARCHAR(500) NULL,
+    "Latitude" DOUBLE PRECISION NULL,
+    "Longitude" DOUBLE PRECISION NULL,
 
     CONSTRAINT fk_user_university
         FOREIGN KEY ("UniversityID")

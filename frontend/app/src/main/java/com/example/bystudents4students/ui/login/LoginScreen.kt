@@ -143,7 +143,7 @@ fun LoginScreen(
                         // Navigate to home screen after successful login
                         navController.navigate("home") {
                             popUpTo("login") { inclusive = true }
-                            popUpTo("home") { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 },
@@ -169,7 +169,7 @@ fun LoginScreen(
             // Registration button
             OutlinedButton(
                 onClick = {
-                    navController.navigate("registerEmail")
+                    navController.navigate("emailRegistration")
                 },
                 modifier = Modifier
                     .fillMaxWidth()

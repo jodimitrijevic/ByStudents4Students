@@ -18,7 +18,6 @@ data class ProfileUiState(
     val interestCategories: List<InterestCategory> = emptyList(),
     val selectedInterestIds: Set<Int> = emptySet(),
     val profileImageUri: Uri? = null,
-    val profileImageTouched: Boolean = false,
 
     val firstNameError: String? = null,
     val lastNameError: String? = null,
@@ -28,5 +27,14 @@ data class ProfileUiState(
 
     val isFormValid: Boolean = false,
     val isLoading: Boolean = false,
-    val isSubmitted: Boolean = false
+    val isSubmitted: Boolean = false,
+
+    val userStatus: String = "Odaberite status aktivnosti",
+    val availableStatuses: List<String> = listOf(
+        "Dostupan za učenje",
+        "Dostupan za kafu/druženje",
+        "Nedostupan"
+    ),
+    val hasSubmittedAttempt: Boolean = false,
+    val successMessage: String? = null
 )

@@ -11,12 +11,14 @@ namespace backend.Services.UserDirectory
         private readonly IUserRepository _repository;
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
+        private readonly string _baseUrl;
 
-        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context)
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
+            _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
@@ -30,7 +32,14 @@ namespace backend.Services.UserDirectory
             var user = await _repository.GetByIdAsync(id);
             if (user == null) return null;
 
-            return _mapper.Map<UserDTO>(user);
+            var userDto = _mapper.Map<UserDTO>(user);
+
+            if (!string.IsNullOrEmpty(userDto.ProfileImage) && !userDto.ProfileImage.StartsWith("http"))
+            {
+                userDto.ProfileImage = _baseUrl.TrimEnd('/') + "/" + userDto.ProfileImage.TrimStart('/');
+            }
+
+            return userDto;
         }
 
         public async Task<UserDTO> CreateAsync(UserCreateDTO dto)
@@ -86,25 +95,6 @@ namespace backend.Services.UserDirectory
             return await _repository.DeleteAsync(id);
         }
 
-        //public async Task<List<UserDTO>> GetBlockedUsersAsync(int blockerId)
-        //{
-        //    var blockedUsers = await _repository.GetBlockedUsersAsync(blockerId);
-        //    return _mapper.Map<List<UserDTO>>(blockedUsers);
-        //}
-
-        //public async Task BlockUserAsync(int blockerId, int blockedId)
-        //{
-        //    if (blockerId == blockedId)
-        //        throw new ArgumentException("Ne možete blokirati sebe.");
-
-        //    await _repository.BlockUserAsync(blockerId, blockedId);
-        //}
-
-        //public async Task UnblockUserAsync(int blockerId, int blockedId)
-        //{
-        //    await _repository.UnblockUserAsync(blockerId, blockedId);
-        //}
-
         public async Task<List<RecommendedUserDto>> GetRecommendedUsersAsync(int userId)
         {
             var currentUser = await _repository.GetByIdAsync(userId);
@@ -121,6 +111,12 @@ namespace backend.Services.UserDirectory
             {
                 var dto = _mapper.Map<RecommendedUserDto>(candidate);
                 dto.MatchScore = CalculateMatchScore(candidate, currentUser);
+
+                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
+                }
+
                 result.Add(dto);
             }
 
@@ -142,6 +138,12 @@ namespace backend.Services.UserDirectory
             {
                 var dto = _mapper.Map<RecommendedUserDto>(u);
                 dto.MatchScore = CalculateMatchScore(u, currentUser);
+
+                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
+                }
+
                 return dto;
             });
 
@@ -194,7 +196,18 @@ namespace backend.Services.UserDirectory
         public async Task<List<BlockedUserDTO>> GetBlockedUsersAsync(int userId)
         {
             var blockedUsers = await _repository.GetBlockedUsersAsync(userId);
-            return _mapper.Map<List<BlockedUserDTO>>(blockedUsers);
+            var dtos = _mapper.Map<List<BlockedUserDTO>>(blockedUsers);
+
+            foreach (var dto in dtos)
+            {
+                if (!string.IsNullOrWhiteSpace(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl.TrimEnd('/') + dto.ProfileImage;
+                }
+            }
+
+            return dtos;
+
         }
 
         public async Task<List<BlockedUserDTO>> GetBlockerUsersAsync(int userId)
@@ -212,6 +225,80 @@ namespace backend.Services.UserDirectory
         public async Task<bool> BlockUserAsync(int userId, int blockedUserId)
         {
             return await _repository.BlockUserAsync(userId, blockedUserId);
+        }
+
+        public async Task<List<NearbyUserDTO>> GetNearbyUsersAsync(int userId, NearbyUsersRequestDTO request)
+        {
+            var currentUser = await _repository.GetByIdAsync(userId);
+            if (currentUser == null)
+                return new List<NearbyUserDTO>();
+
+            var users = await _repository.GetUsersInRadiusAsync(
+                userId,
+                request.Latitude,
+                request.Longitude,
+                request.RadiusKm,
+                request.Filters
+            );
+
+            var nearbyUsers = new List<NearbyUserDTO>();
+
+            foreach (var user in users)
+            {
+                var distance = CalculateDistance(
+                    request.Latitude,
+                    request.Longitude,
+                    user.Latitude!.Value,
+                    user.Longitude!.Value
+                );
+
+                if (distance <= request.RadiusKm)
+                {
+                    nearbyUsers.Add(new NearbyUserDTO
+                    {
+                        Id = user.Id,
+                        FirstName = user.FirstName ?? "",
+                        LastName = user.LastName ?? "",
+                        ProfileImage = user.ProfileImage,
+                        Latitude = user.Latitude.Value,
+                        Longitude = user.Longitude.Value,
+                        DistanceKm = Math.Round(distance, 2),
+                        MatchScore = CalculateMatchScore(user, currentUser),
+                        FacultyName = user.Faculty?.Name,
+                        StudyProgramName = user.StudyProgram?.Name
+                    });
+                }
+            }
+
+            return nearbyUsers
+                .OrderBy(u => u.DistanceKm)
+                .ThenByDescending(u => u.MatchScore)
+                .ToList();
+        }
+
+        private double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
+        {
+            const double R = 6371;
+
+            var lat = ToRadians(lat2 - lat1);
+            var lon = ToRadians(lon2 - lon1);
+
+            var a = Math.Sin(lat / 2) * Math.Sin(lat / 2) +
+                    Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) *
+                    Math.Sin(lon / 2) * Math.Sin(lon / 2);
+
+            var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+
+            return R * c;
+        }
+
+        private double ToRadians(double degrees)
+        {
+            return degrees * Math.PI / 180;
+        }
+        public async Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude)
+        {
+            return await _repository.UpdateUserLocationAsync(userId, latitude, longitude);
         }
     }
 }

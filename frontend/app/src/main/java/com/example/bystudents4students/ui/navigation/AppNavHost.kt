@@ -40,6 +40,7 @@ import com.example.bystudents4students.ui.register_password.RegisterPasswordScre
 import com.example.bystudents4students.ui.start_page.StartScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
+import com.example.bystudents4students.ui.map.MapScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -88,10 +89,15 @@ fun AppNavHost(
                 navArgument("universityId") { type = NavType.IntType }
             )
         ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: 0
+            val facultyId = backStackEntry.arguments?.getInt("facultyId") ?: 0
+            val universityId = backStackEntry.arguments?.getInt("universityId") ?: 0
+
             ProfileCreationScreen(
-                userId = backStackEntry.arguments!!.getInt("userId"),
-                facultyId = backStackEntry.arguments!!.getInt("facultyId"),
-                universityId = backStackEntry.arguments!!.getInt("universityId")
+                userId = userId,
+                facultyId = facultyId,
+                universityId = universityId,
+                navController = navController
             )
         }
 
@@ -116,6 +122,18 @@ fun AppNavHost(
             FilterScreen(
                 navController = navController,
                 sharedFilterViewModel = sharedFilterViewModel
+            )
+        }
+
+        composable(AppDestinations.MAP_ROUTE) {
+            MapScreen(
+                navController = navController,
+                sharedFilterViewModel = sharedFilterViewModel,
+                onUserClick = { userId ->
+                    navController.navigate(
+                        AppDestinations.userProfileRouteWithArg(userId)
+                    )
+                }
             )
         }
 

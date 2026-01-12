@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.blocked_users
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,14 +119,8 @@ fun BlockedUserItem(
     onUnblock: () -> Unit,
     onUserClick: () -> Unit
 ) {
-    val baseUrl = "http://10.0.2.2:5049"
-
-    val profileImageUrl = if (user.profileImage.isNullOrBlank()) {
-        null
-    } else if (user.profileImage!!.startsWith("http")) {
-        user.profileImage
-    } else {
-        baseUrl + user.profileImage
+    val profileImageUrl = remember(user.profileImage) {
+        user.profileImage.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
@@ -142,29 +138,42 @@ fun BlockedUserItem(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "Default user icon",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp)
+                Box(
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Default user icon",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    } else {
+                        AsyncImage(
+                            model = profileImageUrl,
+                            contentDescription = "Profilna slika korisnika",
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop
                         )
                     }
-                } else {
-                    AsyncImage(
-                        model = profileImageUrl,
-                        contentDescription = "Profilna slika korisnika",
+
+                    Box(
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(statusToColor(user.status))
+                            .align(Alignment.BottomEnd)
+                            .border(2.dp, Color.White, CircleShape)
                     )
                 }
 
@@ -224,5 +233,14 @@ fun BlockedUserItem(
                 }
             }
         }
+    }
+}
+
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }

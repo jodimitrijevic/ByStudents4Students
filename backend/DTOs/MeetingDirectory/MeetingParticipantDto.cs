@@ -7,6 +7,7 @@ namespace backend.DTOs.MeetingDirectory
         public string LastName { get; set; } = null!;
         public string University { get; set; } = null!;
         public string Faculty { get; set; } = null!;
-        public string? ProfileImageUrl { get; set; }
+        public string? ProfileImage { get; set; }
+        public string? Status { get; set; }
     }
 }

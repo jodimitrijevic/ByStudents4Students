@@ -125,14 +125,10 @@ fun UserProfileScreen(
 
 @Composable
 fun ProfileHeaderCard(profile: UserProfile) {
-    val baseUrl = "http://10.0.2.2:5049"
+    val statusColor = statusToColor(profile.status)
 
     val profileImageUrl = remember(profile.imageUrl) {
-        when {
-            profile.imageUrl.isNullOrBlank() -> null
-            profile.imageUrl.startsWith("http") -> profile.imageUrl
-            else -> baseUrl + profile.imageUrl
-        }
+        profile.imageUrl.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
@@ -176,7 +172,6 @@ fun ProfileHeaderCard(profile: UserProfile) {
                     }
                 }
 
-                val statusColor = if (profile.status == "Active") Color(0xFF4CAF50) else Color.Gray
                 Box(
                     modifier = Modifier
                         .size(24.dp)
@@ -211,18 +206,27 @@ fun ProfileHeaderCard(profile: UserProfile) {
                 )
             }
 
-            profile.status?.let {
+            profile.status?.let { status ->
                 Spacer(modifier = Modifier.height(8.dp))
+                val icon = statusToIcon(status)
                 Surface(
-                    color = if (it == "Active") Color(0xFFE8F5E9) else Color(0xFFEEEEEE),
+                    color = statusColor.copy(alpha = 0.15f),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(
-                        text = it,
+                    Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (it == "Active") Color(0xFF2E7D32) else Color.Gray
-                    )
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        icon?.let {
+                            Icon(it, contentDescription = null, tint = statusColor, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusColor
+                        )
+                    }
                 }
             }
         }
@@ -461,4 +465,20 @@ fun BottomNavigationBar() {
             onClick = { }
         )
     }
+}
+
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
+    }
+}
+
+fun statusToIcon(status: String?) = when (status) {
+    "Dostupan za učenje" -> Icons.Default.Book
+    "Dostupan za kafu/druženje" -> Icons.Default.Coffee
+    "Nedostupan" -> Icons.Default.DoNotDisturbOn
+    else -> null
 }

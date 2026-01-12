@@ -13,5 +13,6 @@ namespace backend.DTOs.UserDirectory
         public string CityName { get; set; } = null!;
 
         public double MatchScore { get; set; }
+        public string? Status { get; set; }
     }
 }

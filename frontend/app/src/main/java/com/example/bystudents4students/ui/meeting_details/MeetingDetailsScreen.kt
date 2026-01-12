@@ -23,6 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +54,12 @@ fun MeetingDetailsScreen(
     val canEdit by viewModel.canEdit.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    var isLeaving by remember { mutableStateOf(false) }
+    var leaveError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadMeetingDetails()
+    }
 
     Scaffold(
         topBar = {
@@ -98,9 +108,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     AdminInfo(admin = admin, modifier = Modifier.padding(16.dp))
@@ -111,9 +119,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -144,9 +150,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -160,13 +164,10 @@ fun MeetingDetailsScreen(
                         if (participants.isEmpty()) {
                             Text("Nema učesnika.", style = MaterialTheme.typography.bodyMedium)
                         } else {
-                            LazyColumn(
-                                modifier = Modifier.heightIn(max = 250.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                userScrollEnabled = true
-                            ) {
-                                items(participants) { participant ->
+                            Column {
+                                participants.forEach { participant ->
                                     ParticipantItem(participant)
+                                    Spacer(modifier = Modifier.height(8.dp))
                                 }
                             }
                         }
@@ -183,7 +184,7 @@ fun MeetingDetailsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Button(
-                            onClick = { meeting?.id?.let { onEditClick(it) } }
+                            onClick = { onEditClick(details.id) }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
@@ -192,6 +193,51 @@ fun MeetingDetailsScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(text = "Uredi sastanak")
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Button(
+                                onClick = {
+                                    isLeaving = true
+                                    viewModel.leaveMeeting(
+                                        meetingId = details.id,
+                                        userId = viewModel.currentUserId,
+                                        onSuccess = {
+                                            isLeaving = false
+                                            onNavigateBack()
+                                        },
+                                        onError = { errorMsg ->
+                                            isLeaving = false
+                                            leaveError = errorMsg
+                                        }
+                                    )
+                                },
+                                enabled = !isLeaving,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                            ) {
+                                if (isLeaving) {
+                                    CircularProgressIndicator(
+                                        color = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                } else {
+                                    Text("Napusti sastanak")
+                                }
+                            }
+                            leaveError?.let { error ->
+                                Text(
+                                    text = error,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -209,40 +255,50 @@ fun MeetingDetailsScreen(
 
 @Composable
 fun AdminInfo(admin: UserProfile?, modifier: Modifier = Modifier) {
-    val baseUrl = "http://192.168.1.10:5049"
-    val profileImageUrl = when {
-        admin?.imageUrl.isNullOrBlank() -> null
-        admin!!.imageUrl!!.startsWith("http") -> admin.imageUrl
-        else -> baseUrl + admin.imageUrl
+    val profileImageUrl = remember(admin?.imageUrl) {
+        admin?.imageUrl.takeIf { !it.isNullOrBlank() }
     }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
     ) {
-        if (profileImageUrl == null) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Default admin icon",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(40.dp)
+
+        Box(modifier = Modifier.size(72.dp)) {
+
+            if (profileImageUrl == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Default admin icon",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = profileImageUrl,
+                    contentDescription = "Profilna slika admina",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
                 )
             }
-        } else {
-            AsyncImage(
-                model = profileImageUrl,
-                contentDescription = "Profilna slika admina",
+
+            Box(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(statusToColor(admin?.status))
+                    .align(Alignment.BottomEnd)
+                    .offset(x = (-2).dp, y = (-2).dp)
             )
         }
 
@@ -254,6 +310,7 @@ fun AdminInfo(admin: UserProfile?, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
+
             if (!admin?.universityName.isNullOrEmpty()) {
                 Text(
                     text = admin.universityName,
@@ -261,6 +318,7 @@ fun AdminInfo(admin: UserProfile?, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
             if (!admin?.facultyName.isNullOrEmpty()) {
                 Text(
                     text = admin.facultyName,
@@ -319,11 +377,15 @@ fun ActivityTypeRow(activityName: String?, modifier: Modifier = Modifier) {
 
 @Composable
 fun ParticipantItem(participant: MeetingParticipantDto) {
-    val baseUrl = "http://10.0.2.2:5049"
-    val profileImageUrl = when {
-        participant.profileImageUrl.isNullOrBlank() -> null
-        participant.profileImageUrl.startsWith("http") -> participant.profileImageUrl
-        else -> baseUrl + participant.profileImageUrl
+    LaunchedEffect(participant.profileImageUrl) {
+        android.util.Log.d(
+            "PARTICIPANT_IMAGE",
+            "UserId=${participant.userId}, imageUrl='${participant.profileImageUrl}'"
+        )
+    }
+
+    val profileImageUrl = remember(participant.profileImageUrl) {
+        participant.profileImageUrl.takeIf { !it.isNullOrBlank() }
     }
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
@@ -338,29 +400,41 @@ fun ParticipantItem(participant: MeetingParticipantDto) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(12.dp)
         ) {
-            if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = "Default avatar",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
+            Box(modifier = Modifier.size(48.dp)) {
+
+                if (profileImageUrl == null || painter.state is AsyncImagePainter.State.Error) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Default avatar",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = profileImageUrl,
+                        contentDescription = "${participant.firstName} ${participant.lastName}",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                 }
-            } else {
-                AsyncImage(
-                    model = profileImageUrl,
-                    contentDescription = "${participant.firstName} ${participant.lastName}",
+
+                Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(statusToColor(participant.status))
+                        .align(Alignment.BottomEnd)
+                        .offset(x = (-2).dp, y = (-2).dp)
                 )
             }
 
@@ -375,16 +449,27 @@ fun ParticipantItem(participant: MeetingParticipantDto) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = participant.university?.takeIf { it.isNotBlank() } ?: "Nepoznato univerzitet",
+                    text = participant.university?.takeIf { it.isNotBlank() }
+                        ?: "Nepoznato univerzitet",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = participant.faculty?.takeIf { it.isNotBlank() } ?: "Nepoznat fakultet",
+                    text = participant.faculty?.takeIf { it.isNotBlank() }
+                        ?: "Nepoznat fakultet",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+    }
+}
+
+fun statusToColor(status: String?): Color {
+    return when (status) {
+        "Dostupan za učenje" -> Color(0xFF2196F3)
+        "Dostupan za kafu/druženje" -> Color(0xFF4CAF50)
+        "Nedostupan" -> Color(0xFFD32F2F)
+        else -> Color.Gray
     }
 }

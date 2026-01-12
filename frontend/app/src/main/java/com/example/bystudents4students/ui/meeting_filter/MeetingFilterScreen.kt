@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.meeting_filter
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,11 +15,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.RecommendedMeetingFilter
-import com.example.bystudents4students.ui.common.DatePickerField
+import com.example.bystudents4students.ui.common.DatePickerBox
 import com.example.bystudents4students.ui.filter_page.DropdownSimple
 import com.example.bystudents4students.ui.filter_page.DropdownField
 import com.example.bystudents4students.ui.meeting_filter.SharedMeetingFilterViewModel
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun MeetingFilterScreen(
     navController: NavController,
@@ -67,16 +70,18 @@ fun MeetingFilterScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            DatePickerField(
+            DatePickerBox(
                 label = "Datum od",
                 date = uiState.dateFrom ?: "",
-                onDateSelected = viewModel::setDateFrom
+                onDateSelected = viewModel::setDateFrom,
+                placeholderText = "Odaberite datum"
             )
 
-            DatePickerField(
+            DatePickerBox(
                 label = "Datum do",
                 date = uiState.dateTo ?: "",
-                onDateSelected = viewModel::setDateTo
+                onDateSelected = viewModel::setDateTo,
+                placeholderText = "Odaberite datum"
             )
 
             OutlinedTextField(
