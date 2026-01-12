@@ -2,6 +2,7 @@ package com.example.bystudents4students.ui.map
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Paint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -232,6 +234,31 @@ fun OpenStreetMapView(
         },
         update = { mapView ->
             mapView.overlays.clear()
+
+            val circle = Polygon(mapView).apply {
+                points = Polygon.pointsAsCircle(
+                    GeoPoint(latitude, longitude),
+                    2000.0
+                )
+
+                fillPaint.color = android.graphics.Color.argb(
+                    51,
+                    135,
+                    206,
+                    250
+                )
+                fillPaint.style = Paint.Style.FILL
+
+                outlinePaint.color = android.graphics.Color.argb(
+                    128,
+                    100,
+                    149,
+                    237
+                )
+                outlinePaint.strokeWidth = 3f
+                outlinePaint.style = Paint.Style.STROKE
+            }
+            mapView.overlays.add(circle)
 
             val currentMarker = Marker(mapView).apply {
                 position = GeoPoint(latitude, longitude)
