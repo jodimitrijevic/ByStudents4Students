@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.FilterRequest
+import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val userRepository: UserRepository,
+    private val meetingRepository: MeetingRepository,
     private val savedStateHandle: SavedStateHandle,
     private val tokenManager: TokenManager
 ) : ViewModel() {
@@ -104,6 +106,30 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun loadRecommendedMeetings() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val meetings = meetingRepository.getRecommendedMeetings(currentUserId) // backend GET /recommended/{userId}
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedMeetings = meetings,
+                        errorMessage = if (meetings.isEmpty()) "Nema preporučenih sastanaka." else null
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isLoading = false, recommendedMeetings = emptyList(), errorMessage = e.message ?: "Greška pri učitavanju sastanaka")
+                }
+            }
+        }
+    }
+
+    fun setActiveTab(tab: HomeTab) {
+        _uiState.update { it.copy(activeTab = tab) }
     }
 
     fun loadFilteredRecommendedUsers(

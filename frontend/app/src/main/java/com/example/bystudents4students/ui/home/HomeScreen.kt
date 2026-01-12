@@ -11,6 +11,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.navigation.AppDestinations
+import kotlinx.coroutines.flow.update
 
 @Composable
 fun HomeScreen(
@@ -61,26 +63,36 @@ fun HomeScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            when {
-                uiState.isLoading -> {
-                    LoadingState()
-                }
-
-                uiState.errorMessage != null -> {
-                    ErrorState(uiState.errorMessage!!)
-                }
-
-                else -> {
-                    if (uiState.recommendedUsers.isEmpty()) {
-                        if(uiState.errorMessage != null){
-                            ErrorState(uiState.errorMessage!!)
-                        }else{
-                            EmptyState()
-                        }
-                    } else {
-                        RecommendedUsersList(
-                            users = uiState.recommendedUsers,
-                            onUserClick = onUserClick
+            TabRow(
+                selectedTabIndex = uiState.activeTab.ordinal,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Tab(
+                    selected = uiState.activeTab == HomeTab.RECOMMENDED,
+                    onClick = { viewModel.setActiveTab(HomeTab.RECOMMENDED) },
+                    text = { Text("Preporučeni korisnici") }
+                )
+                Tab(
+                    selected = uiState.activeTab == HomeTab.PUBLIC_MEETINGS,
+                    onClick = {
+                        viewModel.setActiveTab(HomeTab.PUBLIC_MEETINGS)
+                        viewModel.loadRecommendedMeetings()
+                    },
+                    text = { Text("Javni sastanci") }
+                )
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                when(uiState.activeTab) {
+                    HomeTab.RECOMMENDED -> {
+                        if (uiState.recommendedUsers.isEmpty()) EmptyState()
+                        else RecommendedUsersList(uiState.recommendedUsers, onUserClick)
+                    }
+                    HomeTab.PUBLIC_MEETINGS -> {
+                        if (uiState.recommendedMeetings.isEmpty()) EmptyState()
+                        else RecommendedMeetingsList(
+                            meetings = uiState.recommendedMeetings,
+                            onMeetingClick = { meetingId ->
+                                navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) }
                         )
                     }
                 }

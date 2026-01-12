@@ -128,5 +128,49 @@ namespace backend.Services.MeetingDirectory
             return await _repository.RemoveRequestAsync(meetingId, userId);
         }
 
+        public async Task<List<RecommendedMeetingDto>> GetRecommendedMeetingsForUserAsync(int userId)
+        {
+            var user = await _context.Users
+                .Include(u => u.Interests)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null) return new List<RecommendedMeetingDto>();
+
+            var openMeetings = await _repository.GetOpenMeetingsExcludingUserAsync(userId);
+
+            var recommended = openMeetings
+                .Select(m =>
+                {
+                    int interestScore = user.Interests.Select(i => i.Id)
+                                        .Intersect(m.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
+                                        .Count();
+
+                    int interactionScore = m.UsersNavigation
+                        .SelectMany(u => u.UserRatingRaterUsers
+                                            .Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
+                        .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
+
+                    int totalScore = interestScore + interactionScore;
+
+                    return new { Meeting = m, Score = totalScore };
+                })
+                .OrderByDescending(x => x.Score) 
+                .Take(10)                       
+                .Select(x => new RecommendedMeetingDto
+                {
+                    Id = x.Meeting.Id,
+                    Title = x.Meeting.Title,
+                    Type = x.Meeting.Type,
+                    Subject = x.Meeting.Subject?.Name,
+                    Location = x.Meeting.Location,
+                    Date = x.Meeting.Date,
+                    TimeFrom = x.Meeting.TimeFrom,
+                    TimeTo = x.Meeting.TimeTo,
+                    ParticipantCount = x.Meeting.ParticipantCount
+                })
+                .ToList();
+
+            return recommended;
+        }
     }
 }
