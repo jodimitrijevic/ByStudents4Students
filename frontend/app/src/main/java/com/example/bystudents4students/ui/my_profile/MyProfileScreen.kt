@@ -34,7 +34,9 @@ import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.navigation.AppDestinations
 import java.io.File
+import androidx.compose.runtime.collectAsState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -92,7 +94,29 @@ fun MyProfileScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = "Moj Profil", style = MaterialTheme.typography.titleLarge) }
+                title = {
+                    Text(
+                        text = "Moj Profil",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            navController.navigate(AppDestinations.HOME_ROUTE) {
+                                popUpTo(AppDestinations.HOME_ROUTE) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Nazad na početnu"
+                        )
+                    }
+                }
             )
         },
         bottomBar = {
@@ -177,15 +201,34 @@ fun MyProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
-                    onClick = onLogout,
+                    onClick = {
+                        viewModel.logout {
+                            navController.navigate("start") {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFE53935),
+                        contentColor = Color.White
+                    ),
+                    enabled = !(viewModel.uiState.collectAsState().value.isLoading)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Odjava")
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Odjavi se")
+                    if (viewModel.uiState.collectAsState().value.isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Odjava")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Odjavi se")
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))

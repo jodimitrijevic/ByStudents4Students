@@ -11,10 +11,12 @@ import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -390,5 +392,24 @@ class MyProfileViewModel @Inject constructor(
 
     fun onStatusChange(status: String) {
         _uiState.update { it.copy(userStatus = status) }
+    }
+
+    fun logout(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                val userId = tokenManager.getUserId()
+                if (userId != -1) {
+                    userRepository.logoutFromServer(userId)
+                }
+            } catch (e: Exception) {
+                Log.e("LOGOUT_TEST", "Greška: ${e.message}")
+            } finally {
+                tokenManager.clearData()
+
+                withContext(Dispatchers.Main) {
+                    onSuccess()
+                }
+            }
+        }
     }
 }

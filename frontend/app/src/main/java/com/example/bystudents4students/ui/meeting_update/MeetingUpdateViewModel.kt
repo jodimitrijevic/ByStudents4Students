@@ -343,7 +343,7 @@ class UpdateMeetingViewModel @Inject constructor(
         }
     }
 
-    fun updateMeeting() {
+    fun updateMeeting(onSuccess: () -> Unit) {
         if (!validate()) return
 
         val s = _uiState.value
@@ -353,7 +353,6 @@ class UpdateMeetingViewModel @Inject constructor(
             val timeFromFormatted = if (s.timeFrom.length == 5) s.timeFrom + ":00" else s.timeFrom
             val timeToFormatted = if (s.timeTo.length == 5) s.timeTo + ":00" else s.timeTo
 
-            Log.d("UpdateMeetingViewModel", "Location before update: '${s.location}', isOnline: ${s.isOnline}")
             val dto = MeetingUpdateDto(
                 id = s.id,
                 title = s.title,
@@ -362,7 +361,7 @@ class UpdateMeetingViewModel @Inject constructor(
                 timeTo = timeToFormatted,
                 date = s.date,
                 location = s.location,
-                isOnline = isValidUrl(s.location),
+                isOnline = s.isOnline,
                 groupType = s.groupType,
                 participantCount = s.participantCount,
                 type = s.type
@@ -370,10 +369,14 @@ class UpdateMeetingViewModel @Inject constructor(
 
             val result = repository.updateMeeting(s.id, dto)
 
-            _uiState.value = if (result.isSuccess) {
-                s.copy(isLoading = false, successMessage = "Sastanak uspešno ažuriran")
+            if (result.isSuccess) {
+                _uiState.value = s.copy(isLoading = false, successMessage = "Sastanak uspešno ažuriran")
+                onSuccess()
             } else {
-                s.copy(isLoading = false, errorMessage = result.exceptionOrNull()?.message ?: "Greška pri ažuriranju")
+                _uiState.value = s.copy(
+                    isLoading = false,
+                    errorMessage = result.exceptionOrNull()?.message ?: "Greška pri ažuriranju"
+                )
             }
         }
     }

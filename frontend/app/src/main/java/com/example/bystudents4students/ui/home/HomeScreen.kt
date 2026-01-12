@@ -1,9 +1,13 @@
 package com.example.bystudents4students.ui.home
 
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import androidx.navigation.NavController
@@ -22,6 +26,19 @@ fun HomeScreen(
 
      LaunchedEffect(filters) {
         viewModel.setFilters(filters)
+    }
+
+    val context = LocalContext.current
+    var backPressedTime by remember { mutableLongStateOf(0L) }
+
+    BackHandler {
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - backPressedTime < 2000) {
+            (context as? Activity)?.finish()
+        } else {
+            Toast.makeText(context, "Kliknite još jednom za izlaz", Toast.LENGTH_SHORT).show()
+            backPressedTime = currentTime
+        }
     }
 
 

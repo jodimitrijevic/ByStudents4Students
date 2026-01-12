@@ -22,7 +22,7 @@ class MeetingRepositoryImpl @Inject constructor(
     @RegularRetrofit private val apiService: MeetingApi
 ) : MeetingRepository {
 
-    override suspend fun createMeeting(request: MeetingCreateRequest): Response<MeetingCreateRequest> {
+    override suspend fun createMeeting(request: MeetingCreateRequest): Response<Int> {
         return apiService.createMeeting(request)
     }
 

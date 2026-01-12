@@ -14,6 +14,7 @@ namespace backend.Services.AuthDirectory
         Task<bool> CheckAndSaveEmailAsync(string email);
         Task<bool> ValidateAndActivateUserAsync(string token);
         Task<bool> CheckUserAsync(string email);
-        
+        Task<bool> LogoutAsync(int userId);
+
     }
 }

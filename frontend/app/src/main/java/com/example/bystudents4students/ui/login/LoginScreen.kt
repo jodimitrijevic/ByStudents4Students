@@ -169,7 +169,7 @@ fun LoginScreen(
             // Registration button
             OutlinedButton(
                 onClick = {
-                    navController.navigate("registerEmail")
+                    navController.navigate("emailRegistration")
                 },
                 modifier = Modifier
                     .fillMaxWidth()

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.common.TimePickerBox
@@ -36,7 +37,6 @@ import com.example.bystudents4students.ui.navigation.AppDestinations
 fun CreateMeetingScreen(
     navController: NavHostController,
     viewModel: CreateMeetingViewModel = hiltViewModel(),
-    onNavigateToActiveMeetings: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -75,7 +75,11 @@ fun CreateMeetingScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ){
             Spacer(modifier = Modifier.height(12.dp))
-            CreateMeetingContent(uiState, viewModel, onNavigateToActiveMeetings)
+            CreateMeetingContent(
+                uiState = uiState,
+                viewModel = viewModel,
+                navController = navController
+            )
         }
     }
 }
@@ -86,7 +90,7 @@ fun CreateMeetingScreen(
 fun CreateMeetingContent(
     uiState: CreateMeetingUiState,
     viewModel: CreateMeetingViewModel,
-    onNavigateToActiveMeetings: (Int) -> Unit
+    navController: NavController
 ) {
     var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -409,9 +413,14 @@ fun CreateMeetingContent(
             successMessage = null
             if (isFormValid) {
                 viewModel.createMeeting(
-                    onSuccess = {
+                    onSuccess = { meetingId ->
                         successMessage = "Sastanak uspešno kreiran!"
-                        onNavigateToActiveMeetings(uiState.userId)
+
+                        navController.navigate(
+                            AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
+                        ) {
+                            popUpTo(AppDestinations.CREATE_MEETING_ROUTE) { inclusive = true }
+                        }
                     },
                     onError = { errorMessage = it }
                 )
@@ -425,7 +434,15 @@ fun CreateMeetingContent(
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text("Kreiraj sastanak")
+        if (uiState.isLoading) {
+            CircularProgressIndicator(
+                color = Color.White,
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp
+            )
+        } else {
+            Text("Kreiraj sastanak")
+        }
     }
     Spacer(modifier = Modifier.height(8.dp))
 

@@ -52,5 +52,6 @@ data class CreateMeetingUiState(
 
     val userId: Int = 9,
 
-    val globalError: String? = null
+    val globalError: String? = null,
+    val isLoading: Boolean = false
 )

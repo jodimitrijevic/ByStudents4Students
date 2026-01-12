@@ -25,5 +25,5 @@ interface UserRepository {
     suspend fun getUsersWhoBlockedMe(userId: Int): Result<List<BlockedUserDto>>
     suspend fun unblockUser(userId: Int, blockedUserId: Int): Result<Unit>
     suspend fun blockUser(userId: Int, blockedUserId: Int): Result<Unit>
-
+    suspend fun logoutFromServer(userId: Int): Result<Unit>
 }

@@ -423,7 +423,7 @@ class CreateMeetingViewModel @Inject constructor(
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun createMeeting(
-        onSuccess: () -> Unit,
+        onSuccess: (Int) -> Unit,
         onError: (String) -> Unit
     ) {
         val ui = _uiState.value
@@ -445,10 +445,10 @@ class CreateMeetingViewModel @Inject constructor(
             if (ui.selectedSubject == null) return onError("Izaberi predmet")
         }
 
-        if (ui.isOnline == false && ui.location.isBlank())
+        if (!ui.isOnline && ui.location.isBlank())
             return onError("Lokacija je obavezna")
 
-        if (ui.isOnline == true) {
+        if (ui.isOnline) {
             if (ui.location.isBlank()) return onError("Link sastanka je obavezan")
             if (!isValidUrl(ui.location)) return onError("Uneti link nije validan")
         }
@@ -487,12 +487,26 @@ class CreateMeetingViewModel @Inject constructor(
         )
 
         viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+
             try {
                 val response = meetingRepository.createMeeting(request)
-                if (response.isSuccessful) onSuccess()
-                else onError("Greška ${response.code()}")
+
+                _uiState.update { it.copy(isLoading = false) }
+
+                if (response.isSuccessful) {
+                    val meetingId = response.body()
+                    if (meetingId != null) {
+                        onSuccess(meetingId)
+                    } else {
+                        onError("Greška: Server nije vratio ID sastanka")
+                    }
+                } else {
+                    onError("Greška ${response.code()}: ${response.message()}")
+                }
             } catch (e: Exception) {
-                onError("Greška pri kreiranju sastanka")
+                _uiState.update { it.copy(isLoading = false) }
+                onError("Greška pri komunikaciji sa serverom")
             }
         }
     }

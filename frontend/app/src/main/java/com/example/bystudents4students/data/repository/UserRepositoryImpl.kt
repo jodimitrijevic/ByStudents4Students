@@ -228,4 +228,23 @@ class UserRepositoryImpl @Inject constructor(
             Log.e("FCM_SYNC", "Greška pri sinhronizaciji tokena: ${e.message}")
         }
     }
+
+    override suspend fun logoutFromServer(userId: Int): Result<Unit> {
+        return try {
+            val accessToken = tokenManager.getAccessToken()
+
+            val response = authService.logout(
+                token = "Bearer $accessToken",
+                userId = userId
+            )
+
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Server je vratio grešku: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

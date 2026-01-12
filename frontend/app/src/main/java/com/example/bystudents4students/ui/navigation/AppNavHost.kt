@@ -85,10 +85,15 @@ fun AppNavHost(
                 navArgument("universityId") { type = NavType.IntType }
             )
         ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: 0
+            val facultyId = backStackEntry.arguments?.getInt("facultyId") ?: 0
+            val universityId = backStackEntry.arguments?.getInt("universityId") ?: 0
+
             ProfileCreationScreen(
-                userId = backStackEntry.arguments!!.getInt("userId"),
-                facultyId = backStackEntry.arguments!!.getInt("facultyId"),
-                universityId = backStackEntry.arguments!!.getInt("universityId")
+                userId = userId,
+                facultyId = facultyId,
+                universityId = universityId,
+                navController = navController
             )
         }
 
@@ -125,13 +130,7 @@ fun AppNavHost(
 
         composable(AppDestinations.CREATE_MEETING_ROUTE) {
             CreateMeetingScreen(
-                navController = navController,
-                onNavigateToActiveMeetings = { userId ->
-                    navController.navigate(AppDestinations.activeMeetingsRouteWithArg(userId)) {
-                        popUpTo(AppDestinations.CREATE_MEETING_ROUTE) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
+                navController = navController
             )
         }
 

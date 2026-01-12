@@ -92,5 +92,19 @@ namespace backend.Controllers
             return Ok(new MessageResponse { Message = "User checked successfully." });
         }
 
+        [Authorize]
+        [HttpPost("logout/{userId}")]
+        public async Task<ActionResult> Logout(int userId)
+        {
+            var result = await authService.LogoutAsync(userId);
+
+            if (!result)
+            {
+                return BadRequest(new MessageResponse { Message = "Greška pri odjavi ili korisnik ne postoji." });
+            }
+
+            return Ok(new MessageResponse { Message = "Uspešna odjava. Tokeni su obrisani." });
+        }
+
     }
 }

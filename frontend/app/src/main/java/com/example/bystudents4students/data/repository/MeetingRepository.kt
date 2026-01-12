@@ -15,7 +15,7 @@ import com.example.bystudents4students.data.model.MeetingViewDto
 import retrofit2.Response
 
 interface MeetingRepository {
-    suspend fun createMeeting(request: MeetingCreateRequest): Response<MeetingCreateRequest>
+    suspend fun createMeeting(request: MeetingCreateRequest): Response<Int>
     suspend fun deleteMeeting(id: Int): Boolean
     suspend fun getMeetingById(id: Int): Result<MeetingUpdateResponse>
     suspend fun updateMeeting(id: Int, dto: MeetingUpdateDto): Result<Unit>

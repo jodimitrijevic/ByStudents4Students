@@ -67,7 +67,8 @@ fun AppNavGraph() {
             ProfileCreationScreen(
                 userId = backStackEntry.arguments!!.getInt("userId"),
                 facultyId = backStackEntry.arguments!!.getInt("facultyId"),
-                universityId = backStackEntry.arguments!!.getInt("universityId")
+                universityId = backStackEntry.arguments!!.getInt("universityId"),
+                navController = navController
             )
         }
     }

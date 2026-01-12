@@ -39,6 +39,7 @@ import com.example.bystudents4students.data.model.StudyProgram
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bystudents4students.ui.my_profile.TogglableChip
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,8 +48,7 @@ fun ProfileCreationScreen(
     userId: Int,
     facultyId: Int,
     universityId: Int,
-    //navController: NavHostController,
-    //onProfileCreated: () -> Unit
+    navController: NavHostController
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val profileSaved by viewModel.profileSaved.collectAsState()
@@ -69,12 +69,13 @@ fun ProfileCreationScreen(
         viewModel.loadData(facultyId)
     }
 
-    /*
     LaunchedEffect(profileSaved) {
         if (profileSaved) {
-            onProfileCreated()
+            navController.navigate(AppDestinations.HOME_ROUTE) {
+                popUpTo("profile_creation") { inclusive = true }
+            }
         }
-    }*/
+    }
 
     val studyLevelError = if (uiState.hasSubmittedAttempt && uiState.studyLevel.isBlank()) {
         "Odaberite nivo studija"

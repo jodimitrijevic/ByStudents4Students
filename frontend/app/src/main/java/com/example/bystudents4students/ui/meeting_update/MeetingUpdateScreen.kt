@@ -33,6 +33,7 @@ import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.TimePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
 import com.example.bystudents4students.ui.meeting_creation.UnifiedCardSection
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,7 +58,10 @@ fun EditMeetingScreen(
                 title = { Text("Izmena sastanka") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Nazad")
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Nazad"
+                        )
                     }
                 }
             )
@@ -279,15 +283,25 @@ fun EditMeetingScreen(
             Spacer(Modifier.height(16.dp))
 
             Button(
-                onClick = viewModel::updateMeeting,
+                onClick = {
+                    viewModel.updateMeeting(
+                        onSuccess = {
+                            val detailsRoute = AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
+
+                            navController.navigate(detailsRoute) {
+                                popUpTo(AppDestinations.ACTIVE_MEETING_DETAILS_ROUTE) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                },
                 enabled = !uiState.isLoading && uiState.errors.isEmpty(),
                 modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
+            ){
                 if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
                 } else {
                     Text("Sačuvaj promene")
                 }
