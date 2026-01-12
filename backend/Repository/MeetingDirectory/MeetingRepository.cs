@@ -1,6 +1,7 @@
 ﻿using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
+using MimeKit;
 
 namespace backend.Repository.MeetingDirectory
 {
@@ -179,6 +180,53 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
+
+        public async Task<List<User>> GetOtherParticipantsAsync(int meetingId, int userId)
+        {
+            var meeting = await _context.Meetings
+                .Include(m => m.UsersNavigation)
+                .ThenInclude(u => u.Faculty)
+                .Include(m => m.UsersNavigation)
+                .ThenInclude(u => u.University)
+                .FirstOrDefaultAsync(m => m.Id == meetingId && m.UserId != userId);
+
+            return meeting?.UsersNavigation.ToList() ?? new List<User>();
+        }
+
+
+        public async Task<bool> IsUserMeetingMemberAsync(int userId, int meetingId)
+        {
+            return await _context.Meetings
+            .AnyAsync(m => m.Id == meetingId &&
+                           m.UsersNavigation.Any(u => u.Id == userId));
+        }
+
+        public async Task<List<Meeting>> GetMeetingsForUserAsync(int userId)
+        {
+            return await _context.Meetings
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+                .Include(m => m.User) 
+                .Include(m => m.UsersNavigation)
+                .ToListAsync();
+
+            /// ovde pitaj da li treba da se doda i vreme pa da bude lista chatova koji tek predstoje
+        }
+        public async Task<List<int>> GetMeetingIdsForUserAsync(int userId)
+        {
+            return await _context.Meetings
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+                .Select(m => m.Id)
+                .ToListAsync();
+        }
+        public async Task<Meeting?> GetMeetingWithParticipantsAsync(int meetingId)
+        {
+            return await _context.Meetings
+                .Where(m => m.Id == meetingId)
+                .Include(m => m.User)
+                .Include(m => m.UsersNavigation)
+                .FirstOrDefaultAsync();
+        }
+
 
     }
 }

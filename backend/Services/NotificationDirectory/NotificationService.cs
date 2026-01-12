@@ -7,6 +7,8 @@ using backend.Repository.NotificationDirectory;
 using backend.Repository.UserDirectory;
 using FirebaseAdmin.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json.Linq;
+using Npgsql.Replication.PgOutput.Messages;
 
 namespace backend.Services.NotificationDirectory
 {
@@ -130,6 +132,58 @@ namespace backend.Services.NotificationDirectory
                 {
                     Console.WriteLine($"Greška pri slanju FCM poruke: {ex.Message}");
                 }
+            }
+        }
+
+
+        public async Task SendChatNotification(string FcmToken, string title, string truncatedMessage, int receiverId, int senderId, int meetingId)
+        {
+            var notification = new AppNotification
+            {
+                ReceiverId = receiverId,
+                SenderId = senderId,
+                MeetingId = meetingId,
+                Title = title,
+                Message = truncatedMessage,
+                Type = "CHAT",
+                IsRead = false,
+                IsActioned = false,
+                CreatedAt = DateTime.UtcNow
+
+            };
+
+            var fcmMessage = new Message()
+            {
+                Token = FcmToken,
+                Notification = new Notification
+                {
+                    Title = title,
+                    Body = truncatedMessage
+                },
+                Data = new Dictionary<string, string>
+                    {
+                        { "meetingId", meetingId.ToString() },
+                        { "senderId", senderId.ToString() },
+                        { "type", "CHAT" }
+                    },
+                Android = new AndroidConfig()
+                {
+                    Priority = Priority.High,
+                    Notification = new AndroidNotification()
+                    {
+                        ChannelId = "notifikacije_id",
+                        Sound = "default",
+                        ClickAction = "OPEN_MEETING_DETAILS"
+                    }
+                }
+            };
+            try
+            {
+                await FirebaseMessaging.DefaultInstance.SendAsync(fcmMessage);
+            }
+            catch (FirebaseMessagingException ex)
+            {
+                Console.WriteLine($"Greška pri slanju FCM poruke: {ex.Message}");
             }
         }
 

@@ -15,6 +15,10 @@ public partial class Chat
 
     public DateTime Timestamp { get; set; }
 
+    public bool IsDeleted { get; set; }
+
+    public virtual ICollection<ChatUserRead> ChatUserReads { get; set; } = new List<ChatUserRead>();
+
     public virtual Meeting Meeting { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
