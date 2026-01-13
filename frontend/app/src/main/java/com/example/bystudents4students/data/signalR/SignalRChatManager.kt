@@ -2,11 +2,12 @@ package com.example.bystudents4students.data.signalR
 
 import com.example.bystudents4students.data.helpers.TokenManager
 import android.util.Log
-import com.example.bystudents4students.data.model.*
+import com.example.bystudents4students.data.model.Chat.*
 import com.google.gson.Gson
 import com.microsoft.signalr.HubConnection
 import com.microsoft.signalr.HubConnectionBuilder
 import com.microsoft.signalr.HubConnectionState
+import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,7 +58,7 @@ class SignalRChatManager @Inject constructor(
         }
 
         hubConnection = HubConnectionBuilder.create(HUB_URL)
-            .withAccessToken(token)
+            .withAccessTokenProvider(Single.defer { Single.just(token) })
             .build()
 
         // Listener za primanje poruka
