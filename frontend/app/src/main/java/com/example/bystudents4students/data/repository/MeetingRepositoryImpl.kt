@@ -14,6 +14,8 @@ import com.example.bystudents4students.data.model.University
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.MeetingViewDto
+import com.example.bystudents4students.data.model.RecommendedMeetingDto
+import com.example.bystudents4students.data.model.RecommendedMeetingFilter
 import com.example.bystudents4students.di.RegularRetrofit
 import retrofit2.Response
 import javax.inject.Inject
@@ -107,4 +109,14 @@ class MeetingRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getRecommendedMeetings(userId: Int): List<RecommendedMeetingDto> {
+        return apiService.getRecommendedMeetings(userId)
+    }
+
+    override suspend fun getFilteredRecommendedMeetings(
+        userId: Int,
+        filters: RecommendedMeetingFilter
+    ): List<RecommendedMeetingDto> {
+        return apiService.getFilteredRecommendedMeetings(userId, filters)
+    }
 }

@@ -11,12 +11,6 @@ class FilterRepository @Inject constructor(
     @RegularRetrofit private val api: ApiService,
     @RegularRetrofit private val cityApi: CityApi
 ) {
-    suspend fun getStudyPrograms(facultyId: Int) =
-        api.getStudyProgramsByFaculty(facultyId)
-
-    suspend fun getSubjects(studyProgramId: Int) =
-        api.getSubjectsByStudyProgram(studyProgramId)
-
     suspend fun getActivityTypes(categoryId: Int) =
         api.getActivityTypes(categoryId)
 }

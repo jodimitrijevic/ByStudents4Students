@@ -139,5 +139,79 @@ namespace backend.Services.MeetingDirectory
             return await _repository.RemoveRequestAsync(meetingId, userId);
         }
 
+        public async Task<List<RecommendedMeetingDto>> GetRecommendedMeetingsForUserAsync(int userId)
+        {
+            var user = await _context.Users
+                .Include(u => u.Interests)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null) return new List<RecommendedMeetingDto>();
+
+            var openMeetings = await _repository.GetOpenMeetingsExcludingUserAsync(userId);
+
+            var recommended = openMeetings
+                .Select(m =>
+                {
+                    int interestScore = user.Interests.Select(i => i.Id)
+                                        .Intersect(m.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
+                                        .Count();
+
+                    int interactionScore = m.UsersNavigation
+                        .SelectMany(u => u.UserRatingRaterUsers
+                                            .Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
+                        .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
+
+                    int totalScore = interestScore + interactionScore;
+
+                    return new { Meeting = m, Score = totalScore };
+                })
+                .OrderByDescending(x => x.Score) 
+                .Take(10)                       
+                .Select(x => new RecommendedMeetingDto
+                {
+                    Id = x.Meeting.Id,
+                    Title = x.Meeting.Title,
+                    Type = x.Meeting.Type,
+                    Subject = x.Meeting.Subject?.Name,
+                    Location = x.Meeting.Location,
+                    Date = x.Meeting.Date,
+                    TimeFrom = x.Meeting.TimeFrom,
+                    TimeTo = x.Meeting.TimeTo,
+                    ParticipantCount = x.Meeting.ParticipantCount
+                })
+                .ToList();
+
+            return recommended;
+        }
+
+        public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
+        {
+            var recommendedMeetings = await GetRecommendedMeetingsForUserAsync(userId);
+
+            var query = recommendedMeetings.AsQueryable();
+
+            if (!string.IsNullOrEmpty(filters.Type))
+                query = query.Where(m => m.Type == filters.Type);
+
+            if (!string.IsNullOrEmpty(filters.Subject))
+                query = query.Where(m => m.Subject != null && m.Subject.Contains(filters.Subject));
+
+            if (!string.IsNullOrEmpty(filters.Location))
+                query = query.Where(m => m.Location != null && m.Location.Contains(filters.Location));
+
+            if (filters.DateFrom.HasValue)
+                query = query.Where(m => m.Date >= filters.DateFrom.Value);
+
+            if (filters.DateTo.HasValue)
+                query = query.Where(m => m.Date <= filters.DateTo.Value);
+
+            if (filters.MinParticipants.HasValue)
+                query = query.Where(m => m.ParticipantCount >= filters.MinParticipants.Value);
+
+            if (filters.MaxParticipants.HasValue)
+                query = query.Where(m => m.ParticipantCount <= filters.MaxParticipants.Value);
+
+            return query.ToList();
+        }
     }
 }

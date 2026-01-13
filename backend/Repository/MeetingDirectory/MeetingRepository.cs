@@ -180,6 +180,21 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
+        public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
+        {
+            var nowDate = DateOnly.FromDateTime(DateTime.Now);
+            var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+            return await _context.Meetings
+                .Include(m => m.Subject)
+                .Include(m => m.UsersNavigation)
+                    .ThenInclude(u => u.Interests)
+                .Include(m => m.UserRatings)
+                .Where(m =>
+                    (m.Date > nowDate || (m.Date == nowDate && m.TimeTo >= nowTime)) &&
+                    !m.UsersNavigation.Any(u => u.Id == userId)
+                )
+                .ToListAsync();
+        }
 
         public async Task<List<User>> GetOtherParticipantsAsync(int meetingId, int userId)
         {
@@ -226,7 +241,5 @@ namespace backend.Repository.MeetingDirectory
                 .Include(m => m.UsersNavigation)
                 .FirstOrDefaultAsync();
         }
-
-
     }
 }

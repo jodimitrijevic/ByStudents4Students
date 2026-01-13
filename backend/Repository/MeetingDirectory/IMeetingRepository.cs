@@ -23,8 +23,6 @@ namespace backend.Repository.MeetingDirectory
         Task<List<Meeting>> GetMeetingsForUserAsync(int userId);
         Task<List<int>> GetMeetingIdsForUserAsync(int userId);
         Task<Meeting?> GetMeetingWithParticipantsAsync(int meetingId);
-
-
-
+        Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId);
     }
 }

@@ -126,7 +126,7 @@ fun FilterScreen(
                 selectedItemId = uiState.selectedSubjectId,
                 itemId = { it.id },
                 itemLabel = { it.name },
-                enabled = uiState.selectedStudyProgramId != null && uiState.subjects.isNotEmpty(),
+                enabled = uiState.selectedStudyProgramId != null,
                 onItemSelected = viewModel::selectSubject
             )
 

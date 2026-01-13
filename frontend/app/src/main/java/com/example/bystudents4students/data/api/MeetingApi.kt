@@ -8,6 +8,8 @@ import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.model.MeetingHistoryDetails
 import com.example.bystudents4students.data.model.MeetingViewDto
+import com.example.bystudents4students.data.model.RecommendedMeetingDto
+import com.example.bystudents4students.data.model.RecommendedMeetingFilter
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -68,4 +70,11 @@ interface MeetingApi {
         @Path("userId") userId: Int
     ): Response<Unit>
 
+    @GET("meeting/recommended/{userId}")
+    suspend fun getRecommendedMeetings(@Path("userId") userId: Int): List<RecommendedMeetingDto>
+    @POST("recommended/{userId}/filter")
+    suspend fun getFilteredRecommendedMeetings(
+        @Path("userId") userId: Int,
+        @Body filters: RecommendedMeetingFilter
+    ): List<RecommendedMeetingDto>
 }

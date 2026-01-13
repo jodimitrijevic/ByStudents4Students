@@ -120,5 +120,18 @@ namespace backend.Controllers
             return NoContent();
         }
 
+        [HttpGet("recommended/{userId}")]
+        public async Task<ActionResult<List<RecommendedMeetingDto>>> GetRecommendedMeetings(int userId)
+        {
+            var recommendedMeetings = await _service.GetRecommendedMeetingsForUserAsync(userId);
+            return Ok(recommendedMeetings);
+        }
+
+        [HttpPost("recommended/{userId}/filter")]
+        public async Task<IActionResult> GetFilteredRecommendedMeetings(int userId, [FromBody] RecommendedMeetingFilter filters)
+        {
+            var meetings = await _service.GetFilteredRecommendedMeetingsAsync(userId, filters);
+            return Ok(meetings);
+        }
     }
 }
