@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repository.ChatUserReadDirectory
 {
-    public class ChatUserReadRepository
+    public class ChatUserReadRepository : IChatUserReadRepository
     {
         private readonly AppDbContext _context;
 

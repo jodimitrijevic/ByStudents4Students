@@ -1,5 +1,6 @@
 using backend.Models;
 using backend.Repository.ChatDirectory;
+using backend.Repository.ChatUserReadDirectory;
 using backend.Repository.CityDirectory;
 using backend.Repository.FacultyDirectory;
 using backend.Repository.InterestCategoryDirectory;
@@ -112,6 +113,8 @@ builder.Services.AddScoped<IRatingRepository, RatingRepository>();
 builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+builder.Services.AddScoped<IChatUserReadRepository, ChatUserReadRepository>();
 
 builder.Services.AddSignalR();
 
