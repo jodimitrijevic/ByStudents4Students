@@ -1,16 +1,16 @@
 package com.example.bystudents4students.ui.chatList
 
 import androidx.lifecycle.ViewModel
-import com.example.bystudents4students.data.repository.ChatRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.repository.ChatRepositoryImpl
 import kotlinx.coroutines.launch
 
 class ChatListViewModel @Inject constructor(
-    private val chatRepository: ChatRepository
+    private val chatRepository: ChatRepositoryImpl
 ) : ViewModel(){
     private val _uiState = MutableStateFlow<ChatListUiState>(ChatListUiState.Loading)
     val uiState: StateFlow<ChatListUiState> = _uiState.asStateFlow()

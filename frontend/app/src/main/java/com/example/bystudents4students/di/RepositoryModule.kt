@@ -1,5 +1,7 @@
 package com.example.bystudents4students.di
 
+import com.example.bystudents4students.data.repository.ChatRepository
+import com.example.bystudents4students.data.repository.ChatRepositoryImpl
 import com.example.bystudents4students.data.repository.CityRepository
 import com.example.bystudents4students.data.repository.CityRepositoryImpl
 import com.example.bystudents4students.data.repository.FacultyRepository
@@ -80,4 +82,10 @@ abstract class RepositoryModule {
     abstract fun bindNotificationRepository(
         notificationImpl: NotificationRepositoryImpl
     ): NotificationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindChatRepository(
+        chatImpl: ChatRepositoryImpl
+    ): ChatRepository
 }

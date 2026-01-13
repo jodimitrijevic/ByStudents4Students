@@ -2,6 +2,7 @@ package com.example.bystudents4students.di
 
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
+import com.example.bystudents4students.data.api.ChatApi
 import com.example.bystudents4students.data.api.FacultyApi
 import com.example.bystudents4students.data.api.InterestApi
 import com.example.bystudents4students.data.api.MeetingApi
@@ -164,6 +165,12 @@ object NetworkModule {
     @RegularRetrofit
     fun provideNotificationApi(@RegularRetrofit okHttpClient: OkHttpClient): NotificationApi {
         return createRetrofit(okHttpClient).create(NotificationApi::class.java)
+    }
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideChatApi(@RegularRetrofit okHttpClient: OkHttpClient): ChatApi {
+        return createRetrofit(okHttpClient).create(ChatApi::class.java)
     }
 
 }
