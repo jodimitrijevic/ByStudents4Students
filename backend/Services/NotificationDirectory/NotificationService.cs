@@ -6,9 +6,6 @@ using backend.Repository.MeetingDirectory;
 using backend.Repository.NotificationDirectory;
 using backend.Repository.UserDirectory;
 using FirebaseAdmin.Messaging;
-using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json.Linq;
-using Npgsql.Replication.PgOutput.Messages;
 
 namespace backend.Services.NotificationDirectory
 {

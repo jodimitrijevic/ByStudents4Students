@@ -57,6 +57,9 @@ class DetailsViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private val _isMember = MutableStateFlow(false)
+    val isMember: StateFlow<Boolean> = _isMember.asStateFlow()
+
     init {
         loadMeetingDetails()
     }
@@ -69,6 +72,9 @@ class DetailsViewModel @Inject constructor(
                 val meetingDetails = meetingRepository.getMeetingDetails(meetingId)
                 Log.d("DetailsViewModel", "Detalji sastanka: $meetingDetails")
                 _meeting.value = meetingDetails
+
+                val membershipCheck = meetingRepository.isUserMember(meetingId)
+                _isMember.value = membershipCheck.getOrDefault(false)
 
                 val admin = userRepository.getUserProfile(meetingDetails.userId)
                 _adminProfile.value = admin
@@ -91,7 +97,6 @@ class DetailsViewModel @Inject constructor(
 
                 val currentUserId = tokenManager.getUserId()
                 _canEdit.value = (meetingDetails.userId == currentUserId)
-
                 _isLoading.value = false
             } catch (e: Exception) {
                 _error.value = "Greška pri učitavanju detalja: ${e.message}"
@@ -112,6 +117,22 @@ class DetailsViewModel @Inject constructor(
                 onSuccess()
             } catch (e: Exception) {
                 onError(e.message ?: "Greška pri napuštanju sastanka")
+            }
+        }
+    }
+
+    fun joinMeeting(onSuccess: () -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val result = meetingRepository.joinPublicMeeting(meetingId)
+            _isLoading.value = false
+
+            result.onSuccess {
+                _isMember.value = true
+                loadMeetingDetails()
+                onSuccess()
+            }.onFailure {
+                onError(it.message ?: "Greška pri prijavi")
             }
         }
     }

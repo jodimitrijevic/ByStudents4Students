@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
-using backend.DTOs;
 using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using backend.Repository.MeetingDirectory;
 using Microsoft.EntityFrameworkCore;
+using backend.Extensions;
 
 namespace backend.Services.MeetingDirectory
 {
@@ -13,13 +13,15 @@ namespace backend.Services.MeetingDirectory
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
+        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
+            _httpContextAccessor = httpContextAccessor;
         }
 
         public async Task<List<MeetingDetailsDto>> GetAllMeetingsAsync()
@@ -212,6 +214,23 @@ namespace backend.Services.MeetingDirectory
                 query = query.Where(m => m.ParticipantCount <= filters.MaxParticipants.Value);
 
             return query.ToList();
+        }
+
+        public async Task<bool> IsUserMeetingMemberAsync( int meetingId)
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            if (user == null) return false;
+
+            int userId = user.GetUserId();
+            return await _repository.IsUserMeetingMemberAsync(userId, meetingId);
+        }
+        public async Task AddUserToPublicMeetingNavigationAsync(int meetingId)
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user == null) throw new UnauthorizedAccessException();
+            int userId = user.GetUserId();
+            await _repository.AddUserToPublicMeetingNavigationAsync(meetingId, userId);
         }
     }
 }

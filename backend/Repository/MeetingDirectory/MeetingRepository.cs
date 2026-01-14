@@ -241,5 +241,34 @@ namespace backend.Repository.MeetingDirectory
                 .Include(m => m.UsersNavigation)
                 .FirstOrDefaultAsync();
         }
+
+        public async Task AddUserToPublicMeetingNavigationAsync(int meetingId, int userId)
+        {
+            var meeting = await _context.Meetings
+               .Include(m => m.UsersNavigation)
+               .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null)
+            {
+                throw new Exception("Sastanak nije pronađen.");
+            }
+
+            if (meeting.Type != "Javni sastanak")
+            {
+                throw new InvalidOperationException("Možete se direktno pridružiti samo javnim sastancima.");
+            }
+
+            if (meeting.UsersNavigation.Any(u => u.Id == userId))
+            {
+                return; 
+            }
+            var userToAdd = new User { Id = userId };
+
+            _context.Users.Attach(userToAdd);
+
+            meeting.UsersNavigation.Add(userToAdd);
+
+            await _context.SaveChangesAsync();
+        }
     }
 }

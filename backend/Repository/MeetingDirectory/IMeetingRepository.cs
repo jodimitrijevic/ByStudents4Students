@@ -24,5 +24,6 @@ namespace backend.Repository.MeetingDirectory
         Task<List<int>> GetMeetingIdsForUserAsync(int userId);
         Task<Meeting?> GetMeetingWithParticipantsAsync(int meetingId);
         Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId);
+        Task AddUserToPublicMeetingNavigationAsync(int meetingId, int userId);
     }
 }
