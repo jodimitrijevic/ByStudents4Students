@@ -47,5 +47,11 @@ namespace backend.Services.StudyProgramDirectory
         {
             return await _repository.GetStudyLevelsByFacultyAsync(facultyId);
         }
+
+        public async Task<int> GetProgramDurationAsync(int programId)
+        {
+            var duration = await _repository.GetProgramDurationAsync(programId);
+            return duration;
+        }
     }
 }

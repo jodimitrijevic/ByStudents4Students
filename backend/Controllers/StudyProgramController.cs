@@ -54,5 +54,12 @@ namespace backend.Controllers
             var programs = await _service.GetByFacultyAndLevelAsync(facultyId, studyLevel);
             return Ok(programs);
         }
+
+        [HttpGet("{id}/duration")]
+        public async Task<ActionResult<int>> GetDuration(int id)
+        {
+            var duration = await _service.GetProgramDurationAsync(id);
+            return Ok(duration);
+        }
     }
 }

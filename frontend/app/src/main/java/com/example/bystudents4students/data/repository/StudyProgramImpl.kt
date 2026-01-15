@@ -21,4 +21,12 @@ class StudyProgramImpl @Inject constructor(
     override suspend fun getAllStudyPrograms(): List<StudyProgram> {
         return studyProgramApi.getAllStudyPrograms()
     }
+
+    override suspend fun getProgramDuration(programId: Int): Int {
+        return try {
+            studyProgramApi.getProgramDuration(programId)
+        } catch (e: Exception) {
+            throw Exception("Nije moguće dohvatiti trajanje za program ID: $programId. Proverite konekciju ili bazu.")
+        }
+    }
 }

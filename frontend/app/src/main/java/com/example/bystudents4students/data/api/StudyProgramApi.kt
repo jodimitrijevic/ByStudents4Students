@@ -21,4 +21,7 @@ interface StudyProgramApi {
         @Path("facultyId") facultyId: Int,
         @Path("level") level: String
     ): List<StudyProgram>
+
+    @GET("StudyProgram/{id}/duration")
+    suspend fun getProgramDuration(@Path("id") programId: Int): Int
 }
