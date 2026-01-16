@@ -117,6 +117,13 @@ builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+var aiBaseUrl = builder.Configuration["AiServiceSettings:BaseUrl"] ?? "http://127.0.0.1:8000/";
+
+builder.Services.AddHttpClient("AiServiceClient", client =>
+{
+    client.BaseAddress = new Uri(aiBaseUrl);
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

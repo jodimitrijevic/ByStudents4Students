@@ -12,13 +12,15 @@ namespace backend.Services.UserDirectory
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
+            _httpClientFactory = httpClientFactory;
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
@@ -98,19 +100,53 @@ namespace backend.Services.UserDirectory
         public async Task<List<RecommendedUserDto>> GetRecommendedUsersAsync(int userId)
         {
             var currentUser = await _repository.GetByIdAsync(userId);
-            if (currentUser == null)
-                return new List<RecommendedUserDto>();
+            if (currentUser == null) return new List<RecommendedUserDto>();
 
             var candidates = await _repository.GetRecommendedCandidatesAsync(userId);
-            if (!candidates.Any())
-                return new List<RecommendedUserDto>();
+            if (!candidates.Any()) return new List<RecommendedUserDto>();
+
+            var allInterests = await _context.Interests.Select(i => i.Id).ToListAsync();
+            var allActivityTypes = await _context.InterestCategories.Select(c => c.Id).ToListAsync();
+
+            var aiRequest = new AiRecommendationRequest
+            {
+                CurrentUser = new UserAiVector 
+                { 
+                    UserId = currentUser.Id, 
+                    Vector = CreateAiVector(currentUser, allInterests, allActivityTypes) 
+                },
+                Candidates = candidates.Select(c => new UserAiVector
+                { 
+                    UserId = c.Id, 
+                    Vector = CreateAiVector(c, allInterests, allActivityTypes) 
+                }).ToList()
+            };
+
+            List<AiScoreResponse> aiScores = new List<AiScoreResponse>();
+            
+            try 
+            {
+                var client = _httpClientFactory.CreateClient("AiServiceClient");
+                
+                var response = await client.PostAsJsonAsync("recommend", aiRequest);
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    aiScores = await response.Content.ReadFromJsonAsync<List<AiScoreResponse>>();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"AI Server Error: {ex.Message}");
+            }
 
             var result = new List<RecommendedUserDto>();
-
             foreach (var candidate in candidates)
             {
                 var dto = _mapper.Map<RecommendedUserDto>(candidate);
-                dto.MatchScore = CalculateMatchScore(candidate, currentUser);
+                
+                var aiResult = aiScores.FirstOrDefault(x => x.UserId == candidate.Id);
+                dto.MatchScore = aiResult?.MatchScore ?? 0; 
 
                 if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
                 {
@@ -121,8 +157,34 @@ namespace backend.Services.UserDirectory
             }
 
             return result
+                .Where(r => r.MatchScore >= 40)
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
+        }
+
+        private List<double> CreateAiVector(User user, List<int> allPossibleInterests, List<int> allPossibleActivityTypes)
+        {
+            var vector = new List<double>();
+
+            vector.Add((user.Faculty?.CityId ?? 0) / 100.0); 
+            vector.Add((user.FacultyId ?? 0) / 100.0);
+            vector.Add((user.StudyProgramId ?? 0) / 100.0);
+
+            foreach (var interestId in allPossibleInterests)
+            {
+                vector.Add(user.Interests.Any(i => i.Id == interestId) ? 1.0 : 0.0);
+            }
+
+            foreach (var typeId in allPossibleActivityTypes)
+            {
+                bool hasParticipated = user.Meetings.Any(m => m.ActivityTypeId == typeId);
+                vector.Add(hasParticipated ? 1.0 : 0.0);
+            }
+
+            double avgRating = ((user.Rating1 ?? 0) + (user.Rating2 ?? 0) + (user.Rating3 ?? 0)) / 15.0;
+            vector.Add(avgRating);
+
+            return vector;
         }
 
         public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)

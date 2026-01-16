@@ -79,12 +79,24 @@ namespace backend.Controllers
             return NoContent();
         }
 
-        [HttpGet("{id}/recommended")]
-        public async Task<IActionResult> GetRecommendedUsers(int id)
+        [HttpGet("{userId}/recommended")]
+        public async Task<IActionResult> GetRecommendations(int userId)
         {
-            var users = await _service.GetRecommendedUsersAsync(id);
-            return Ok(users);
+            try 
+            {
+                var recommendations = await _service.GetRecommendedUsersAsync(userId);
+                
+                if (recommendations == null || !recommendations.Any())
+                    return NotFound("Nema dostupnih preporuka.");
+
+                return Ok(recommendations);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Greška kod AI servera: {ex.Message}");
+            }
         }
+
         [HttpPost("{id}/recommended/filter")]
         public async Task<IActionResult> FilterRecommendedUsers(int id,[FromBody] RecommendedUserFilterDto filters)
         {

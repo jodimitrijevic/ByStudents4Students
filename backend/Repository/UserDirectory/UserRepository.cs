@@ -61,32 +61,26 @@ namespace backend.Repository.UserDirectory
 
         public async Task<List<User>> GetRecommendedCandidatesAsync(int currentUserId)
         {
-            var current = await _context.Users
-                .Include(u => u.Interests)
-                .Include(u => u.Faculty)
-                    .ThenInclude(f => f.City)
-                .Include(u => u.StudyProgram)
+            var currentUser = await _context.Users
+                .Include(u => u.BlockedUsers)
+                .Include(u => u.BlockerUsers)
                 .FirstOrDefaultAsync(u => u.Id == currentUserId);
 
-            if (current == null)
-                return new List<User>();
+            if (currentUser == null) return new List<User>();
 
-            var currentInterestIds = current.Interests
-                .Select(i => i.Id)
+            var idsToExclude = currentUser.BlockedUsers.Select(b => b.Id)
+                .Concat(currentUser.BlockerUsers.Select(b => b.Id))
                 .ToList();
-
+            
+            idsToExclude.Add(currentUserId);
+            
             return await _context.Users
-                .Where(u => u.Id != currentUserId && u.Activated)
+                .Include(u => u.Interests)
                 .Include(u => u.Faculty)
                     .ThenInclude(f => f.City)
                 .Include(u => u.StudyProgram)
-                .Include(u => u.Interests)
-                .Where(u =>
-                    u.Faculty.CityId == current.Faculty.CityId ||
-                    u.FacultyId == current.FacultyId ||
-                    u.StudyProgramId == current.StudyProgramId ||
-                    u.Interests.Any(i => currentInterestIds.Contains(i.Id))
-                )
+                .Include(u => u.Meetings)
+                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
                 .ToListAsync();
         }
 

@@ -7,7 +7,7 @@ data class RecommendedUser(
     val profileImage: String?,
     val facultyName: String,
     val studyProgramName: String,
-    val cityName: String,
+    val cityName: String?,
     val matchScore: Double,
     val status: String?
 )
