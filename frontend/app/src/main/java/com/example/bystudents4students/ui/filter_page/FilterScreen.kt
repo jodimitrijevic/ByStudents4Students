@@ -3,7 +3,6 @@ package com.example.bystudents4students.ui.filter
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,8 +20,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
@@ -30,6 +27,7 @@ import com.example.bystudents4students.ui.filter_page.DropdownField
 import com.example.bystudents4students.ui.filter_page.DropdownSimple
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.my_profile.TogglableChip
+import com.example.bystudents4students.ui.common.GenderSelector
 
 @Composable
 fun FilterScreen(
@@ -297,37 +295,5 @@ fun OrSeparator() {
             thickness = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
-    }
-}
-
-@Composable
-fun GenderSelector(selectedGender: String?, onGenderSelected: (String?) -> Unit) {
-    val options = listOf("Muško", "Žensko", "Nije bitno")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
-            .padding(4.dp)
-    ) {
-        options.forEach { option ->
-            val isSelected = selectedGender == option || (option == "Nije bitno" && selectedGender == null)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                    .clickable { onGenderSelected(if (option == "Nije bitno") null else option) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
