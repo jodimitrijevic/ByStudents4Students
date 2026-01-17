@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using backend.DTOs;
 using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using backend.Repository.MeetingDirectory;
@@ -145,40 +144,21 @@ namespace backend.Services.MeetingDirectory
                 .Include(u => u.Interests)
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
-            if (user == null) return new List<RecommendedMeetingDto>();
+            if (user == null)
+                return new List<RecommendedMeetingDto>();
 
-            var openMeetings = await _repository.GetOpenMeetingsExcludingUserAsync(userId);
+            var query = _repository.GetOpenMeetingsExcludingUser(userId);
 
-            var recommended = openMeetings
-                .Select(m =>
+            var recommended = query
+                .AsEnumerable()
+                .Select(m => new
                 {
-                    int interestScore = user.Interests.Select(i => i.Id)
-                                        .Intersect(m.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
-                                        .Count();
-
-                    int interactionScore = m.UsersNavigation
-                        .SelectMany(u => u.UserRatingRaterUsers
-                                            .Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
-                        .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
-
-                    int totalScore = interestScore + interactionScore;
-
-                    return new { Meeting = m, Score = totalScore };
+                    Meeting = m,
+                    Score = CalculateScore(m, user, userId)
                 })
-                .OrderByDescending(x => x.Score) 
-                .Take(10)                       
-                .Select(x => new RecommendedMeetingDto
-                {
-                    Id = x.Meeting.Id,
-                    Title = x.Meeting.Title,
-                    Type = x.Meeting.Type,
-                    Subject = x.Meeting.Subject?.Name,
-                    Location = x.Meeting.Location,
-                    Date = x.Meeting.Date,
-                    TimeFrom = x.Meeting.TimeFrom,
-                    TimeTo = x.Meeting.TimeTo,
-                    ParticipantCount = x.Meeting.ParticipantCount
-                })
+                .OrderByDescending(x => x.Score)
+                .Take(10)
+                .Select(x => MapToDto(x.Meeting))
                 .ToList();
 
             return recommended;
@@ -186,32 +166,113 @@ namespace backend.Services.MeetingDirectory
 
         public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
         {
-            var recommendedMeetings = await GetRecommendedMeetingsForUserAsync(userId);
+            var user = await _context.Users
+                .Include(u => u.Interests)
+                .FirstOrDefaultAsync(u => u.Id == userId);
 
-            var query = recommendedMeetings.AsQueryable();
+            if (user == null)
+                return new List<RecommendedMeetingDto>();
 
-            if (!string.IsNullOrEmpty(filters.Type))
-                query = query.Where(m => m.Type == filters.Type);
+            var query = _repository.GetOpenMeetingsExcludingUser(userId);
 
-            if (!string.IsNullOrEmpty(filters.Subject))
-                query = query.Where(m => m.Subject != null && m.Subject.Contains(filters.Subject));
+            query = ApplyFilters(query, filters);
 
-            if (!string.IsNullOrEmpty(filters.Location))
-                query = query.Where(m => m.Location != null && m.Location.Contains(filters.Location));
+            var recommended = query
+                .AsEnumerable() 
+                .Select(m => new
+                {
+                    Meeting = m,
+                    Score = CalculateScore(m, user, userId)
+                })
+                .OrderByDescending(x => x.Score)
+                .Take(10)
+                .Select(x => MapToDto(x.Meeting))
+                .ToList();
 
-            if (filters.DateFrom.HasValue)
-                query = query.Where(m => m.Date >= filters.DateFrom.Value);
+            return recommended;
+        }
 
-            if (filters.DateTo.HasValue)
-                query = query.Where(m => m.Date <= filters.DateTo.Value);
+        private IQueryable<Meeting> ApplyFilters(IQueryable<Meeting> query, RecommendedMeetingFilter filters)
+        {
+            if (!string.IsNullOrWhiteSpace(filters.Title))
+            {
+                Console.WriteLine($"Filter Title: {filters.Title}");
+                var titleLower = filters.Title.ToLower();
+                query = query.Where(m => m.Title != null && m.Title.ToLower().Contains(titleLower));
+            }
 
-            if (filters.MinParticipants.HasValue)
-                query = query.Where(m => m.ParticipantCount >= filters.MinParticipants.Value);
+            if (filters.ActivityTypeId.HasValue)
+                query = query.Where(m => m.ActivityTypeId == filters.ActivityTypeId.Value);
 
-            if (filters.MaxParticipants.HasValue)
-                query = query.Where(m => m.ParticipantCount <= filters.MaxParticipants.Value);
+            if (filters.SubjectId.HasValue)
+                query = query.Where(m => m.SubjectId == filters.SubjectId.Value);
 
-            return query.ToList();
+            if (!string.IsNullOrWhiteSpace(filters.Gender))
+                query = query.Where(m => m.Gender == filters.Gender);
+
+            if (!string.IsNullOrWhiteSpace(filters.GroupType))
+                query = query.Where(m => m.GroupType == filters.GroupType);
+
+            if (filters.IsOnline.HasValue)
+            {
+                if (filters.IsOnline.Value)
+                    query = query.Where(m => m.Location != null && EF.Functions.Like(m.Location.ToLower(), "http%"));
+                else
+                    query = query.Where(m => m.Location == null || !EF.Functions.Like(m.Location.ToLower(), "http%"));
+            }
+
+
+            if (filters.IsOnline == false && !string.IsNullOrWhiteSpace(filters.Location))
+            {
+                var locWords = filters.Location.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (var word in locWords)
+                {
+                    var temp = word;
+                    query = query.Where(m => m.Location != null && EF.Functions.Like(m.Location.ToLower(), $"%{temp}%"));
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(filters.Date) && DateOnly.TryParse(filters.Date, out var date))
+                query = query.Where(m => m.Date == date);
+
+            if (!string.IsNullOrWhiteSpace(filters.TimeFrom) && TimeOnly.TryParse(filters.TimeFrom, out var timeFrom))
+                query = query.Where(m => m.TimeFrom >= timeFrom);
+
+            if (!string.IsNullOrWhiteSpace(filters.TimeTo) && TimeOnly.TryParse(filters.TimeTo, out var timeTo))
+                query = query.Where(m => m.TimeTo <= timeTo);
+
+            return query;
+        }
+
+        private int CalculateScore(Meeting meeting, User user, int userId)
+        {
+            int interestScore = user.Interests.Select(i => i.Id)
+                .Intersect(meeting.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
+                .Count();
+
+            int interactionScore = meeting.UsersNavigation
+                .SelectMany(u => u.UserRatingRaterUsers.Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
+                .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
+
+            return interestScore + interactionScore;
+        }
+
+        private RecommendedMeetingDto MapToDto(Meeting m)
+        {
+            return new RecommendedMeetingDto
+            {
+                Id = m.Id,
+                Title = m.Title,
+                ActivityTypeId = m.ActivityTypeId,
+                SubjectId = m.SubjectId,
+                Gender = m.Gender,
+                Location = m.Location,
+                GroupType = m.GroupType,
+                Date = m.Date,
+                TimeFrom = m.TimeFrom,
+                TimeTo = m.TimeTo
+            };
         }
     }
 }

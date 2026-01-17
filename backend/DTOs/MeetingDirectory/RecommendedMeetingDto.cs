@@ -8,11 +8,10 @@ namespace backend.DTOs.MeetingDirectory
         public int ActivityTypeId { get; set; }
         public int? SubjectId { get; set; }
         public string? Gender { get; set; }
-        public bool? IsOnline { get; set; }
         public string Location { get; set; } = null!;
         public DateOnly Date { get; set; }
         public TimeOnly TimeFrom { get; set; }
         public TimeOnly TimeTo { get; set; }
-        public string GroupType { get; set; }
+        public string GroupType { get; set; } = null!;
     }
 }

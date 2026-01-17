@@ -7,7 +7,6 @@ data class RecommendedMeetingDto(
     val subjectId: Int? = null,
     val gender: String? = null,
     val location: String? = null,
-    val isOnline: Boolean? = null,
     val groupType: String? = null,
     val date: String? = null,
     val timeFrom: String? = null,

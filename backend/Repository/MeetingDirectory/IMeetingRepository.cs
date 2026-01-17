@@ -18,6 +18,6 @@ namespace backend.Repository.MeetingDirectory
         Task<bool> RemoveParticipantAsync(int meetingId, int userId);
         Task<List<User>> GetRequestsAsync(int meetingId);
         Task<bool> RemoveRequestAsync(int meetingId, int userId);
-        Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId);
+        public IQueryable<Meeting> GetOpenMeetingsExcludingUser(int userId);
     }
 }
