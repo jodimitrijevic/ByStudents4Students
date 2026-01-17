@@ -101,9 +101,9 @@ fun AppNavHost(
             )
         }
 
-        composable(AppDestinations.HOME_ROUTE) {
-            val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
-            val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel = hiltViewModel()
+        composable(AppDestinations.HOME_ROUTE) { backStackEntry ->
+            val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel(backStackEntry)
+            val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel = hiltViewModel(backStackEntry)
 
             HomeScreen(
                 sharedFilterViewModel = sharedFilterViewModel,
@@ -116,7 +116,9 @@ fun AppNavHost(
         }
 
         composable(AppDestinations.FILTER_ROUTE) { backStackEntry ->
-            val homeBackStackEntry = navController.getBackStackEntry(AppDestinations.HOME_ROUTE)
+            val homeBackStackEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(AppDestinations.HOME_ROUTE)
+            }
             val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel(homeBackStackEntry)
 
             FilterScreen(
@@ -301,8 +303,10 @@ fun AppNavHost(
         }
 
         composable(AppDestinations.MEETING_FILTER_ROUTE) { backStackEntry ->
-            val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel =
-                hiltViewModel(navController.getBackStackEntry(AppDestinations.HOME_ROUTE))
+            val homeBackStackEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(AppDestinations.HOME_ROUTE)
+            }
+            val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel = hiltViewModel(homeBackStackEntry)
 
             MeetingFilterScreen(
                 navController = navController,

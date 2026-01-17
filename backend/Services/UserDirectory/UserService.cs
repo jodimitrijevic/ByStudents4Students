@@ -145,8 +145,8 @@ namespace backend.Services.UserDirectory
             {
                 var dto = _mapper.Map<RecommendedUserDto>(candidate);
                 
-                var aiResult = aiScores.FirstOrDefault(x => x.UserId == candidate.Id);
-                dto.MatchScore = aiResult?.MatchScore ?? 0; 
+                var aiResult = aiScores.FirstOrDefault(x => x.userId == candidate.Id);
+                dto.MatchScore = aiResult?.matchScore ?? 0; 
 
                 if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
                 {

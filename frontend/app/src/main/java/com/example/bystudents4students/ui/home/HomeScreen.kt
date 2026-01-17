@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.home
 
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.foundation.BorderStroke
 import android.app.Activity
 import android.widget.Toast
@@ -7,8 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -17,7 +18,6 @@ import androidx.navigation.NavController
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.meeting_filter.SharedMeetingFilterViewModel
 import com.example.bystudents4students.ui.navigation.AppDestinations
-import kotlinx.coroutines.flow.update
 
 @Composable
 fun HomeScreen(
@@ -27,17 +27,30 @@ fun HomeScreen(
     onUserClick: (Int) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
     val meetingFilters by sharedMeetingFilterViewModel.filters.collectAsState()
 
-     LaunchedEffect(filters) {
+    LaunchedEffect(navBackStackEntry, filters, meetingFilters) {
         viewModel.setFilters(filters)
+        viewModel.setMeetingFilters(meetingFilters)
+
+        viewModel.loadCurrentUser()
+
+        if (filters != null) {
+            viewModel.loadFilteredRecommendedUsers(filters!!)
+        } else {
+            viewModel.loadRecommendedUsers()
+        }
+
+        if (meetingFilters != null) {
+            viewModel.loadFilteredRecommendedMeetings(meetingFilters!!)
+        } else {
+            viewModel.loadRecommendedMeetings()
+        }
     }
 
-    LaunchedEffect(meetingFilters) {
-        viewModel.setMeetingFilters(meetingFilters)
-    }
     val context = LocalContext.current
     var backPressedTime by remember { mutableLongStateOf(0L) }
 
@@ -112,26 +125,28 @@ fun HomeScreen(
                     selected = uiState.activeTab == HomeTab.PUBLIC_MEETINGS,
                     onClick = {
                         viewModel.setActiveTab(HomeTab.PUBLIC_MEETINGS)
-                        if (viewModel.uiState.value.recommendedMeetings.isEmpty()) {
-                            viewModel.loadRecommendedMeetings()
-                        }
+                        //viewModel.loadRecommendedMeetings()
                     },
                     text = { Text("Javni sastanci") }
                 )
             }
             Box(modifier = Modifier.weight(1f)) {
-                when(uiState.activeTab) {
-                    HomeTab.RECOMMENDED -> {
-                        if (uiState.recommendedUsers.isEmpty()) EmptyState()
-                        else RecommendedUsersList(uiState.recommendedUsers, onUserClick)
-                    }
-                    HomeTab.PUBLIC_MEETINGS -> {
-                        if (uiState.recommendedMeetings.isEmpty()) EmptyState()
-                        else RecommendedMeetingsList(
-                            meetings = uiState.recommendedMeetings,
-                            onMeetingClick = { meetingId ->
-                                navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) }
-                        )
+                if(uiState.isLoading){
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }else{
+                    when(uiState.activeTab) {
+                        HomeTab.RECOMMENDED -> {
+                            if (uiState.recommendedUsers.isEmpty()) EmptyState()
+                            else RecommendedUsersList(uiState.recommendedUsers, onUserClick)
+                        }
+                        HomeTab.PUBLIC_MEETINGS -> {
+                            if (uiState.recommendedMeetings.isEmpty()) EmptyState()
+                            else RecommendedMeetingsList(
+                                meetings = uiState.recommendedMeetings,
+                                onMeetingClick = { meetingId ->
+                                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) }
+                            )
+                        }
                     }
                 }
             }
