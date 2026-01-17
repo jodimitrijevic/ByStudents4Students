@@ -9,6 +9,7 @@ import com.example.bystudents4students.data.repository.FacultyRepository
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.UniversityRepository
+import com.example.bystudents4students.ui.filter_page.FilterUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -209,6 +210,12 @@ class FilterViewModel @Inject constructor(
         }
     }
 
+    fun selectStatus(status: String?) {
+        _uiState.update { state ->
+            state.copy(selectedStatus = status)
+        }
+    }
+
     fun buildFilterRequest(): FilterRequest {
         val s = _uiState.value
         return FilterRequest(
@@ -219,7 +226,8 @@ class FilterViewModel @Inject constructor(
             studyLevel = s.selectedStudyLevel,
             studyYear = s.selectedStudyYear,
             gender = s.selectedGender,
-            activityTypeInterestIds = s.selectedInterestIds.toList()
+            activityTypeInterestIds = s.selectedInterestIds.toList(),
+            status = s.selectedStatus
         )
     }
 
@@ -233,6 +241,7 @@ class FilterViewModel @Inject constructor(
                 selectedStudyLevel = null,
                 selectedStudyYear = null,
                 selectedGender = null,
+                selectedStatus = null,
                 selectedInterestIds = emptySet(),
 
                 filteredFaculties = state.allFaculties,

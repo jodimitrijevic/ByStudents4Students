@@ -8,5 +8,6 @@ data class FilterRequest(
     val studyLevel: String? = null,
     val studyYear: Int? = null,
     val gender: String? = null,
-    val activityTypeInterestIds: List<Int>? = null
+    val activityTypeInterestIds: List<Int>? = null,
+    val status: String? = null
 )

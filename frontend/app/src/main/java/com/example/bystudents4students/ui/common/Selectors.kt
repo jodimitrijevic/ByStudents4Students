@@ -3,13 +3,17 @@ package com.example.bystudents4students.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -114,6 +118,33 @@ fun GroupSizeSelector(selectedSize: String?, onSizeSelected: (String) -> Unit) {
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun StatusSelector(
+    selectedStatus: String?,
+    onStatusSelected: (String) -> Unit
+) {
+    val options = listOf("Dostupan za učenje", "Dostupan za kafu/druženje", "Nedostupan")
+
+    Column {
+        options.forEach { status ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onStatusSelected(status) }
+                    .padding(vertical = 4.dp)
+            ) {
+                RadioButton(
+                    selected = status == selectedStatus,
+                    onClick = { onStatusSelected(status) }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = status)
             }
         }
     }

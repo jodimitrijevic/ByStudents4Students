@@ -103,6 +103,8 @@ namespace backend.Repository.UserDirectory
             bool hasFilters = filters.CityId.HasValue || filters.UniversityId.HasValue ||
                               filters.FacultyId.HasValue || filters.StudyProgramId.HasValue ||
                               !string.IsNullOrEmpty(filters.Gender) ||
+                              !string.IsNullOrEmpty(filters.Status) ||
+                              !string.IsNullOrEmpty(filters.StudyLevel) || 
                               (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any());
 
             if (!hasFilters)
@@ -150,6 +152,12 @@ namespace backend.Repository.UserDirectory
                     query = query.Where(u =>
                         u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id))
                     );
+                }
+
+                if (!string.IsNullOrEmpty(filters.Status))
+                {
+                    var statusFilter = filters.Status.Trim().ToLower();
+                    query = query.Where(u => u.Status.ToLower().Contains(statusFilter));
                 }
             }
 

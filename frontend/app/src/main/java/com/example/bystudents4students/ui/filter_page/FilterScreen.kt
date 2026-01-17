@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.bystudents4students.ui.filter
 
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +30,7 @@ import com.example.bystudents4students.ui.filter_page.DropdownSimple
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.my_profile.TogglableChip
 import com.example.bystudents4students.ui.common.GenderSelector
+import com.example.bystudents4students.ui.common.StatusSelector
 
 @Composable
 fun FilterScreen(
@@ -180,6 +183,13 @@ fun FilterScreen(
                     )
                 }
 
+                FilterCard(title = "Status aktivnosti", icon = Icons.Default.SignalCellularAlt) {
+                    StatusSelector(
+                        selectedStatus = uiState.selectedStatus,
+                        onStatusSelected = viewModel::selectStatus
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
@@ -202,6 +212,7 @@ fun FilterScreen(
                     Button(
                         onClick = {
                             val filters = viewModel.buildFilterRequest()
+                            Log.d("FilterClick", "Primena filtera: $filters")
                             sharedFilterViewModel.applyFilters(filters)
                             navController.popBackStack()
                         },

@@ -1,4 +1,4 @@
-package com.example.bystudents4students.ui.filter
+package com.example.bystudents4students.ui.filter_page
 
 import com.example.bystudents4students.data.model.*
 
@@ -16,6 +16,11 @@ data class FilterUiState(
 
     val studyLevelOptions: List<String> = listOf("BSc", "MSc", "IMAS"),
     val studyYearOptions: List<Int> = emptyList(),
+    val statusOptions: List<String> = listOf(
+        "Dostupan za učenje",
+        "Dostupan za kafu/druženje",
+        "Nedostupan"
+    ),
 
     val selectedCityId: Int? = null,
     val selectedUniversityId: Int? = null,
@@ -24,5 +29,6 @@ data class FilterUiState(
     val selectedStudyLevel: String? = null,
     val selectedStudyYear: Int? = null,
     val selectedGender: String? = null,
-    val selectedInterestIds: Set<Int> = emptySet()
+    val selectedInterestIds: Set<Int> = emptySet(),
+    val selectedStatus: String? = null
 )
