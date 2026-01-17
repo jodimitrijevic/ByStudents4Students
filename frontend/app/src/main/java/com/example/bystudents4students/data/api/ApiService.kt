@@ -27,6 +27,7 @@ import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
+import com.example.bystudents4students.data.model.UserStatusUpdateDto
 
 interface ApiService {
     @Multipart
@@ -110,5 +111,11 @@ interface ApiService {
     suspend fun updateUserLocation(
         @Path("userId") userId: Int,
         @Body location: LocationRequest
+    ): Response<Unit>
+
+    @PUT("User/{id}/activity-status")
+    suspend fun updateActivityStatus(
+        @Path("id") userId: Int,
+        @Body statusUpdate: UserStatusUpdateDto
     ): Response<Unit>
 }

@@ -91,6 +91,11 @@ fun MeetingFilterScreen(
 
             if (uiState.activityTypeName in listOf("Učenje", "Projekat")) {
                 FilterCard(title = "Detalji o predmetu", icon = Icons.Default.School) {
+                    Text(
+                        text = "Izaberite podatke redom kako bi se filtrirali dostupni predmeti.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
                     UnifiedDropdownField(
                         label = "Univerzitet",
@@ -176,7 +181,7 @@ fun MeetingFilterScreen(
                     OutlinedTextField(
                         value = uiState.locationQuery,
                         onValueChange = viewModel::setLocationQuery,
-                        label = { Text("Grad ili adresa") },
+                        label = { Text("Unesite lokaciju...") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         leadingIcon = { Icon(Icons.Default.LocationOn, null) }

@@ -18,6 +18,7 @@ import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
+import com.example.bystudents4students.data.model.UserStatusUpdateDto
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -279,6 +280,14 @@ class UserRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    override suspend fun updateActivityStatus(userId: Int, status: String) {
+        val dto = UserStatusUpdateDto(status = status)
+        val response = apiService.updateActivityStatus(userId, dto)
+        if (!response.isSuccessful) {
+            throw Exception("Greška pri ažuriranju statusa aktivnosti: ${response.code()} ${response.message()}")
         }
     }
 }

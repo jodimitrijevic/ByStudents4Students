@@ -13,5 +13,6 @@ namespace backend.DTOs.MeetingDirectory
         public TimeOnly TimeFrom { get; set; }
         public TimeOnly TimeTo { get; set; }
         public string GroupType { get; set; } = null!;
+        public double MatchScore { get; set; }
     }
 }

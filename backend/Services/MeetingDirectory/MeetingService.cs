@@ -151,14 +151,13 @@ namespace backend.Services.MeetingDirectory
 
             var recommended = query
                 .AsEnumerable()
-                .Select(m => new
+                .Select(m =>
                 {
-                    Meeting = m,
-                    Score = CalculateScore(m, user, userId)
+                    var dto = _mapper.Map<RecommendedMeetingDto>(m);
+                    dto.MatchScore = CalculateScore(m, user, userId);
+                    return dto;
                 })
-                .OrderByDescending(x => x.Score)
-                .Take(10)
-                .Select(x => MapToDto(x.Meeting))
+                .OrderByDescending(m => m.MatchScore)
                 .ToList();
 
             return recommended;
@@ -166,30 +165,33 @@ namespace backend.Services.MeetingDirectory
 
         public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
         {
-            var user = await _context.Users
-                .Include(u => u.Interests)
-                .FirstOrDefaultAsync(u => u.Id == userId);
+            var recommended = await GetRecommendedMeetingsForUserAsync(userId);
 
-            if (user == null)
+            if (!recommended.Any())
                 return new List<RecommendedMeetingDto>();
 
             var query = _repository.GetOpenMeetingsExcludingUser(userId);
-
             query = ApplyFilters(query, filters);
 
-            var recommended = query
-                .AsEnumerable() 
-                .Select(m => new
+            var recommendedIds = recommended.Select(r => r.Id).ToHashSet();
+
+            var filtered = query
+                .Where(m => recommendedIds.Contains(m.Id))
+                .AsEnumerable()
+                .Select(m =>
                 {
-                    Meeting = m,
-                    Score = CalculateScore(m, user, userId)
+                    var dto = _mapper.Map<RecommendedMeetingDto>(m);
+
+                    dto.MatchScore = recommended
+                        .First(r => r.Id == m.Id)
+                        .MatchScore;
+
+                    return dto;
                 })
-                .OrderByDescending(x => x.Score)
-                .Take(10)
-                .Select(x => MapToDto(x.Meeting))
+                .OrderByDescending(m => m.MatchScore)
                 .ToList();
 
-            return recommended;
+            return filtered;
         }
 
         private IQueryable<Meeting> ApplyFilters(IQueryable<Meeting> query, RecommendedMeetingFilter filters)
@@ -256,23 +258,6 @@ namespace backend.Services.MeetingDirectory
                 .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
 
             return interestScore + interactionScore;
-        }
-
-        private RecommendedMeetingDto MapToDto(Meeting m)
-        {
-            return new RecommendedMeetingDto
-            {
-                Id = m.Id,
-                Title = m.Title,
-                ActivityTypeId = m.ActivityTypeId,
-                SubjectId = m.SubjectId,
-                Gender = m.Gender,
-                Location = m.Location,
-                GroupType = m.GroupType,
-                Date = m.Date,
-                TimeFrom = m.TimeFrom,
-                TimeTo = m.TimeTo
-            };
         }
     }
 }

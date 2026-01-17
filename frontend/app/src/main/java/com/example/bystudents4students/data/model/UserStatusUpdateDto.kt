@@ -1,4 +1,5 @@
 package com.example.bystudents4students.data.model
 
-class UserStatusUpdateDto {
-}
+data class UserStatusUpdateDto (
+    val status: String
+)

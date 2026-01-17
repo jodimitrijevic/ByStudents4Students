@@ -30,5 +30,5 @@ interface UserRepository {
     suspend fun logoutFromServer(userId: Int): Result<Unit>
     suspend fun getNearbyUsers(userId: Int, request: NearbyUsersRequest): List<NearbyUser>
     suspend fun updateUserLocation(userId: Int, latitude: Double, longitude: Double): Result<Unit>
-
+    suspend fun updateActivityStatus(userId: Int, status: String)
 }
