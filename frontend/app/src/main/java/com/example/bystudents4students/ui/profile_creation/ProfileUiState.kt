@@ -36,5 +36,8 @@ data class ProfileUiState(
         "Nedostupan"
     ),
     val hasSubmittedAttempt: Boolean = false,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+
+    val isValidatingImage: Boolean = false,
+    val imageValidationError: String? = null
 )

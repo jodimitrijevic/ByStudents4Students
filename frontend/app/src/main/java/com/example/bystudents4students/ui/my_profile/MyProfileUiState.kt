@@ -49,5 +49,7 @@ data class MyProfileUiState(
         "Dostupan za učenje",
         "Dostupan za kafu/druženje",
         "Nedostupan"
-    )
+    ),
+    val isValidatingImage: Boolean = false,
+    val imageValidationError: String? = null
 )

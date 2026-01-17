@@ -1,9 +1,13 @@
 package com.example.bystudents4students.ui.my_profile
 
+import android.content.Context
+import android.net.Uri
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.CompleteImageValidator
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.*
 import com.example.bystudents4students.data.repository.InterestRepository
@@ -34,9 +38,15 @@ class MyProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MyProfileUiState())
     val uiState: StateFlow<MyProfileUiState> = _uiState
 
+    private lateinit var imageValidator: CompleteImageValidator
+
     init {
         initializeUserId()
         loadProfileAndData()
+    }
+
+    fun initializeImageValidator(context: Context) {
+        imageValidator = CompleteImageValidator(context)
     }
 
     private fun initializeUserId() {
@@ -256,6 +266,43 @@ class MyProfileViewModel @Inject constructor(
         _uiState.update { it.copy(selectedImageFile = file) }
     }
 
+    fun onImageSelectedWithValidation(file: File?, context: Context) {
+        if (file == null) {
+            onImageSelected(null)
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isValidatingImage = true) }
+
+            val uri = Uri.fromFile(file)
+            val result = imageValidator.validateProfileImage(uri)
+
+            if (result.isValid) {
+                _uiState.update {
+                    it.copy(
+                        selectedImageFile = file,
+                        isValidatingImage = false,
+                        imageValidationError = null
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Slika je uspešno postavljena", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isValidatingImage = false,
+                        imageValidationError = result.errorMessage
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, result.errorMessage ?: "Nevalidna slika", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     fun saveProfile() {
         _uiState.update {
             it.copy(
@@ -410,6 +457,13 @@ class MyProfileViewModel @Inject constructor(
                     onSuccess()
                 }
             }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        if (::imageValidator.isInitialized) {
+            imageValidator.cleanup()
         }
     }
 }
