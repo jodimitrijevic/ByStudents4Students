@@ -6,10 +6,13 @@ import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -66,6 +69,7 @@ fun HomeScreen(
 
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             HomeTopBar(
                 userName = uiState.currentUser?.let {listOfNotNull(it.firstName, it.lastName).joinToString(" ")} ?: "Trenutni korisnik",
@@ -82,20 +86,19 @@ fun HomeScreen(
                 onNotificationsClick =   { navController.navigate("notifications") },
                 actions = {
                     if (filters != null || meetingFilters != null) {
-                        OutlinedButton(
+                        TextButton(
                             onClick = {
                                 sharedFilterViewModel.clearFilters()
                                 sharedMeetingFilterViewModel.clearFilters()
                             },
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.primary
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.secondary
                             ),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                             modifier = Modifier
-                                .height(36.dp)
-                                .padding(end = 8.dp)
+                                .padding(end = 4.dp)
                         ) {
-                            Text("Poništi filtere")
+                            Text("Poništi filtere",style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 },
@@ -112,25 +115,54 @@ fun HomeScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            TabRow(
-                selectedTabIndex = uiState.activeTab.ordinal,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Tab(
-                    selected = uiState.activeTab == HomeTab.RECOMMENDED,
-                    onClick = { viewModel.setActiveTab(HomeTab.RECOMMENDED) },
-                    text = { Text("Preporučeni korisnici") }
-                )
-                Tab(
-                    selected = uiState.activeTab == HomeTab.PUBLIC_MEETINGS,
-                    onClick = {
-                        viewModel.setActiveTab(HomeTab.PUBLIC_MEETINGS)
-                        //viewModel.loadRecommendedMeetings()
+            Surface(
+                shadowElevation = 3.dp,
+                tonalElevation = 3.dp,
+                color = MaterialTheme.colorScheme.surface
+            ){
+                TabRow(
+                    selectedTabIndex = uiState.activeTab.ordinal,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    indicator = { tabPositions ->
+                        TabRowDefaults.Indicator(
+                            modifier = Modifier
+                                .tabIndicatorOffset(tabPositions[uiState.activeTab.ordinal])
+                                .padding(horizontal = 32.dp)
+                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+                            height = 4.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     },
-                    text = { Text("Javni sastanci") }
-                )
+                    divider = {}
+                ) {
+                    Tab(
+                        selected = uiState.activeTab == HomeTab.RECOMMENDED,
+                        onClick = { viewModel.setActiveTab(HomeTab.RECOMMENDED) },
+                        text = {
+                            Text("Preporučeni korisnici",
+                            style = if (uiState.activeTab == HomeTab.RECOMMENDED)
+                                MaterialTheme.typography.titleMedium
+                            else
+                                MaterialTheme.typography.titleSmall)}
+                    )
+                    Tab(
+                        selected = uiState.activeTab == HomeTab.PUBLIC_MEETINGS,
+                        onClick = {
+                            viewModel.setActiveTab(HomeTab.PUBLIC_MEETINGS)
+                            //viewModel.loadRecommendedMeetings()
+                        },
+                        text = { Text("Javni sastanci",
+                            style = if (uiState.activeTab == HomeTab.PUBLIC_MEETINGS)
+                                MaterialTheme.typography.titleMedium
+                            else
+                                MaterialTheme.typography.titleSmall)
+                        }
+                    )
+                }
             }
-            Box(modifier = Modifier.weight(1f)) {
+            Box(modifier = Modifier.weight(1f).padding(top=12.dp)) {
                 if(uiState.isLoading){
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }else{

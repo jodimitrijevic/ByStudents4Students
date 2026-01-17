@@ -14,5 +14,15 @@ namespace backend.DTOs.UserDirectory
 
         public double MatchScore { get; set; }
         public string? Status { get; set; }
+
+        public int CityId { get; set; }
+        public int UniversityId { get; set; }
+        public int FacultyId { get; set; }
+        public int StudyProgramId { get; set; }
+        public string? Gender { get; set; }
+        public int StudyYear { get; set; }
+        public string? StudyLevel { get; set; }
+        
+        public List<UserInterestDto> Interests { get; set; } = new();
     }
 }

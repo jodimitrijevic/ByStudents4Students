@@ -187,31 +187,40 @@ namespace backend.Services.UserDirectory
             return vector;
         }
 
-        public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
+       public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
         {
-            var currentUser = await _repository.GetByIdAsync(userId);
-            if (currentUser == null)
-                return new List<RecommendedUserDto>();
+            var recommendedUsers = await GetRecommendedUsersAsync(userId);
 
-            var users = await _repository
-                .GetFilteredRecommendedUsersAsync(userId, filters);
+            var filteredResult = recommendedUsers.AsQueryable();
 
-            var result = users.Select(u =>
+            if (filters.CityId.HasValue)
+                filteredResult = filteredResult.Where(u => u.CityId == filters.CityId);
+
+            if (filters.UniversityId.HasValue)
+                filteredResult = filteredResult.Where(u => u.UniversityId == filters.UniversityId);
+
+            if (filters.FacultyId.HasValue)
+                filteredResult = filteredResult.Where(u => u.FacultyId == filters.FacultyId);
+
+            if (filters.StudyProgramId.HasValue)
+                filteredResult = filteredResult.Where(u => u.StudyProgramId == filters.StudyProgramId);
+
+            if (!string.IsNullOrEmpty(filters.Gender))
+                filteredResult = filteredResult.Where(u => u.Gender == filters.Gender);
+
+            if (filters.StudyYear.HasValue)
+                filteredResult = filteredResult.Where(u => u.StudyYear == filters.StudyYear);
+
+            if (!string.IsNullOrEmpty(filters.StudyLevel))
+                filteredResult = filteredResult.Where(u => u.StudyLevel == filters.StudyLevel);
+
+            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
             {
-                var dto = _mapper.Map<RecommendedUserDto>(u);
-                dto.MatchScore = CalculateMatchScore(u, currentUser);
+                filteredResult = filteredResult.Where(u => 
+                    u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id) && i.InterestCategoryId == 2));
+            }
 
-                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
-                {
-                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
-                }
-
-                return dto;
-            });
-
-            return result
-                .OrderByDescending(r => r.MatchScore)
-                .ToList();
+            return filteredResult.ToList();
         }
 
 

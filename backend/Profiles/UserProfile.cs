@@ -37,7 +37,15 @@ namespace backend.Profiles
                 .ForMember(d => d.FacultyName, opt => opt.MapFrom(s => s.Faculty.Name))
                 .ForMember(d => d.StudyProgramName, opt => opt.MapFrom(s => s.StudyProgram.Name))
                 .ForMember(d => d.CityName, opt => opt.MapFrom(s => s.Faculty.City.Name))
-                .ForMember(d => d.Status, opt => opt.MapFrom(s => s.Status));
+                .ForMember(d => d.Status, opt => opt.MapFrom(s => s.Status))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.Faculty.CityId))
+                .ForMember(dest => dest.StudyLevel, opt => opt.MapFrom(src => src.StudyProgram.StudyLevel))
+                .ForMember(dest => dest.Interests, opt => opt.MapFrom(src => src.Interests.Select(i => new UserInterestDto 
+                { 
+                    Id = i.Id, 
+                    InterestCategoryId = i.InterestCategoryId 
+                })));
 
             CreateMap<User, BlockedUserDTO>()
             .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))

@@ -84,6 +84,7 @@ namespace backend.Repository.UserDirectory
                 .ToListAsync();
         }
 
+/*
         public async Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
         {
             var query = _context.Users
@@ -160,7 +161,7 @@ namespace backend.Repository.UserDirectory
 
             return await query.ToListAsync();
         }
-
+*/
         public async Task<List<User>> GetBlockedUsersAsync(int userId)
         {
             var user = await _context.Users

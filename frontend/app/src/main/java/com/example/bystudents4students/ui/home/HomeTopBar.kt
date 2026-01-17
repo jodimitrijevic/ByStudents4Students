@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 
@@ -38,49 +39,60 @@ fun HomeTopBar(
 
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
         ),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (profileImageUrl != null){
-                    androidx.compose.foundation.Image(
-                        painter = painter,
-                        contentDescription = "Profilna slika",
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(40.dp)
+                    ){
+                        androidx.compose.foundation.Image(
+                            painter = painter,
+                            contentDescription = "Profilna slika",
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                        )
+                    }
                 } else{
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = "Profil",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(8.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
                 // Ime korisnika
                 Text(
                     text = userName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         },
         actions = {
 
+            val iconButtonColors = IconButtonDefaults.iconButtonColors(
+                contentColor = MaterialTheme.colorScheme.primary
+            )
+
             // MAPA
-            IconButton(onClick = onMapClick) {
+            IconButton(onClick = onMapClick,colors = iconButtonColors) {
                 Icon(
                     imageVector = Icons.Default.Map,
                     contentDescription = "Mapa",
@@ -89,7 +101,7 @@ fun HomeTopBar(
             }
 
             // OBAVEŠTENJA
-            IconButton(onClick = onNotificationsClick) {
+            IconButton(onClick = onNotificationsClick,colors = iconButtonColors) {
                 Icon(
                     imageVector = Icons.Default.Notifications,
                     contentDescription = "Obaveštenja",
@@ -98,7 +110,7 @@ fun HomeTopBar(
             }
 
             // FILTER
-            IconButton(onClick = onFilterClick) {
+            IconButton(onClick = onFilterClick,colors = iconButtonColors) {
                 Icon(
                     imageVector = Icons.Default.FilterList,
                     contentDescription = "Filter",
