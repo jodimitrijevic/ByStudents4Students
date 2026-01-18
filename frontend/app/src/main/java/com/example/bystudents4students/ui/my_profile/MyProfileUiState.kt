@@ -51,5 +51,6 @@ data class MyProfileUiState(
         "Nedostupan"
     ),
     val isValidatingImage: Boolean = false,
-    val imageValidationError: String? = null
+    val imageValidationError: String? = null,
+    val hasValidImage: Boolean = true  // Novi flag - default true ako nema nove slike
 )

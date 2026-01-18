@@ -191,12 +191,16 @@ fun MyProfileScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                val canSave = !uiState.isSaving &&
+                        uiState.hasValidImage &&
+                        !uiState.isValidatingImage
+
                 Button(
                     onClick = viewModel::saveProfile,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    enabled = !uiState.isSaving
+                    enabled = canSave
                 ) {
                     if (uiState.isSaving) {
                         CircularProgressIndicator(
@@ -206,6 +210,22 @@ fun MyProfileScreen(
                     } else {
                         Text("Sačuvaj promene")
                     }
+                }
+
+                if (!canSave && !uiState.isSaving) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = when {
+                            uiState.isValidatingImage -> "Provera slike u toku..."
+                            !uiState.hasValidImage && uiState.imageValidationError != null ->
+                                "Molimo ispravite grešku sa slikom pre čuvanja"
+                            else -> ""
+                        },
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

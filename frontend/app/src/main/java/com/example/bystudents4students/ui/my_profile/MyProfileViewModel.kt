@@ -269,11 +269,22 @@ class MyProfileViewModel @Inject constructor(
     fun onImageSelectedWithValidation(file: File?, context: Context) {
         if (file == null) {
             onImageSelected(null)
+            _uiState.update {
+                it.copy(
+                    hasValidImage = true,
+                    imageValidationError = null
+                )
+            }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isValidatingImage = true) }
+            _uiState.update {
+                it.copy(
+                    isValidatingImage = true,
+                    hasValidImage = false
+                )
+            }
 
             val uri = Uri.fromFile(file)
             val result = imageValidator.validateProfileImage(uri)
@@ -283,7 +294,8 @@ class MyProfileViewModel @Inject constructor(
                     it.copy(
                         selectedImageFile = file,
                         isValidatingImage = false,
-                        imageValidationError = null
+                        imageValidationError = null,
+                        hasValidImage = true
                     )
                 }
                 withContext(Dispatchers.Main) {
@@ -292,8 +304,10 @@ class MyProfileViewModel @Inject constructor(
             } else {
                 _uiState.update {
                     it.copy(
+                        selectedImageFile = null,
                         isValidatingImage = false,
-                        imageValidationError = result.errorMessage
+                        imageValidationError = result.errorMessage,
+                        hasValidImage = false
                     )
                 }
                 withContext(Dispatchers.Main) {
@@ -409,7 +423,9 @@ class MyProfileViewModel @Inject constructor(
                         it.copy(
                             isSaving = false,
                             successMessage = "Profil uspešno ažuriran!",
-                            selectedImageFile = null
+                            selectedImageFile = null,
+                            hasValidImage = true,
+                            imageValidationError = null
                         )
                     }
                     loadProfileAndData()
