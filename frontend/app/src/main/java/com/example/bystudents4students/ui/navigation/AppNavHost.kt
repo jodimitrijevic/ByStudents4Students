@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -19,8 +18,8 @@ import androidx.navigation.navArgument
 import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
 import com.example.bystudents4students.ui.blocked_users.BlockedUsersScreen
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
-import com.example.bystudents4students.ui.filter.FilterScreen
-import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.filter_page.FilterScreen
+import com.example.bystudents4students.ui.filter_page.SharedFilterViewModel
 import com.example.bystudents4students.ui.home.HomeScreen
 import com.example.bystudents4students.ui.login.LoginScreen
 import com.example.bystudents4students.ui.meeting_creation.CreateMeetingScreen

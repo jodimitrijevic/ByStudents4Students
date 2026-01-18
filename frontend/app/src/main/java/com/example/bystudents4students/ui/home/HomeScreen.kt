@@ -8,16 +8,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.filter_page.SharedFilterViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.meeting_filter.SharedMeetingFilterViewModel
 import com.example.bystudents4students.ui.navigation.AppDestinations
-import kotlinx.coroutines.flow.update
 
 @Composable
 fun HomeScreen(

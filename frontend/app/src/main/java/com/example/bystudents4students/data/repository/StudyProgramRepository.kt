@@ -9,4 +9,5 @@ interface StudyProgramRepository {
     suspend fun getStudyProgramsByFacultyAndLevel(facultyId: Int, level: String): List<StudyProgram>
     suspend fun getAllStudyPrograms(): List<StudyProgram>
     suspend fun getProgramDuration(@Path("id") programId: Int): Int
+    suspend fun getStudyProgramsByLevel(level: String): List<StudyProgram>
 }

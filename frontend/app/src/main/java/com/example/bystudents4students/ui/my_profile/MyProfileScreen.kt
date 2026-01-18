@@ -776,14 +776,18 @@ fun StudyProgramDropdown(
 }
 
 @Composable
-fun TogglableChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
+fun TogglableChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
     val backgroundColor = if (isSelected)
-        MaterialTheme.colorScheme.primaryContainer
+        MaterialTheme.colorScheme.primary
     else
         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
 
     val contentColor = if (isSelected)
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onPrimary
     else
         MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -807,6 +811,7 @@ fun TogglableChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
+
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,

@@ -21,6 +21,7 @@ data class FilterUiState(
         "Dostupan za kafu/druženje",
         "Nedostupan"
     ),
+    val studyLocationType: StudyLocationType = StudyLocationType.CITY,
 
     val selectedCityId: Int? = null,
     val selectedUniversityId: Int? = null,
@@ -32,3 +33,8 @@ data class FilterUiState(
     val selectedInterestIds: Set<Int> = emptySet(),
     val selectedStatus: String? = null
 )
+
+enum class StudyLocationType {
+    CITY,
+    UNIVERSITY
+}

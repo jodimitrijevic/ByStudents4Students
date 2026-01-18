@@ -61,5 +61,12 @@ namespace backend.Controllers
             var duration = await _service.GetProgramDurationAsync(id);
             return Ok(duration);
         }
+
+        [HttpGet("by-level")]
+        public async Task<IActionResult> GetProgramsByLevel([FromQuery] string level)
+        {
+            var programs = await _service.GetProgramsByLevelAsync(level);
+            return Ok(programs);
+        }
     }
 }

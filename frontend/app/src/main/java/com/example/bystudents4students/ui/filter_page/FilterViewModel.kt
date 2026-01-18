@@ -1,4 +1,4 @@
-package com.example.bystudents4students.ui.filter
+package com.example.bystudents4students.ui.filter_page
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -9,7 +9,6 @@ import com.example.bystudents4students.data.repository.FacultyRepository
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.UniversityRepository
-import com.example.bystudents4students.ui.filter_page.FilterUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +53,20 @@ class FilterViewModel @Inject constructor(
         }
     }
 
+    fun selectStudyLocationType(type: StudyLocationType) {
+        _uiState.update { state ->
+            state.copy(
+                studyLocationType = type,
+                selectedCityId = if (type == StudyLocationType.CITY) state.selectedCityId else null,
+                selectedUniversityId = if (type == StudyLocationType.UNIVERSITY) state.selectedUniversityId else null,
+                filteredFaculties = state.allFaculties,
+                selectedFacultyId = null,
+                selectedStudyProgramId = null,
+                studyPrograms = emptyList()
+            )
+        }
+    }
+
     fun selectCity(cityId: Int?) {
         _uiState.update { state ->
             val cityName = state.allCities.find { it.id == cityId }?.name
@@ -62,6 +75,7 @@ class FilterViewModel @Inject constructor(
             } else state.allFaculties
 
             state.copy(
+                studyLocationType = StudyLocationType.CITY,
                 selectedCityId = cityId,
                 selectedUniversityId = null,
                 filteredFaculties = newFilteredFaculties,
@@ -80,6 +94,7 @@ class FilterViewModel @Inject constructor(
             } else state.allFaculties
 
             state.copy(
+                studyLocationType = StudyLocationType.UNIVERSITY,
                 selectedUniversityId = universityId,
                 selectedCityId = null,
                 filteredFaculties = newFilteredFaculties,
@@ -91,25 +106,45 @@ class FilterViewModel @Inject constructor(
     }
 
     fun selectFaculty(facultyId: Int?) {
-        val selectedFac = _uiState.value.allFaculties.find { it.id == facultyId }
         _uiState.update { state ->
-            val autoCityId = state.allCities.find { it.name == selectedFac?.cityName }?.id
-            val autoUniId = state.allUniversities.find { it.name == selectedFac?.universityName }?.id
+            if (facultyId == null) {
+                state.copy(
+                    selectedFacultyId = null,
+                    selectedStudyProgramId = null,
+                    studyLevelOptions = listOf("BSc", "MSc", "IMAS"),
+                    studyPrograms = emptyList(),
+                    selectedStudyLevel = null,
+                    studyYearOptions = (1..6).toList(),
+                    selectedStudyYear = null
+                )
+            } else {
+                val selectedFac = state.allFaculties.find { it.id == facultyId }
+                val autoCityId = state.allCities.find { it.name == selectedFac?.cityName }?.id
+                val autoUniId = state.allUniversities.find { it.name == selectedFac?.universityName }?.id
 
-            state.copy(
-                selectedFacultyId = facultyId,
-                selectedCityId = autoCityId ?: state.selectedCityId,
-                selectedUniversityId = autoUniId ?: state.selectedUniversityId,
-                selectedStudyProgramId = null,
-                selectedStudyLevel = null,
-                studyPrograms = emptyList(),
-                studyLevelOptions = emptyList(),
-                studyYearOptions = (1..6).toList()
-            )
+                state.copy(
+                    selectedFacultyId = facultyId,
+                    selectedCityId = autoCityId ?: state.selectedCityId,
+                    selectedUniversityId = autoUniId ?: state.selectedUniversityId,
+                    selectedStudyProgramId = null,
+                    selectedStudyLevel = null,
+                    studyPrograms = emptyList(),
+                    studyLevelOptions = emptyList(),
+                    studyYearOptions = (1..6).toList(),
+                    selectedStudyYear = null
+                )
+            }
         }
+
         if (facultyId != null) {
-            loadStudyPrograms(facultyId)
             loadStudyLevels(facultyId)
+
+            val currentLevel = _uiState.value.selectedStudyLevel
+            if (currentLevel != null) {
+                loadStudyPrograms(facultyId, currentLevel)
+            } else {
+                loadStudyPrograms(facultyId)
+            }
         }
     }
 
@@ -134,6 +169,17 @@ class FilterViewModel @Inject constructor(
             } catch (e: Exception) { Log.e("FILTER", "Greška programi", e) }
         }
     }
+    fun loadStudyProgramsByLevel(level: String) {
+        viewModelScope.launch {
+            try {
+                val programs = studyProgramRepository.getStudyProgramsByLevel(level)
+                _uiState.update { it.copy(studyPrograms = programs) }
+            } catch (e: Exception) {
+                Log.e("FILTER", "Greška pri učitavanju programa po nivou: ${e.message}")
+                _uiState.update { it.copy(errorMessage = e.message ?: "Greška pri učitavanju") }
+            }
+        }
+    }
 
     fun selectStudyLevel(level: String?) {
         _uiState.update { state ->
@@ -153,8 +199,10 @@ class FilterViewModel @Inject constructor(
         }
 
         val currentFacultyId = _uiState.value.selectedFacultyId
-        if (currentFacultyId != null) {
+        if (currentFacultyId != null && level != null) {
             loadStudyPrograms(currentFacultyId, level)
+        } else if (level != null) {
+            loadStudyProgramsByLevel(level)
         }
     }
 
@@ -234,6 +282,7 @@ class FilterViewModel @Inject constructor(
     fun resetFilters() {
         _uiState.update { state ->
             state.copy(
+                studyLocationType = StudyLocationType.CITY,
                 selectedCityId = null,
                 selectedUniversityId = null,
                 selectedFacultyId = null,
@@ -246,7 +295,7 @@ class FilterViewModel @Inject constructor(
 
                 filteredFaculties = state.allFaculties,
                 studyPrograms = emptyList(),
-                studyLevelOptions = emptyList(),
+                studyLevelOptions = listOf("BSc", "MSc", "IMAS"),
                 studyYearOptions = (1..6).toList(),
                 errorMessage = null
             )

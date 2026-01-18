@@ -1,9 +1,11 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
-package com.example.bystudents4students.ui.filter
+
+package com.example.bystudents4students.ui.filter_page
 
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -22,11 +24,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
-import com.example.bystudents4students.ui.filter_page.DropdownField
-import com.example.bystudents4students.ui.filter_page.DropdownSimple
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.my_profile.TogglableChip
 import com.example.bystudents4students.ui.common.GenderSelector
@@ -70,74 +72,90 @@ fun FilterScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                FilterCard(title = "Lokacija i Ustanova", icon = Icons.Default.LocationOn) {
-                    DropdownField(
-                        label = "Grad",
-                        items = uiState.allCities,
-                        selectedItemId = uiState.selectedCityId,
-                        itemId = { it.id },
-                        itemLabel = { it.name },
-                        onItemSelected = viewModel::selectCity
+                FilterCard(
+                    title = "Grad studija ili Univerzitet",
+                    icon = Icons.Default.LocationOn
+                ) {
+
+                    StudyLocationSegmentedButtons(
+                        selected = uiState.studyLocationType,
+                        onSelected = viewModel::selectStudyLocationType
                     )
 
-                    OrSeparator()
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    DropdownField(
-                        label = "Univerzitet",
-                        items = uiState.allUniversities,
-                        selectedItemId = uiState.selectedUniversityId,
-                        itemId = { it.id },
-                        itemLabel = { it.name },
-                        onItemSelected = viewModel::selectUniversity
-                    )
+                    if (uiState.studyLocationType == StudyLocationType.CITY) {
+                        DropdownField(
+                            label = "Grad studija",
+                            items = uiState.allCities,
+                            selectedItemId = uiState.selectedCityId,
+                            itemId = { it.id },
+                            itemLabel = { it.name },
+                            onItemSelected = viewModel::selectCity
+                        )
+                    }
+
+                    if (uiState.studyLocationType == StudyLocationType.UNIVERSITY) {
+                        DropdownField(
+                            label = "Univerzitet",
+                            items = uiState.allUniversities,
+                            selectedItemId = uiState.selectedUniversityId,
+                            itemId = { it.id },
+                            itemLabel = { it.name },
+                            onItemSelected = viewModel::selectUniversity
+                        )
+                    }
                 }
 
-                FilterCard(title = "Akademski Podaci", icon = Icons.Default.School) {
+                FilterCard(
+                    title = "Akademski podaci",
+                    icon = Icons.Default.School
+                ) {
+
                     DropdownField(
                         label = "Fakultet",
                         items = uiState.filteredFaculties,
                         selectedItemId = uiState.selectedFacultyId,
                         itemId = { it.id },
                         itemLabel = { it.name },
-                        onItemSelected = viewModel::selectFaculty
+                        onItemSelected = {
+                            viewModel.selectFaculty(it)
+                        }
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(modifier = Modifier.weight(1.2f)) {
-                            DropdownField(
-                                label = "Nivo",
-                                items = uiState.studyLevelOptions,
-                                selectedItemId = uiState.selectedStudyLevel,
-                                itemId = { it },
-                                itemLabel = { it },
-                                enabled = uiState.selectedFacultyId != null,
-                                onItemSelected = viewModel::selectStudyLevel
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            DropdownField(
-                                label = "Godina",
-                                items = uiState.studyYearOptions,
-                                selectedItemId = uiState.selectedStudyYear,
-                                itemId = { it },
-                                itemLabel = { "$it. god" },
-                                enabled = uiState.selectedFacultyId != null,
-                                onItemSelected = viewModel::selectStudyYear
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     DropdownField(
-                        label = "Studijski Program",
+                        label = "Nivo studija",
+                        items = uiState.studyLevelOptions,
+                        selectedItemId = uiState.selectedStudyLevel,
+                        itemId = { it },
+                        itemLabel = { it },
+                        onItemSelected = viewModel::selectStudyLevel
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    DropdownField(
+                        label = "Studijski program",
                         items = uiState.studyPrograms,
                         selectedItemId = uiState.selectedStudyProgramId,
                         itemId = { it.id },
                         itemLabel = { it.name },
-                        enabled = uiState.selectedFacultyId != null,
+                        enabled = uiState.selectedStudyLevel != null || uiState.selectedFacultyId != null,
                         onItemSelected = viewModel::selectStudyProgram
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    DropdownField(
+                        label = "Godina studija",
+                        items = uiState.studyYearOptions,
+                        selectedItemId = uiState.selectedStudyYear,
+                        itemId = { it },
+                        itemLabel = { "$it. godina" },
+                        enabled = uiState.selectedStudyLevel != null || uiState.selectedFacultyId != null,
+                        onItemSelected = viewModel::selectStudyYear
                     )
                 }
 
@@ -284,27 +302,59 @@ fun FilterCard(
 }
 
 @Composable
-fun OrSeparator() {
+fun StudyLocationSegmentedButtons(
+    selected: StudyLocationType,
+    onSelected: (StudyLocationType) -> Unit
+) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .padding(4.dp)
     ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        SegmentedButton(
+            text = "Grad studija",
+            selected = selected == StudyLocationType.CITY,
+            onClick = { onSelected(StudyLocationType.CITY) },
+            modifier = Modifier.weight(1f)
         )
+        SegmentedButton(
+            text = "Univerzitet",
+            selected = selected == StudyLocationType.UNIVERSITY,
+            onClick = { onSelected(StudyLocationType.UNIVERSITY) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun SegmentedButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
         Text(
-            text = "ILI",
-            modifier = Modifier.padding(horizontal = 16.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Black
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            text = text,
+            fontWeight = FontWeight.Bold,
+            color = if (selected)
+                MaterialTheme.colorScheme.onPrimary
+            else
+                MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

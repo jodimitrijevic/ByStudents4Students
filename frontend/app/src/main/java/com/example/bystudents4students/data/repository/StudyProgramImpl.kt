@@ -29,4 +29,8 @@ class StudyProgramImpl @Inject constructor(
             throw Exception("Nije moguće dohvatiti trajanje za program ID: $programId. Proverite konekciju ili bazu.")
         }
     }
+
+    override suspend fun getStudyProgramsByLevel(level: String): List<StudyProgram> {
+        return studyProgramApi.getStudyProgramsByLevel(level)
+    }
 }

@@ -1,4 +1,4 @@
-package com.example.bystudents4students.ui.filter
+package com.example.bystudents4students.ui.filter_page
 
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
