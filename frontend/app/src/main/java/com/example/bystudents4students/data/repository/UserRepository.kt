@@ -31,4 +31,5 @@ interface UserRepository {
     suspend fun getNearbyUsers(userId: Int, request: NearbyUsersRequest): List<NearbyUser>
     suspend fun updateUserLocation(userId: Int, latitude: Double, longitude: Double): Result<Unit>
 
+    suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): List<RecommendedUser>
 }

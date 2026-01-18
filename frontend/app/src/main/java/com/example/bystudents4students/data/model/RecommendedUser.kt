@@ -9,5 +9,7 @@ data class RecommendedUser(
     val studyProgramName: String,
     val cityName: String?,
     val matchScore: Double,
-    val status: String?
+    val status: String?,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )

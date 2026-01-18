@@ -41,6 +41,7 @@ import com.example.bystudents4students.ui.start_page.StartScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
 import com.example.bystudents4students.ui.map.MapScreen
+import com.example.bystudents4students.ui.recommended_users.RecommendUsersScreen
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -311,6 +312,31 @@ fun AppNavHost(
             MeetingFilterScreen(
                 navController = navController,
                 sharedMeetingFilterViewModel = sharedMeetingFilterViewModel
+            )
+        }
+        composable(
+            route = AppDestinations.RECOMMEND_USERS_ROUTE,
+            arguments = listOf(
+                navArgument("meetingId") { type = NavType.IntType },
+                navArgument("activityTypeId") { type = NavType.IntType },
+                navArgument("interestId") { type = NavType.IntType },
+                navArgument("gender") { type = NavType.StringType },
+                navArgument("maxParticipants") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val meetingId = backStackEntry.arguments?.getInt("meetingId") ?: 0
+            val activityTypeId = backStackEntry.arguments?.getInt("activityTypeId") ?: 0
+            val interestId = backStackEntry.arguments?.getInt("interestId") ?: 0
+            val gender = backStackEntry.arguments?.getString("gender") ?: "Svi"
+            val maxParticipants = backStackEntry.arguments?.getInt("maxParticipants") ?: 2
+
+            RecommendUsersScreen(
+                navController = navController,
+                meetingId = meetingId,
+                activityTypeId = activityTypeId,
+                interestId = interestId,
+                gender = gender,
+                maxParticipants = maxParticipants
             )
         }
     }

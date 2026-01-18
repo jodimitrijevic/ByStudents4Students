@@ -110,26 +110,26 @@ namespace backend.Services.UserDirectory
 
             var aiRequest = new AiRecommendationRequest
             {
-                CurrentUser = new UserAiVector 
-                { 
-                    UserId = currentUser.Id, 
-                    Vector = CreateAiVector(currentUser, allInterests, allActivityTypes) 
+                CurrentUser = new UserAiVector
+                {
+                    UserId = currentUser.Id,
+                    Vector = CreateAiVector(currentUser, allInterests, allActivityTypes)
                 },
                 Candidates = candidates.Select(c => new UserAiVector
-                { 
-                    UserId = c.Id, 
-                    Vector = CreateAiVector(c, allInterests, allActivityTypes) 
+                {
+                    UserId = c.Id,
+                    Vector = CreateAiVector(c, allInterests, allActivityTypes)
                 }).ToList()
             };
 
             List<AiScoreResponse> aiScores = new List<AiScoreResponse>();
-            
-            try 
+
+            try
             {
                 var client = _httpClientFactory.CreateClient("AiServiceClient");
-                
+
                 var response = await client.PostAsJsonAsync("recommend", aiRequest);
-                
+
                 if (response.IsSuccessStatusCode)
                 {
                     aiScores = await response.Content.ReadFromJsonAsync<List<AiScoreResponse>>();
@@ -144,9 +144,9 @@ namespace backend.Services.UserDirectory
             foreach (var candidate in candidates)
             {
                 var dto = _mapper.Map<RecommendedUserDto>(candidate);
-                
+
                 var aiResult = aiScores.FirstOrDefault(x => x.userId == candidate.Id);
-                dto.MatchScore = aiResult?.matchScore ?? 0; 
+                dto.MatchScore = aiResult?.matchScore ?? 0;
 
                 if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
                 {
@@ -166,7 +166,7 @@ namespace backend.Services.UserDirectory
         {
             var vector = new List<double>();
 
-            vector.Add((user.Faculty?.CityId ?? 0) / 100.0); 
+            vector.Add((user.Faculty?.CityId ?? 0) / 100.0);
             vector.Add((user.FacultyId ?? 0) / 100.0);
             vector.Add((user.StudyProgramId ?? 0) / 100.0);
 
@@ -187,7 +187,7 @@ namespace backend.Services.UserDirectory
             return vector;
         }
 
-       public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
+        public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
         {
             var recommendedUsers = await GetRecommendedUsersAsync(userId);
 
@@ -216,7 +216,7 @@ namespace backend.Services.UserDirectory
 
             if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
             {
-                filteredResult = filteredResult.Where(u => 
+                filteredResult = filteredResult.Where(u =>
                     u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id) && i.InterestCategoryId == 2));
             }
 
@@ -370,6 +370,45 @@ namespace backend.Services.UserDirectory
         public async Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude)
         {
             return await _repository.UpdateUserLocationAsync(userId, latitude, longitude);
+        }
+
+        public async Task<List<RecommendedUserDto>> GetRankedPartnersAsync(int currentUserId, int activityTypeId, int? interestId, string gender)
+        {
+            var recommendedUsers = await GetRecommendedUsersAsync(currentUserId);
+
+            if (recommendedUsers == null || !recommendedUsers.Any())
+            {
+                return new List<RecommendedUserDto>();
+            }
+
+            var filteredResult = recommendedUsers.AsEnumerable();
+
+            if (activityTypeId > 0)
+            {
+                var validUserIds = await _context.Users
+                    .Where(u => u.Interests.Any(i => i.Id == activityTypeId))
+                    .Select(u => u.Id)
+                    .ToListAsync();
+
+                filteredResult = filteredResult.Where(u => validUserIds.Contains(u.UserId));
+            }
+
+            if (!string.IsNullOrEmpty(gender) && gender != "Nije bitno")
+            {
+                filteredResult = filteredResult.Where(u => u.Gender == gender);
+            }
+
+            if (interestId.HasValue && interestId.Value > 0)
+            {
+                var validUserIdsWithInterest = await _context.Users
+                    .Where(u => u.Interests.Any(i => i.Id == interestId.Value))
+                    .Select(u => u.Id)
+                    .ToListAsync();
+
+                filteredResult = filteredResult.Where(u => validUserIdsWithInterest.Contains(u.UserId));
+            }
+
+            return filteredResult.ToList();
         }
     }
 }

@@ -281,4 +281,24 @@ class UserRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+    override suspend fun getRankedPartners(
+        currentUserId: Int,
+        activityTypeId: Int,
+        interestId: Int?,
+        gender: String,
+        meetingId: Int
+    ): List<RecommendedUser> {
+        return try {
+            apiService.getRankedPartners(
+                currentUserId = currentUserId,
+                activityTypeId = activityTypeId,
+                interestId = interestId,
+                gender = gender,
+                meetingId = meetingId
+            )
+        } catch (e: Exception) {
+            Log.e("UserRepository", "Greška: ${e.message}")
+            throw Exception("Greška pri učitavanju rangiranih partnera", e)
+        }
+    }
 }

@@ -158,5 +158,17 @@ namespace backend.Controllers
 
             return NoContent();
         }
+
+        [HttpGet("recommend-partners")]
+        public async Task<ActionResult<List<RecommendedUserDto>>> GetRecommendedPartners(
+        [FromQuery] int activityTypeId,
+        [FromQuery] int? interestId,
+        [FromQuery] string gender,
+        [FromQuery] int currentUserId)
+        {
+            var recommendedUsers = await _service.GetRankedPartnersAsync(currentUserId, activityTypeId, interestId, gender);
+
+            return Ok(recommendedUsers);
+        }
     }
 }

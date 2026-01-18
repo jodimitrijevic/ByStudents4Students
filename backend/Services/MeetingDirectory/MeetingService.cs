@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Net.Http.Json;
 using System.Collections.Generic;
 using System.Linq;
+using backend.DTOs.UserDirectory;
 
 namespace backend.Services.MeetingDirectory
 {
@@ -298,6 +299,10 @@ namespace backend.Services.MeetingDirectory
                 query = query.Where(m => m.ParticipantCount <= filters.MaxParticipants.Value);
 
             return query.ToList();
+        }
+        public async Task<bool> InviteUsersAsync(InviteRequest request)
+        {
+            return await _repository.InviteUsersToMeetingAsync(request.MeetingId, request.UserIds);
         }
     }
 }

@@ -2,6 +2,8 @@
 using backend.DTOs.MeetingDirectory;
 using backend.Services.MeetingDirectory;
 using AutoMapper;
+using backend.DTOs.UserDirectory;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Controllers
 {
@@ -132,6 +134,17 @@ namespace backend.Controllers
         {
             var meetings = await _service.GetFilteredRecommendedMeetingsAsync(userId, filters);
             return Ok(meetings);
+        }
+
+        [HttpPost("invite")]
+        public async Task<IActionResult> InviteUsers([FromBody] InviteRequest request)
+        {
+            var success = await _service.InviteUsersAsync(request);
+
+            if (!success)
+                return NotFound("Sastanak nije pronađen.");
+
+            return Ok(new { message = "Korisnici su uspešno pozvani." });
         }
     }
 }

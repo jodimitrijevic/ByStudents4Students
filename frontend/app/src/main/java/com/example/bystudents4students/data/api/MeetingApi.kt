@@ -1,6 +1,7 @@
 package com.example.bystudents4students.data.api
 
 
+import com.example.bystudents4students.data.model.InviteRequest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
 import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.data.model.MeetingUpdateDto
@@ -77,4 +78,7 @@ interface MeetingApi {
         @Path("userId") userId: Int,
         @Body filters: RecommendedMeetingFilter
     ): List<RecommendedMeetingDto>
+
+    @POST("meeting/invite")
+    suspend fun inviteUsers(@Body request: InviteRequest): Response<Unit>
 }

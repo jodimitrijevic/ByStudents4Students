@@ -17,5 +17,6 @@ namespace backend.Services.UserDirectory
         Task<bool> BlockUserAsync(int userId, int blockedUserId);
         Task<List<NearbyUserDTO>> GetNearbyUsersAsync(int userId, NearbyUsersRequestDTO request);
         Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude);
+        Task<List<RecommendedUserDto>> GetRankedPartnersAsync(int currentUserId, int activityTypeId, int? interestId, string gender);
     }
 }

@@ -22,7 +22,9 @@ namespace backend.DTOs.UserDirectory
         public string? Gender { get; set; }
         public int StudyYear { get; set; }
         public string? StudyLevel { get; set; }
-        
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+
         public List<UserInterestDto> Interests { get; set; } = new();
     }
 }

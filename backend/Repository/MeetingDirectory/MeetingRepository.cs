@@ -197,5 +197,28 @@ namespace backend.Repository.MeetingDirectory
                 )
                 .ToListAsync();
         }
+        public async Task<bool> InviteUsersToMeetingAsync(int meetingId, List<int> userIds)
+        {
+            var meeting = await _context.Meetings
+                .Include(m => m.Users)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null) return false;
+
+            foreach (var userId in userIds)
+            {
+               
+                if (meeting.Users.Any(u => u.Id == userId)) continue;
+
+                var user = await _context.Users.FindAsync(userId);
+                if (user != null)
+                {
+                    meeting.Users.Add(user);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 }

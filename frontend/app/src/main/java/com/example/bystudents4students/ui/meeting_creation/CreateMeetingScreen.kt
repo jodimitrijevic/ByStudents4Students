@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -160,7 +161,7 @@ fun CreateMeetingContent(
                 uiState.timeFrom.isNotBlank() &&
                 uiState.timeTo.isNotBlank() &&
                 uiState.date.isNotBlank() &&
-                (!subjectRequired || uiState.selectedSubject != null) &&
+                (!subjectRequired || uiState.selectedSubject != null && uiState.selectedAcademicInterest != null) &&
                 timeError == null &&
                 dateError == null &&
                 linkError == null
@@ -288,6 +289,20 @@ fun CreateMeetingContent(
                         )
                     }
                 )
+                val displayAcademicInterest = uiState.selectedAcademicInterest?.name.orEmpty()
+
+                UnifiedDropdownField(
+                    label = "Uža oblast interesovanja *",
+                    options = uiState.academicInterests.map { it.name },
+                    selectedOption = displayAcademicInterest,
+                    enabled = uiState.selectedSubject != null && !uiState.isLoadingAcademicInterests,
+                    isLoading = uiState.isLoadingAcademicInterests,
+                    onSelect = { name ->
+                        viewModel.selectAcademicInterest(
+                            uiState.academicInterests.find { it.name == name }
+                        )
+                    }
+                )
             }
         }
 
@@ -407,6 +422,10 @@ fun CreateMeetingContent(
         }
     }
 
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Spacer(modifier = Modifier.height(8.dp))
+
     Button(
         onClick = {
             errorMessage = null
@@ -414,15 +433,31 @@ fun CreateMeetingContent(
             if (isFormValid) {
                 viewModel.createMeeting(
                     onSuccess = { meetingId ->
-                        successMessage = "Sastanak uspešno kreiran!"
+                        val activityTypeId = uiState.selectedActivityType?.id ?: 0
+                        val interestId = uiState.selectedAcademicInterest?.id ?: 0
+
+                        val genderParam = if (uiState.selectedGender.isBlank())
+                            "Nije bitno"
+                        else
+                            uiState.selectedGender
+
+                        val maxParticipants = uiState.participantCount
 
                         navController.navigate(
-                            AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
+                            AppDestinations.recommendUsersRouteWithArgs(
+                                meetingId = meetingId,
+                                activityTypeId = activityTypeId,
+                                interestId = interestId,
+                                gender = genderParam,
+                                maxParticipants = maxParticipants
+                            )
                         ) {
                             popUpTo(AppDestinations.CREATE_MEETING_ROUTE) { inclusive = true }
                         }
                     },
-                    onError = { errorMessage = it }
+                    onError = { error ->
+                        errorMessage = error
+                    }
                 )
             } else {
                 errorMessage = "Molimo popunite sva obavezna polja ispravno."

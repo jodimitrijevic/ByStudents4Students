@@ -45,7 +45,9 @@ namespace backend.Profiles
                 { 
                     Id = i.Id, 
                     InterestCategoryId = i.InterestCategoryId 
-                })));
+                })))
+                .ForMember(d => d.Latitude, opt => opt.MapFrom(s => s.Latitude))
+                .ForMember(d => d.Longitude, opt => opt.MapFrom(s => s.Longitude));
 
             CreateMap<User, BlockedUserDTO>()
             .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))

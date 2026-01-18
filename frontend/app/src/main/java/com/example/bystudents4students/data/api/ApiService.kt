@@ -27,6 +27,7 @@ import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
+import retrofit2.http.Query
 
 interface ApiService {
     @Multipart
@@ -111,4 +112,13 @@ interface ApiService {
         @Path("userId") userId: Int,
         @Body location: LocationRequest
     ): Response<Unit>
+
+    @GET("User/recommend-partners")
+    suspend fun getRankedPartners(
+        @Query("currentUserId") currentUserId: Int,
+        @Query("activityTypeId") activityTypeId: Int,
+        @Query("interestId") interestId: Int?,
+        @Query("gender") gender: String,
+        @Query("meetingId") meetingId: Int
+    ): List<RecommendedUser>
 }
