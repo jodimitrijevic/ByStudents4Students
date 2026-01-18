@@ -11,7 +11,7 @@ namespace backend.Repository.UserDirectory
         Task<User> UpdateAsync(User user);
         Task<bool> DeleteAsync(int id);
         Task<List<User>> GetRecommendedCandidatesAsync(int currentUserId);
-        Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId,RecommendedUserFilterDto filters);
+        //Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId,RecommendedUserFilterDto filters);
         Task<List<User>> GetBlockedUsersAsync(int userId);
         Task<List<User>> GetBlockerUsersAsync(int userId);
         Task<bool> UnblockUserAsync(int userId, int blockedUserId);

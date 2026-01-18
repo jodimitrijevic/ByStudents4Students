@@ -1,11 +1,14 @@
 package com.example.bystudents4students.data.model
 
 data class RecommendedMeetingFilter(
-    val type: String? = null,
-    val subject: String? = null,
+    val title: String? = null,
+    val activityTypeId: Int? = null,
+    val subjectId: Int? = null,
+    val gender: String? = null,
     val location: String? = null,
-    val dateFrom: String? = null,
-    val dateTo: String? = null,
-    val minParticipants: Int? = null,
-    val maxParticipants: Int? = null
+    val isOnline: Boolean? = null,
+    val groupType: String? = null,
+    val date: String? = null,
+    val timeFrom: String? = null,
+    val timeTo: String? = null
 )

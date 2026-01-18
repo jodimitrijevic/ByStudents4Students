@@ -42,8 +42,8 @@ class HomeViewModel @Inject constructor(
          if(currentUserId != -1)
          {
              loadCurrentUser()
-             observeFilters()
-             observeMeetingFilters()
+             //observeFilters()
+             //observeMeetingFilters()
          }
         else{
             _uiState.update { it.copy(errorMessage = "Korisnik nije prijavljen") }
@@ -56,9 +56,6 @@ class HomeViewModel @Inject constructor(
 
     fun setMeetingFilters(filters: RecommendedMeetingFilter?) {
         _meetingFilters.value = filters
-        filters?.let {
-            loadFilteredRecommendedMeetings(it)
-        } ?: loadRecommendedMeetings()
     }
 
     private fun initializeUserId() {
@@ -106,7 +103,7 @@ class HomeViewModel @Inject constructor(
     fun loadRecommendedUsers() {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null)
+                it.copy(isLoading = true, recommendedUsers = emptyList(), errorMessage = null)
             }
 
             try {
@@ -134,7 +131,7 @@ class HomeViewModel @Inject constructor(
 
     fun loadRecommendedMeetings() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, recommendedMeetings = emptyList(), errorMessage = null) }
             try {
                 Log.d("HomeViewModel", "Slanje filtera: $filters")
                 val meetings = meetingRepository.getRecommendedMeetings(currentUserId)
@@ -162,7 +159,7 @@ class HomeViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, errorMessage = null)
+                it.copy(recommendedUsers = emptyList(), isLoading = true, errorMessage = null)
             }
 
             try {
@@ -189,7 +186,7 @@ class HomeViewModel @Inject constructor(
     }
     fun loadFilteredRecommendedMeetings(filters: RecommendedMeetingFilter) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, recommendedMeetings = emptyList(), errorMessage = null) }
 
             try {
                 val meetings = meetingRepository.getFilteredRecommendedMeetings(currentUserId, filters)

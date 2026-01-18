@@ -53,5 +53,9 @@ data class CreateMeetingUiState(
     val userId: Int = 9,
 
     val globalError: String? = null,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+
+    val academicInterests: List<Interest> = emptyList(),
+    val selectedAcademicInterest: Interest? = null,
+    val isLoadingAcademicInterests: Boolean = false
 )

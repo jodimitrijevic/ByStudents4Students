@@ -446,6 +446,7 @@ class MyProfileViewModel @Inject constructor(
             try {
                 val userId = tokenManager.getUserId()
                 if (userId != -1) {
+                    userRepository.updateActivityStatus(userId, "Nedostupan")
                     userRepository.logoutFromServer(userId)
                 }
             } catch (e: Exception) {

@@ -9,59 +9,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun <T> DropdownField(
+fun <T, ID> DropdownField(
     label: String,
     items: List<T>,
-    selectedItemId: Int?,
-    itemId: (T) -> Int,
+    selectedItemId: ID?,
+    itemId: (T) -> ID,
     itemLabel: (T) -> String,
-    enabled: Boolean = true,
-    onItemSelected: (Int?) -> Unit
+    onItemSelected: (ID) -> Unit,
+    enabled: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val selectedItem = items.find { itemId(it) == selectedItemId }
 
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium
+    ExposedDropdownMenuBox(
+        expanded = expanded && enabled,
+        onExpandedChange = { if (enabled) expanded = !expanded }
+    ) {
+        OutlinedTextField(
+            value = selectedItem?.let { itemLabel(it) } ?: "",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth(),
+            enabled = enabled,
+            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
         )
 
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = {
-                if (enabled) expanded = !expanded
-            }
+        ExposedDropdownMenu(
+            expanded = expanded && enabled,
+            onDismissRequest = { expanded = false }
         ) {
-
-            OutlinedTextField(
-                value = items
-                    .firstOrNull { itemId(it) == selectedItemId }
-                    ?.let(itemLabel) ?: "",
-                onValueChange = {},
-                modifier = Modifier
-                    .menuAnchor()
-                    .fillMaxWidth(),
-                readOnly = true,
-                enabled = enabled,
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded)
-                },
-                colors = ExposedDropdownMenuDefaults.textFieldColors()
-            )
-
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                items.forEach { item ->
-                    DropdownMenuItem(
-                        text = { Text(itemLabel(item)) },
-                        onClick = {
-                            onItemSelected(itemId(item))
-                            expanded = false
-                        }
-                    )
-                }
+            items.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(itemLabel(item)) },
+                    onClick = {
+                        onItemSelected(itemId(item))
+                        expanded = false
+                    }
+                )
             }
         }
     }

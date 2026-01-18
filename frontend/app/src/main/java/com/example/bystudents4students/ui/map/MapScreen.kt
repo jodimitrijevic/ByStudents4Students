@@ -32,7 +32,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.ui.common.BottomBar
-import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.filter_page.SharedFilterViewModel
 import com.google.android.gms.location.LocationServices
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory

@@ -79,12 +79,24 @@ namespace backend.Controllers
             return NoContent();
         }
 
-        [HttpGet("{id}/recommended")]
-        public async Task<IActionResult> GetRecommendedUsers(int id)
+        [HttpGet("{userId}/recommended")]
+        public async Task<IActionResult> GetRecommendations(int userId)
         {
-            var users = await _service.GetRecommendedUsersAsync(id);
-            return Ok(users);
+            try 
+            {
+                var recommendations = await _service.GetRecommendedUsersAsync(userId);
+                
+                if (recommendations == null || !recommendations.Any())
+                    return NotFound("Nema dostupnih preporuka.");
+
+                return Ok(recommendations);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Greška kod AI servera: {ex.Message}");
+            }
         }
+
         [HttpPost("{id}/recommended/filter")]
         public async Task<IActionResult> FilterRecommendedUsers(int id,[FromBody] RecommendedUserFilterDto filters)
         {
@@ -144,6 +156,24 @@ namespace backend.Controllers
             if (!result)
                 return NotFound("Korisnik nije pronađen");
 
+            return NoContent();
+        }
+
+        [HttpGet("recommend-partners")]
+        public async Task<ActionResult<List<RecommendedUserDto>>> GetRecommendedPartners(
+        [FromQuery] int activityTypeId,
+        [FromQuery] int? interestId,
+        [FromQuery] string gender,
+        [FromQuery] int currentUserId)
+        {
+            var recommendedUsers = await _service.GetRankedPartnersAsync(currentUserId, activityTypeId, interestId, gender);
+
+            return Ok(recommendedUsers);
+        }
+        [HttpPut("{id}/activity-status")]
+        public async Task<IActionResult> UpdateStatus(int id,UserStatusUpdateDto dto)
+        {
+            await _service.UpdateActivityStatusAsync(id, dto);
             return NoContent();
         }
     }

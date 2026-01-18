@@ -22,6 +22,7 @@ namespace backend.Profiles
                 .ForMember(dest => dest.IsOnline, opt => opt.MapFrom(src => string.IsNullOrEmpty(src.Location)));
 
             CreateMap<Meeting, MeetingViewDTO>();
+            CreateMap<Meeting, RecommendedMeetingDto>();
         }
     }
 }

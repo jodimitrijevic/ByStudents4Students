@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.bystudents4students.data.api.MeetingApi
 import com.example.bystudents4students.data.model.Faculty
 import com.example.bystudents4students.data.model.Interest
+import com.example.bystudents4students.data.model.InviteRequest
 import com.example.bystudents4students.data.model.MeetingCreateRequest
 import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.data.model.MeetingUpdateDto
@@ -118,5 +119,18 @@ class MeetingRepositoryImpl @Inject constructor(
         filters: RecommendedMeetingFilter
     ): List<RecommendedMeetingDto> {
         return apiService.getFilteredRecommendedMeetings(userId, filters)
+    }
+
+    override suspend fun inviteUsers(meetingId: Int, userIds: List<Int>): Result<Unit> {
+        return try {
+            val response = apiService.inviteUsers(InviteRequest(meetingId, userIds))
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Greška na serveru: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

@@ -179,21 +179,49 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
-        public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
+        public IQueryable<Meeting> GetOpenMeetingsExcludingUser(int userId)
         {
             var nowDate = DateOnly.FromDateTime(DateTime.Now);
             var nowTime = TimeOnly.FromDateTime(DateTime.Now);
 
-            return await _context.Meetings
+            return _context.Meetings
                 .Include(m => m.Subject)
-                .Include(m => m.UsersNavigation)
+                .Include(m => m.User)
                     .ThenInclude(u => u.Interests)
-                .Include(m => m.UserRatings)
+                .Include(m => m.UsersNavigation)
+                    .ThenInclude(u => u.UserRatingRatedUsers)
                 .Where(m =>
                     (m.Date > nowDate || (m.Date == nowDate && m.TimeTo >= nowTime)) &&
-                    !m.UsersNavigation.Any(u => u.Id == userId)
-                )
-                .ToListAsync();
+                    !m.UsersNavigation.Any(u => u.Id == userId) &&
+                    m.UserId != userId
+                );
+        }
+        public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
+        {
+            return await GetOpenMeetingsExcludingUser(userId).ToListAsync();
+        }
+        public async Task<bool> InviteUsersToMeetingAsync(int meetingId, List<int> userIds)
+        {
+            var meeting = await _context.Meetings
+                .Include(m => m.Users)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null) return false;
+
+            foreach (var userId in userIds)
+            {
+               
+                if (meeting.Users.Any(u => u.Id == userId)) continue;
+
+                var user = await _context.Users.FindAsync(userId);
+                if (user != null)
+                {
+                    meeting.Users.Add(user);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }
