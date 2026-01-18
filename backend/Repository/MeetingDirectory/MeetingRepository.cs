@@ -186,12 +186,14 @@ namespace backend.Repository.MeetingDirectory
 
             return await _context.Meetings
                 .Include(m => m.Subject)
-                .Include(m => m.UsersNavigation)
+                .Include(m => m.User) 
                     .ThenInclude(u => u.Interests)
-                .Include(m => m.UserRatings)
+                .Include(m => m.UsersNavigation)
+                    .ThenInclude(u => u.UserRatingRatedUsers) 
                 .Where(m =>
                     (m.Date > nowDate || (m.Date == nowDate && m.TimeTo >= nowTime)) &&
-                    !m.UsersNavigation.Any(u => u.Id == userId)
+                    !m.UsersNavigation.Any(u => u.Id == userId) && 
+                    m.UserId != userId 
                 )
                 .ToListAsync();
         }

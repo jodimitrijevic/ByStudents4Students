@@ -4,6 +4,9 @@ using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using backend.Repository.MeetingDirectory;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Http.Json;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace backend.Services.MeetingDirectory
 {
@@ -13,13 +16,15 @@ namespace backend.Services.MeetingDirectory
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
+        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
+            _httpClientFactory = httpClientFactory;
         }
 
         public async Task<List<MeetingDetailsDto>> GetAllMeetingsAsync()
@@ -143,45 +148,126 @@ namespace backend.Services.MeetingDirectory
         {
             var user = await _context.Users
                 .Include(u => u.Interests)
+                .Include(u => u.Meetings)
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null) return new List<RecommendedMeetingDto>();
 
             var openMeetings = await _repository.GetOpenMeetingsExcludingUserAsync(userId);
+            if (!openMeetings.Any()) return new List<RecommendedMeetingDto>();
 
-            var recommended = openMeetings
-                .Select(m =>
+            var allInterests = await _context.Interests.OrderBy(i => i.Id).Select(i => i.Id).ToListAsync();
+            var allActivityTypes = await _context.InterestCategories.OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
+
+            var aiRequest = new RecommendationRequest
+            {
+                currentUser = new UserVectorModel
                 {
-                    int interestScore = user.Interests.Select(i => i.Id)
-                                        .Intersect(m.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
-                                        .Count();
-
-                    int interactionScore = m.UsersNavigation
-                        .SelectMany(u => u.UserRatingRaterUsers
-                                            .Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
-                        .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
-
-                    int totalScore = interestScore + interactionScore;
-
-                    return new { Meeting = m, Score = totalScore };
-                })
-                .OrderByDescending(x => x.Score) 
-                .Take(10)                       
-                .Select(x => new RecommendedMeetingDto
+                    userId = user.Id,
+                    vector = CreateAiVector(user, allInterests, allActivityTypes)
+                },
+                candidates = openMeetings.Select(m => new UserVectorModel
                 {
-                    Id = x.Meeting.Id,
-                    Title = x.Meeting.Title,
-                    Type = x.Meeting.Type,
-                    Subject = x.Meeting.Subject?.Name,
-                    Location = x.Meeting.Location,
-                    Date = x.Meeting.Date,
-                    TimeFrom = x.Meeting.TimeFrom,
-                    TimeTo = x.Meeting.TimeTo,
-                    ParticipantCount = x.Meeting.ParticipantCount
-                })
-                .ToList();
+                    userId = m.Id,
+                    vector = CreateMeetingVector(m, allInterests,allActivityTypes)
+                }).ToList()
+            };
 
-            return recommended;
+            List<RecommendationResponse> aiScores = new List<RecommendationResponse>();
+            try
+            {
+                var client = _httpClientFactory.CreateClient("AiServiceClient");
+                var response = await client.PostAsJsonAsync("recommend", aiRequest);
+                if (response.IsSuccessStatusCode)
+                {
+                    aiScores = await response.Content.ReadFromJsonAsync<List<RecommendationResponse>>();
+                }
+            }
+            catch (Exception ex) { Console.WriteLine($"AI Server Error (Meetings): {ex.Message}"); }
+
+            var result = new List<RecommendedMeetingDto>();
+            foreach (var m in openMeetings)
+            {
+                var aiResult = aiScores.FirstOrDefault(x => x.userId == m.Id);
+                double aiScore = aiResult?.matchScore ?? 0;
+
+               double interactionBonus = m.UsersNavigation
+                    .SelectMany(u => u.UserRatingRatedUsers
+                        .Where(r => r.RaterUserId == userId)) 
+                    .Sum(r => (double)(r.CommunicationQuality +
+                                    r.AccuracyAndReliability +
+                                    r.TeamWork) / 15.0);
+
+                result.Add(new RecommendedMeetingDto
+                {
+                    Id = m.Id,
+                    Title = m.Title,
+                    Type = m.Type,
+                    MatchScore = aiScore + (interactionBonus * 10),
+                    Subject = m.Subject?.Name,
+                    Location = m.Location,
+                    Date = m.Date,
+                    TimeFrom = m.TimeFrom,
+                    TimeTo = m.TimeTo,
+                    ParticipantCount = m.ParticipantCount
+                });
+            }
+
+            return result.Where(r => r.MatchScore >= 40).OrderByDescending(r => r.MatchScore).ToList();
+        }
+
+        private List<double> CreateMeetingVector(Meeting meeting, List<int> allInterests, List<int> allActivityTypes)
+        {
+            var vector = new List<double>();
+
+            var facultyId = meeting.User?.FacultyId ?? 0;
+            vector.Add(facultyId / 100.0);
+
+            foreach (var interestId in allInterests)
+            {
+                bool isMatch = meeting.ActivityTypeId == interestId ||
+                            (meeting.User != null && meeting.User.Interests.Any(ui => ui.Id == interestId));
+                vector.Add(isMatch ? 1.0 : 0.0);
+            }
+            
+            foreach (var catId in allActivityTypes)
+            {
+                bool isCatMatch = meeting.ActivityTypeId == catId; 
+                vector.Add(isCatMatch ? 1.0 : 0.0);
+            }
+
+            double ratingAvg = 0;
+            if (meeting.User != null)
+            {
+                ratingAvg = ((meeting.User.Rating1 ?? 0.0f) +
+                            (meeting.User.Rating2 ?? 0.0f) +
+                            (meeting.User.Rating3 ?? 0.0f)) / 3.0;
+            }
+            vector.Add(ratingAvg);
+
+            return vector;
+        }
+
+        private List<double> CreateAiVector(User user, List<int> allInterests, List<int> allActivityTypes)
+        {
+            var vector = new List<double>();
+            
+            vector.Add((user.FacultyId ?? 0) / 100.0);
+            
+            foreach (var id in allInterests)
+            {
+                vector.Add(user.Interests.Any(i => i.Id == id) ? 1.0 : 0.0);
+            }
+            
+            foreach (var catId in allActivityTypes) 
+            { 
+                bool userHasInterestInCategory = user.Interests.Any(i => i.InterestCategoryId == catId);
+                vector.Add(userHasInterestInCategory ? 1.0 : 0.0); 
+            }
+            double rating = ((user.Rating1 ?? 0.0) + (user.Rating2 ?? 0.0) + (user.Rating3 ?? 0.0)) / 3.0;
+            vector.Add(rating);
+            
+            return vector;
         }
 
         public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
