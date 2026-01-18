@@ -186,16 +186,19 @@ namespace backend.Repository.MeetingDirectory
 
             return _context.Meetings
                 .Include(m => m.Subject)
-                .Include(m => m.User) 
+                .Include(m => m.User)
                     .ThenInclude(u => u.Interests)
                 .Include(m => m.UsersNavigation)
-                    .ThenInclude(u => u.UserRatingRatedUsers) 
+                    .ThenInclude(u => u.UserRatingRatedUsers)
                 .Where(m =>
                     (m.Date > nowDate || (m.Date == nowDate && m.TimeTo >= nowTime)) &&
-                    !m.UsersNavigation.Any(u => u.Id == userId) && 
-                    m.UserId != userId 
-                )
-                .ToListAsync();
+                    !m.UsersNavigation.Any(u => u.Id == userId) &&
+                    m.UserId != userId
+                );
+        }
+        public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
+        {
+            return await GetOpenMeetingsExcludingUser(userId).ToListAsync();
         }
         public async Task<bool> InviteUsersToMeetingAsync(int meetingId, List<int> userIds)
         {

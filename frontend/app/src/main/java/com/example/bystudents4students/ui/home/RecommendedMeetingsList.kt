@@ -43,15 +43,11 @@ fun RecommendedMeetingItem(
     meeting: RecommendedMeetingDto,
     onMeetingClick: (Int) -> Unit
 ) {
-    ElevatedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(12.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -73,12 +69,18 @@ fun RecommendedMeetingItem(
                 )
             }
 
-            FilledTonalButton(
-                onClick = { onMeetingClick(meeting.id) },
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Text(
+                text = meeting.title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge
+            )
+
+            OutlinedButton(
+                onClick = { onMeetingClick(meeting.id) }
             ) {
-                Text("Detalji",style = MaterialTheme.typography.labelLarge)
+                Text("Detalji")
             }
         }
     }

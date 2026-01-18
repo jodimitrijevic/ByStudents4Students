@@ -205,7 +205,7 @@ namespace backend.Services.MeetingDirectory
                     Title = m.Title,
                     Type = m.Type,
                     MatchScore = aiScore + (interactionBonus * 10),
-                    Subject = m.Subject?.Name,
+                    SubjectId = m.SubjectId,
                     Location = m.Location,
                     Date = m.Date,
                     TimeFrom = m.TimeFrom,

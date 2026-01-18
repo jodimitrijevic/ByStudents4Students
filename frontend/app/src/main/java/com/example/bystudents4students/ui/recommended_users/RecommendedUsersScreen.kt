@@ -48,7 +48,11 @@ fun RecommendUsersScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Preporučeni korisnici") },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = {
+                        navController.navigate(AppDestinations.HOME_ROUTE) {
+                            popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
+                        }
+                    }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Nazad"
@@ -97,7 +101,9 @@ fun RecommendUsersScreen(
                         ) { uspeh ->
                             if (uspeh) {
                                 Toast.makeText(context, "Zahtevi su uspešno poslati!", Toast.LENGTH_SHORT).show()
-                                navController.popBackStack()
+                                navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
+                                    popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
+                                }
                             } else {
                                 Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()
                             }

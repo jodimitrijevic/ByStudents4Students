@@ -408,6 +408,11 @@ namespace backend.Services.UserDirectory
                 filteredResult = filteredResult.Where(u => validUserIdsWithInterest.Contains(u.UserId));
             }
 
+            if (!filteredResult.Any())
+            {
+                return recommendedUsers;
+            }
+
             return filteredResult.ToList();
         }
         public async Task UpdateActivityStatusAsync(int userId, UserStatusUpdateDto dto)
