@@ -776,40 +776,47 @@ fun StudyProgramDropdown(
 }
 
 @Composable
-fun TogglableChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    val color = if (isSelected)
-        MaterialTheme.colorScheme.primaryContainer
+fun TogglableChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val backgroundColor = if (isSelected)
+        MaterialTheme.colorScheme.primary
     else
-        Color(0xFFEEEEEE)
-    val textColor = if (isSelected)
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+
+    val contentColor = if (isSelected)
+        MaterialTheme.colorScheme.onPrimary
     else
-        Color.Black
+        MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
-        color = color,
-        shape = RoundedCornerShape(16.dp),
+        color = backgroundColor,
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier
-            .padding(end = 8.dp, bottom = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isSelected) {
                 Icon(
-                    Icons.Default.Check,
+                    imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = textColor,
+                    tint = contentColor,
                     modifier = Modifier.size(16.dp)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
             }
+
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = textColor
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor
             )
         }
     }

@@ -410,5 +410,15 @@ namespace backend.Services.UserDirectory
 
             return filteredResult.ToList();
         }
+        public async Task UpdateActivityStatusAsync(int userId, UserStatusUpdateDto dto)
+        {
+            var user = await _repository.GetByIdAsync(userId);
+            if (user == null)
+                throw new KeyNotFoundException($"User sa ID={userId} ne postoji.");
+
+            user.Status = dto.Status;
+
+            await _repository.UpdateAsync(user);
+        }
     }
 }

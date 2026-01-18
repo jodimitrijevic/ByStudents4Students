@@ -179,12 +179,12 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
-        public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
+        public IQueryable<Meeting> GetOpenMeetingsExcludingUser(int userId)
         {
             var nowDate = DateOnly.FromDateTime(DateTime.Now);
             var nowTime = TimeOnly.FromDateTime(DateTime.Now);
 
-            return await _context.Meetings
+            return _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User) 
                     .ThenInclude(u => u.Interests)

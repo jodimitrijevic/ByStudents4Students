@@ -52,5 +52,20 @@ namespace backend.Repository.StudyProgramDirectory
                 .OrderBy(level => level)
                 .ToListAsync();
         }
+
+        public async Task<int> GetProgramDurationAsync(int programId)
+        {
+            return await _context.StudyPrograms
+                .Where(sp => sp.Id == programId)
+                .Select(sp => sp.Duration) 
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<List<StudyProgram>> GetStudyProgramsByLevelAsync(string studyLevel)
+        {
+            return await _context.StudyPrograms
+                .Where(sp => sp.StudyLevel == studyLevel)
+                .ToListAsync();
+        }
     }
 }

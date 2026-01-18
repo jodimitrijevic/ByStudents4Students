@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using backend.DTOs;
 using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using backend.Repository.MeetingDirectory;
@@ -152,7 +151,8 @@ namespace backend.Services.MeetingDirectory
                 .Include(u => u.Meetings)
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
-            if (user == null) return new List<RecommendedMeetingDto>();
+            if (user == null)
+                return new List<RecommendedMeetingDto>();
 
             var openMeetings = await _repository.GetOpenMeetingsExcludingUserAsync(userId);
             if (!openMeetings.Any()) return new List<RecommendedMeetingDto>();
@@ -273,32 +273,99 @@ namespace backend.Services.MeetingDirectory
 
         public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
         {
-            var recommendedMeetings = await GetRecommendedMeetingsForUserAsync(userId);
+            var recommended = await GetRecommendedMeetingsForUserAsync(userId);
 
-            var query = recommendedMeetings.AsQueryable();
+            if (!recommended.Any())
+                return new List<RecommendedMeetingDto>();
 
-            if (!string.IsNullOrEmpty(filters.Type))
-                query = query.Where(m => m.Type == filters.Type);
+            var query = _repository.GetOpenMeetingsExcludingUser(userId);
+            query = ApplyFilters(query, filters);
 
-            if (!string.IsNullOrEmpty(filters.Subject))
-                query = query.Where(m => m.Subject != null && m.Subject.Contains(filters.Subject));
+            var recommendedIds = recommended.Select(r => r.Id).ToHashSet();
 
-            if (!string.IsNullOrEmpty(filters.Location))
-                query = query.Where(m => m.Location != null && m.Location.Contains(filters.Location));
+            var filtered = query
+                .Where(m => recommendedIds.Contains(m.Id))
+                .AsEnumerable()
+                .Select(m =>
+                {
+                    var dto = _mapper.Map<RecommendedMeetingDto>(m);
 
-            if (filters.DateFrom.HasValue)
-                query = query.Where(m => m.Date >= filters.DateFrom.Value);
+                    dto.MatchScore = recommended
+                        .First(r => r.Id == m.Id)
+                        .MatchScore;
 
-            if (filters.DateTo.HasValue)
-                query = query.Where(m => m.Date <= filters.DateTo.Value);
+                    return dto;
+                })
+                .OrderByDescending(m => m.MatchScore)
+                .ToList();
 
-            if (filters.MinParticipants.HasValue)
-                query = query.Where(m => m.ParticipantCount >= filters.MinParticipants.Value);
+            return filtered;
+        }
 
-            if (filters.MaxParticipants.HasValue)
-                query = query.Where(m => m.ParticipantCount <= filters.MaxParticipants.Value);
+        private IQueryable<Meeting> ApplyFilters(IQueryable<Meeting> query, RecommendedMeetingFilter filters)
+        {
+            if (!string.IsNullOrWhiteSpace(filters.Title))
+            {
+                Console.WriteLine($"Filter Title: {filters.Title}");
+                var titleLower = filters.Title.ToLower();
+                query = query.Where(m => m.Title != null && m.Title.ToLower().Contains(titleLower));
+            }
 
-            return query.ToList();
+            if (filters.ActivityTypeId.HasValue)
+                query = query.Where(m => m.ActivityTypeId == filters.ActivityTypeId.Value);
+
+            if (filters.SubjectId.HasValue)
+                query = query.Where(m => m.SubjectId == filters.SubjectId.Value);
+
+            if (!string.IsNullOrWhiteSpace(filters.Gender))
+                query = query.Where(m => m.Gender == filters.Gender);
+
+            if (!string.IsNullOrWhiteSpace(filters.GroupType))
+                query = query.Where(m => m.GroupType == filters.GroupType);
+
+            if (filters.IsOnline.HasValue)
+            {
+                if (filters.IsOnline.Value)
+                    query = query.Where(m => m.Location != null && EF.Functions.Like(m.Location.ToLower(), "http%"));
+                else
+                    query = query.Where(m => m.Location == null || !EF.Functions.Like(m.Location.ToLower(), "http%"));
+            }
+
+
+            if (filters.IsOnline == false && !string.IsNullOrWhiteSpace(filters.Location))
+            {
+                var locWords = filters.Location.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (var word in locWords)
+                {
+                    var temp = word;
+                    query = query.Where(m => m.Location != null && EF.Functions.Like(m.Location.ToLower(), $"%{temp}%"));
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(filters.Date) && DateOnly.TryParse(filters.Date, out var date))
+                query = query.Where(m => m.Date == date);
+
+            if (!string.IsNullOrWhiteSpace(filters.TimeFrom) && TimeOnly.TryParse(filters.TimeFrom, out var timeFrom))
+                query = query.Where(m => m.TimeFrom >= timeFrom);
+
+            if (!string.IsNullOrWhiteSpace(filters.TimeTo) && TimeOnly.TryParse(filters.TimeTo, out var timeTo))
+                query = query.Where(m => m.TimeTo <= timeTo);
+
+            return query;
+        }
+
+        private int CalculateScore(Meeting meeting, User user, int userId)
+        {
+            int interestScore = user.Interests.Select(i => i.Id)
+                .Intersect(meeting.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
+                .Count();
+
+            int interactionScore = meeting.UsersNavigation
+                .SelectMany(u => u.UserRatingRaterUsers.Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
+                .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
+
+            return interestScore + interactionScore;
         }
         public async Task<bool> InviteUsersAsync(InviteRequest request)
         {

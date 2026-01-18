@@ -32,4 +32,5 @@ interface UserRepository {
     suspend fun updateUserLocation(userId: Int, latitude: Double, longitude: Double): Result<Unit>
 
     suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): List<RecommendedUser>
+    suspend fun updateActivityStatus(userId: Int, status: String)
 }

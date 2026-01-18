@@ -28,6 +28,7 @@ import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import retrofit2.http.Query
+import com.example.bystudents4students.data.model.UserStatusUpdateDto
 
 interface ApiService {
     @Multipart
@@ -121,4 +122,9 @@ interface ApiService {
         @Query("gender") gender: String,
         @Query("meetingId") meetingId: Int
     ): List<RecommendedUser>
+    @PUT("User/{id}/activity-status")
+    suspend fun updateActivityStatus(
+        @Path("id") userId: Int,
+        @Body statusUpdate: UserStatusUpdateDto
+    ): Response<Unit>
 }

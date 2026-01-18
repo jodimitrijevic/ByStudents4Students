@@ -170,5 +170,11 @@ namespace backend.Controllers
 
             return Ok(recommendedUsers);
         }
+        [HttpPut("{id}/activity-status")]
+        public async Task<IActionResult> UpdateStatus(int id,UserStatusUpdateDto dto)
+        {
+            await _service.UpdateActivityStatusAsync(id, dto);
+            return NoContent();
+        }
     }
 }

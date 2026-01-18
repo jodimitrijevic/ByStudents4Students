@@ -16,7 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bystudents4students.ui.filter.SharedFilterViewModel
+import com.example.bystudents4students.ui.filter_page.SharedFilterViewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.meeting_filter.SharedMeetingFilterViewModel

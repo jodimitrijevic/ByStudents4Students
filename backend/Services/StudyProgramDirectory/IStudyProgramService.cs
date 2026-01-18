@@ -10,5 +10,7 @@ namespace backend.Services.StudyProgramDirectory
         Task<List<StudyProgramDTO>> GetByFacultyIdAsync(int facultyId);
         Task<List<StudyProgramDTO>> GetByFacultyAndLevelAsync(int facultyId, string studyLevel);
         Task<List<string>> GetStudyLevelsByFacultyAsync(int facultyId);
+        Task<int> GetProgramDurationAsync(int programId);
+        Task<List<StudyProgram>> GetProgramsByLevelAsync(string studyLevel);
     }
 }
