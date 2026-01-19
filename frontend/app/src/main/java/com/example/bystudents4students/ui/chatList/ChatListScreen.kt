@@ -45,7 +45,7 @@ fun ChatListScreen(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 viewModel.viewModelScope.launch {
-                    //delay(300) // Dajemo bazi vremena da obradi "MarkAsRead"
+                    //delay(300)
                     viewModel.loadChats(isSilent = true)
                 }
             }

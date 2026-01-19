@@ -94,7 +94,11 @@ namespace backend.Services.ChatDirectory
                 MeetingID = savedChat.MeetingId,
                 UserID = savedChat.UserId,
                 SenderName = $"{user.FirstName} {user.LastName}",
-                SenderImage = user.ProfileImage ?? "",
+                SenderImage = string.IsNullOrEmpty(user.ProfileImage)
+                ? ""
+                : (user.ProfileImage.StartsWith("http")
+                    ? user.ProfileImage
+                    : _baseUrl.TrimEnd('/') + "/" + user.ProfileImage.TrimStart('/')),
                 Text = savedChat.Text,
                 Timestamp = savedChat.Timestamp
             };

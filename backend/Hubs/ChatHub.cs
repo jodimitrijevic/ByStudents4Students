@@ -78,7 +78,9 @@ namespace backend.Hubs
                 foreach (var pId in participants)
                 {
                     await Clients.User((pId.Id).ToString()).SendAsync("UpdateChatList");
+
                 }
+                //await Clients.All.SendAsync("UpdateChatList");
                 _logger.LogInformation($"Message sent by user {userId} to meeting {message.MeetingID}");
             }
             catch (UnauthorizedAccessException ex)

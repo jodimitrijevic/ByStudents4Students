@@ -25,6 +25,7 @@ class ChatListViewModel @Inject constructor(
         observeAutoJoinMeeting()
         observeNewMessages()
         observeUserLeft()
+        observeUpdateSignal()
     }
 
     fun refreshChats() {
@@ -47,6 +48,15 @@ class ChatListViewModel @Inject constructor(
             chatRepository.joinMeetingGroupFlow.collect { meetingId ->
                 android.util.Log.d("ChatListViewModel", "Auto-joined meeting $meetingId")
                 loadChats()
+            }
+        }
+    }
+
+    private fun observeUpdateSignal() {
+        viewModelScope.launch {
+            chatRepository.updateChatListFlow.collect {
+                android.util.Log.d("ChatListViewModel", "Stigao UpdateChatList signal, osvežavam...")
+                loadChats(isSilent = true)
             }
         }
     }
@@ -85,7 +95,7 @@ class ChatListViewModel @Inject constructor(
     }
     // U ChatListViewModel.kt
     fun onResume() {
-        connectToSignalR() // Proveri da li je veza pukla dok si bila u notifikaciji
+        connectToSignalR()
         loadChats(isSilent = true)
     }
     private fun observeNewMessages() {
@@ -108,7 +118,6 @@ class ChatListViewModel @Inject constructor(
     fun resetUnreadCount(meetingId: Int) {
         val currentState = _uiState.value
         if (currentState is ChatListUiState.Success) {
-            // Mapiramo listu tako da samo tom jednom meetingu stavimo unreadCount = 0
             val updatedChats = currentState.chats.map { chat ->
                 if (chat.meetingID == meetingId) {
                     chat.copy(unreadCount = 0)

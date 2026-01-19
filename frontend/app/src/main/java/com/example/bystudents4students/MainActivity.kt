@@ -61,12 +61,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent) // Ažuriramo intent aktivnosti novim podacima
+        setIntent(intent)
         processIntent(intent)
     }
 
     private fun processIntent(intent: Intent?) {
-        // Izvlačimo meetingId i type iz intenta
         val meetingId =
             intent?.getStringExtra("meetingId") ?: intent?.extras?.getString("meetingId")
         val type = intent?.getStringExtra("type") ?: intent?.extras?.getString("type")
@@ -74,10 +73,9 @@ class MainActivity : ComponentActivity() {
         if (!meetingId.isNullOrEmpty()) {
             Log.d("NotificationNav", "Pokušaj navigacije: Tip=$type, ID=$meetingId")
 
-            // Koristimo tvoj navController za prebacivanje na ekran
             when (type) {
                 "CHAT" -> {
-                    navController?.navigate("chat/$meetingId") {
+                    navController?.navigate(AppDestinations.CHAT_LIST_ROUTE) {
                         popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
                         launchSingleTop = true
                     }

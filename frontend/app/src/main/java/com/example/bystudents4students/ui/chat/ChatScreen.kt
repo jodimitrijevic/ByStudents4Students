@@ -20,10 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.Chat.*
 import com.example.bystudents4students.ui.navigation.AppDestinations
@@ -64,8 +66,6 @@ fun ChatScreen(
     LaunchedEffect(Unit) {
         viewModel.navigationEvent.collect { event ->
             if (event is ChatViewModel.ChatNavEvent.NavigateBack) {
-                // Umesto onBackClick(), idemo direktno na listu
-                // i čistimo sve do nje (uključujući i ovaj chat koji više ne važi)
                 navController.navigate(AppDestinations.CHAT_LIST_ROUTE) {
                     popUpTo(AppDestinations.CHAT_LIST_ROUTE) { inclusive = true }
                 }
@@ -239,9 +239,8 @@ fun MessageItem(
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         horizontalArrangement = if (isCurrentUser) Arrangement.End else Arrangement.Start,
-        verticalAlignment = Alignment.Bottom // Poravnanje slike uz dno poruke
+        verticalAlignment = Alignment.Bottom
     ) {
-        // 1. Prikazujemo sliku drugog korisnika (levo)
         if (!isCurrentUser) {
             if (!message.senderImage.isNullOrBlank()) {
                 AsyncImage(
@@ -251,10 +250,16 @@ fun MessageItem(
                         .padding(end = 8.dp)
                         .size(32.dp)
                         .clip(CircleShape),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    onState = { state ->
+                        if (state is AsyncImagePainter.State.Error) {
+                            Log.e("ChatImage", "Greška pri učitavanju slike za: ${message.senderName}")
+                            Log.e("ChatImage", "URL koji je pokušao: ${message.senderImage}")
+                            Log.e("ChatImage", "Razlog: ${state.result.throwable}")
+                        }
+                    }
                 )
             } else {
-                // Placeholder ako nema slike
                 Surface(
                     modifier = Modifier
                         .padding(end = 8.dp)
@@ -272,7 +277,6 @@ fun MessageItem(
             }
         }
 
-        // 2. Telo poruke (Balončić)
         Column(
             horizontalAlignment = if (isCurrentUser) Alignment.End else Alignment.Start
         ) {
@@ -296,7 +300,7 @@ fun MessageItem(
                     MaterialTheme.colorScheme.primaryContainer
                 else
                     MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.widthIn(max = 260.dp) // Smanjeno sa 280 na 260 da stane slika
+                modifier = Modifier.widthIn(max = 260.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp)
@@ -407,6 +411,6 @@ private fun formatMessageTime(dateString: String): String {
         val date = inputFormat.parse(dateString)
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(date!!)
     } catch (e: Exception) {
-        "" // Ako krahira, vrati prazno
+        ""
     }
 }

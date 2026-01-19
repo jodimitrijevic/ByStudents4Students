@@ -57,6 +57,9 @@ class SignalRChatManager @Inject constructor(
     private val _messageReadFlow = MutableSharedFlow<Pair<Int, Int>>(replay = 0) // UserId, MessageId
     val messageReadFlow: SharedFlow<Pair<Int, Int>> = _messageReadFlow.asSharedFlow()
 
+    private val _updateChatListFlow = MutableSharedFlow<Unit>(replay = 0)
+    val updateChatListFlow = _updateChatListFlow.asSharedFlow()
+
     private fun buildHubConnection() {
         val token = tokenManager.getAccessToken()
 
@@ -116,9 +119,10 @@ class SignalRChatManager @Inject constructor(
             scope.launch {
                 try {
                     val json = gson.toJson(data)
+                    Log.d("DEBUG_SIGNALR", "Stiglo sa servera: $json")
                     val map = gson.fromJson(json, Map::class.java) as Map<String, Any>
-                    val userId = (map["UserId"] as Double).toInt()
-                    val messageId = (map["MessageId"] as Double).toInt()
+                    val userId = (map["userId"] as Double).toInt()
+                    val messageId = (map["messageId"] as Double).toInt()
 
                     _messageReadFlow.emit(Pair(userId, messageId))
                     Log.d(TAG, "User $userId read messages up to $messageId")
@@ -145,19 +149,20 @@ class SignalRChatManager @Inject constructor(
                 }
             }
         }, Any::class.java)
-        hubConnection?.on("UpdateChatList", { data: Any ->
+        hubConnection?.on("UpdateChatList") {
             scope.launch {
                 try {
-                    val json = gson.toJson(data)
-                    val chatMessage = gson.fromJson(json, ChatMessage::class.java)
-
-                    _messageFlow.emit(chatMessage)
+//                    val json = gson.toJson(data)
+//                    val chatMessage = gson.fromJson(json, ChatMessage::class.java)
+//
+//                    _messageFlow.emit(chatMessage)
+                    _updateChatListFlow.emit(Unit)
                     Log.d(TAG, "UpdateChatList received: triggering loadChats")
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing UpdateChatList", e)
                 }
             }
-        }, Any::class.java)
+        }
         hubConnection?.onClosed { error ->
             scope.launch {
                 _connectionStateFlow.emit(HubConnectionState.DISCONNECTED)
@@ -176,12 +181,10 @@ class SignalRChatManager @Inject constructor(
             return
         }
 
-        // 1. Ako je hub null (nakon logout-a), napravi ga ponovo sa novim tokenom
         if (hubConnection == null) {
             buildHubConnection()
         }
 
-        // 2. Pokreni vezu
         if (hubConnection?.connectionState == HubConnectionState.DISCONNECTED) {
             hubConnection?.start()?.subscribe({
                 Log.d(TAG, "Uspesna konekcija!")
@@ -198,8 +201,6 @@ class SignalRChatManager @Inject constructor(
                 hubConnection!!.stop().blockingAwait()
                 _connectionStateFlow.emit(HubConnectionState.DISCONNECTED)
 
-                // KLJUČNO: Postavljanjem na null force-ujemo aplikaciju
-                // da sledeći put u connect() pozove buildHubConnection() i uzme NOV token
                 hubConnection = null
                 Log.d(TAG, "SignalR veza zatvorena i objekat uništen.")
             }

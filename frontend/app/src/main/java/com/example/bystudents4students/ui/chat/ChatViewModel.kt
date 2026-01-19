@@ -45,23 +45,23 @@ class ChatViewModel @Inject constructor(
         activeMeetingId = meetingId
         viewModelScope.launch {
             _uiState.value = ChatUiState.Loading
-            currentPage = 1 // Resetujemo na prvu stranu
+            currentPage = 1
 
-            // 1. Poveži se na SignalR
+
             chatRepository.joinMeeting(meetingId)
 
-            // 2. Uzmi detalje (Naslov, učesnici)
+
             chatRepository.getChatDetails(meetingId)
                 .onSuccess { details ->
                     _chatDetails.value = details
                     android.util.Log.d("ChatDetails", "${_chatDetails.value?.meetingID}")
-                    // 3. ODMAH pozovi poruke jer su u detaljima one prazne!
+
                     loadInitialMessages(meetingId)
                 }
                 .onFailure { error ->
                     val errorMsg = error.message ?: ""
 
-                    // Proveravamo sve varijante grešaka koje znače "izbačen si/izašao si"
+
                     if (errorMsg.contains("Forbidden", ignoreCase = true) ||
                         errorMsg.contains("not a member", ignoreCase = true) ||
                         errorMsg.contains("403")) {
@@ -69,7 +69,7 @@ class ChatViewModel @Inject constructor(
                         Log.d("ChatDebug", "Korisnik nije član, iniciram beg sa ekrana.")
                         _navigationEvent.emit(ChatNavEvent.NavigateBack)
                     } else {
-                        // Samo ako je neka "prava" greška (net, server down), prikaži je
+
                         _uiState.value = ChatUiState.Error(errorMsg)
                     }
                 }
@@ -79,8 +79,7 @@ class ChatViewModel @Inject constructor(
     private suspend fun loadInitialMessages(meetingId: Int) {
         chatRepository.getMessages(meetingId, page = 1, pageSize = 50)
             .onSuccess { response ->
-                // response je sada PaginatedMessagesResponse
-                // Uzimamo .messages jer je to lista koja nam treba za UI
+
                 _messages.value = response.messages
                 _uiState.value = ChatUiState.Success
 
@@ -104,36 +103,17 @@ class ChatViewModel @Inject constructor(
             chatRepository.getMessages(meetingId, nextPage, 50)
                 .onSuccess { response ->
                     if (response.messages.isNotEmpty()) {
-                        // Dodajemo stare poruke na POČETAK liste
+
                         _messages.value = response.messages + _messages.value
                         currentPage = nextPage
                     }
                 }
                 .onFailure { error ->
-                    // Ne menjamo stanje u Error da ne bi sakrili ceo čet, samo logujemo
+
                     android.util.Log.e("ChatViewModel", "Load more failed: ${error.message}")
                 }
         }
     }
-//    fun loadChat(meetingId: Int) {
-//        viewModelScope.launch {
-//            _uiState.value = ChatUiState.Loading
-//
-//            // Join meeting via SignalR
-//            chatRepository.joinMeeting(meetingId)
-//
-//            // Load chat details and messages
-//            chatRepository.getChatDetails(meetingId)
-//                .onSuccess { details ->
-//                    _chatDetails.value = details
-//                    _messages.value = details.messages
-//                    _uiState.value = ChatUiState.Success
-//                }
-//                .onFailure { error ->
-//                    _uiState.value = ChatUiState.Error(error.message ?: "Unknown error")
-//                }
-//        }
-//    }
 
     fun sendMessage(meetingId: Int, text: String) {
         if (text.isBlank()) return
@@ -145,13 +125,13 @@ class ChatViewModel @Inject constructor(
         }
         viewModelScope.launch {
             try {
-                // 1. Provera konekcije pre slanja
+
                 if (!chatRepository.isConnected()) {
                     Log.d("ChatDebug", "Konekcija pukla, pokušavam ponovno povezivanje...")
                     chatRepository.joinMeeting(meetingId) // Ponovo se poveži
                 }
 
-                // 2. Slanje poruke
+
                 chatRepository.sendMessage(meetingId, text.trim())
             } catch (e: Exception) {
                 _uiState.value = ChatUiState.Error("Greška pri slanju: ${e.message}")
@@ -218,8 +198,6 @@ class ChatViewModel @Inject constructor(
     private fun observeReadStatus() {
         viewModelScope.launch {
             chatRepository.messageReadFlow.collect { (userId, messageId) ->
-                // Ovde možeš da osvežiš UI ako želiš da prikažeš npr. "Seen"
-                // pored tvojih poruka koje je drugi korisnik pročitao
             }
         }
     }
