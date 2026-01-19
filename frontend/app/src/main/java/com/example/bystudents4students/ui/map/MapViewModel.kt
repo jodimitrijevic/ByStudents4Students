@@ -148,6 +148,7 @@ class MapViewModel @Inject constructor(
                 )
 
                 // Konvertuj RecommendedUser u NearbyUser sa pravim koordinatama
+                // VAŽNO: Filtriraj samo korisnike u krugu od 2km
                 val nearbyUsers = recommendedUsers.mapNotNull { user ->
                     // Filtriraj korisnike koji nemaju lokaciju
                     if (user.latitude != null && user.longitude != null) {
@@ -157,18 +158,23 @@ class MapViewModel @Inject constructor(
                             user.latitude, user.longitude
                         )
 
-                        NearbyUser(
-                            id = user.userId,
-                            firstName = user.firstName,
-                            lastName = user.lastName,
-                            profileImage = user.profileImage,
-                            latitude = user.latitude,
-                            longitude = user.longitude,
-                            distanceKm = distance,
-                            matchScore = user.matchScore.toInt(),
-                            facultyName = user.facultyName,
-                            studyProgramName = user.studyProgramName
-                        )
+                        // SAMO korisnici u krugu od 2km
+                        if (distance <= 2.0) {
+                            NearbyUser(
+                                id = user.userId,
+                                firstName = user.firstName,
+                                lastName = user.lastName,
+                                profileImage = user.profileImage,
+                                latitude = user.latitude,
+                                longitude = user.longitude,
+                                distanceKm = distance,
+                                matchScore = user.matchScore.toInt(),
+                                facultyName = user.facultyName,
+                                studyProgramName = user.studyProgramName
+                            )
+                        } else {
+                            null
+                        }
                     } else null
                 }
 

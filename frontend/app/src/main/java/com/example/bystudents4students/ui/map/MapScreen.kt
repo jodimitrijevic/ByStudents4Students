@@ -62,8 +62,8 @@ fun MapScreen(
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
 
-    // Lista selektovanih korisnika (samo za invite mode)
-    val selectedUsers = remember { mutableStateListOf<Int>() }
+    // Lista selektovanih korisnika (samo za invite mode) - MORA biti remember za recomposition
+    var selectedUsers by remember { mutableStateOf(setOf<Int>()) }
     val slotsToFill = if (isInviteMode) (maxParticipants - 1).coerceAtLeast(1) else 0
 
     var hasLocationPermission by remember {
@@ -83,16 +83,8 @@ fun MapScreen(
             getCurrentLocation(context) { lat, lon ->
                 viewModel.setLocation(lat, lon)
                 viewModel.setFilters(filters)
-                if (isInviteMode && meetingId != null) {
-                    viewModel.loadRecommendedUsersForInvite(
-                        activityTypeId = activityTypeId,
-                        gender = gender,
-                        interestId = interestId,
-                        meetingId = meetingId
-                    )
-                } else {
-                    viewModel.loadNearbyUsers()
-                }
+                // U oba slučaja učitavamo sve korisnike u krugu od 2km
+                viewModel.loadNearbyUsers()
             }
         }
     }
@@ -104,16 +96,8 @@ fun MapScreen(
             getCurrentLocation(context) { lat, lon ->
                 viewModel.setLocation(lat, lon)
                 viewModel.setFilters(filters)
-                if (isInviteMode && meetingId != null) {
-                    viewModel.loadRecommendedUsersForInvite(
-                        activityTypeId = activityTypeId,
-                        gender = gender,
-                        interestId = interestId,
-                        meetingId = meetingId
-                    )
-                } else {
-                    viewModel.loadNearbyUsers()
-                }
+                // U invite mode-u učitavamo sve korisnike u krugu, ne samo preporučene
+                viewModel.loadNearbyUsers()
             }
         } else {
             locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -123,16 +107,8 @@ fun MapScreen(
     LaunchedEffect(filters) {
         viewModel.setFilters(filters)
         if (uiState.currentLatitude != null && uiState.currentLongitude != null) {
-            if (isInviteMode && meetingId != null) {
-                viewModel.loadRecommendedUsersForInvite(
-                    activityTypeId = activityTypeId,
-                    gender = gender,
-                    interestId = interestId,
-                    meetingId = meetingId
-                )
-            } else {
-                viewModel.loadNearbyUsers()
-            }
+            // U oba slučaja učitavamo sve korisnike u krugu od 2km
+            viewModel.loadNearbyUsers()
         }
     }
 
@@ -233,11 +209,13 @@ fun MapScreen(
                     onMarkerClick = { userId ->
                         if (isInviteMode) {
                             // Toggle selection
-                            if (selectedUsers.contains(userId)) {
-                                selectedUsers.remove(userId)
+                            selectedUsers = if (selectedUsers.contains(userId)) {
+                                selectedUsers - userId
                             } else {
                                 if (selectedUsers.size < slotsToFill) {
-                                    selectedUsers.add(userId)
+                                    selectedUsers + userId
+                                } else {
+                                    selectedUsers
                                 }
                             }
                         } else {
@@ -254,16 +232,8 @@ fun MapScreen(
                     onClick = {
                         getCurrentLocation(context) { lat, lon ->
                             viewModel.setLocation(lat, lon)
-                            if (isInviteMode && meetingId != null) {
-                                viewModel.loadRecommendedUsersForInvite(
-                                    activityTypeId = activityTypeId,
-                                    gender = gender,
-                                    interestId = interestId,
-                                    meetingId = meetingId
-                                )
-                            } else {
-                                viewModel.loadNearbyUsers()
-                            }
+                            // Uvek učitavamo sve korisnike u krugu od 2km
+                            viewModel.loadNearbyUsers()
                             viewModel.saveCurrentLocation()
 
                             currentMapView?.controller?.animateTo(GeoPoint(lat, lon))
@@ -304,11 +274,13 @@ fun MapScreen(
                         onUserClick = { userId ->
                             if (isInviteMode) {
                                 // Toggle selection
-                                if (selectedUsers.contains(userId)) {
-                                    selectedUsers.remove(userId)
+                                selectedUsers = if (selectedUsers.contains(userId)) {
+                                    selectedUsers - userId
                                 } else {
                                     if (selectedUsers.size < slotsToFill) {
-                                        selectedUsers.add(userId)
+                                        selectedUsers + userId
+                                    } else {
+                                        selectedUsers
                                     }
                                 }
                             } else {
@@ -317,7 +289,7 @@ fun MapScreen(
                             }
                         },
                         isInviteMode = isInviteMode,
-                        selectedUsers = selectedUsers.toList()
+                        selectedUsers = selectedUsers
                     )
                 }
             } else if (uiState.isLoading) {
@@ -407,7 +379,7 @@ fun NearbyUsersBottomSheet(
     onDismiss: () -> Unit,
     onUserClick: (Int) -> Unit,
     isInviteMode: Boolean = false,
-    selectedUsers: List<Int> = emptyList()
+    selectedUsers: Set<Int> = emptySet()
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
