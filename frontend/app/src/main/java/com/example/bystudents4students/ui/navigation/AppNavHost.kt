@@ -128,7 +128,38 @@ fun AppNavHost(
             )
         }
 
-        composable(AppDestinations.MAP_ROUTE) {
+        // IZMENJENO: Dodati parametri za invite mode
+        composable(
+            route = "${AppDestinations.MAP_ROUTE}?isInviteMode={isInviteMode}&meetingId={meetingId}&activityTypeId={activityTypeId}&interestId={interestId}&gender={gender}",
+            arguments = listOf(
+                navArgument("isInviteMode") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+                navArgument("meetingId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument("activityTypeId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument("interestId") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument("gender") {
+                    type = NavType.StringType
+                    defaultValue = "Svi"
+                }
+            )
+        ) { backStackEntry ->
+            val isInviteMode = backStackEntry.arguments?.getBoolean("isInviteMode") ?: false
+            val meetingId = backStackEntry.arguments?.getInt("meetingId")?.takeIf { it != -1 }
+            val activityTypeId = backStackEntry.arguments?.getInt("activityTypeId") ?: -1
+            val interestId = backStackEntry.arguments?.getInt("interestId") ?: -1
+            val gender = backStackEntry.arguments?.getString("gender") ?: "Svi"
+
             MapScreen(
                 navController = navController,
                 sharedFilterViewModel = sharedFilterViewModel,
@@ -136,7 +167,12 @@ fun AppNavHost(
                     navController.navigate(
                         AppDestinations.userProfileRouteWithArg(userId)
                     )
-                }
+                },
+                isInviteMode = isInviteMode,
+                meetingId = meetingId,
+                activityTypeId = activityTypeId,
+                interestId = interestId,
+                gender = gender
             )
         }
 

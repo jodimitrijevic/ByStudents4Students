@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.navigation
 
 import androidx.navigation.NavType
+
 object AppDestinations {
     const val MY_PROFILE_ROUTE = "my_profile"
     const val BLOCKED_USERS_ROUTE = "blocked_users_route/{userId}"
@@ -20,6 +21,18 @@ object AppDestinations {
     const val HOME_ROUTE = "home"
     const val FILTER_ROUTE = "filter"
     const val MAP_ROUTE = "map"
+
+    // NOVO: Funkcija za otvaranje mape u invite mode-u
+    fun mapRouteForInvite(
+        meetingId: Int,
+        activityTypeId: Int,
+        interestId: Int,
+        gender: String,
+        maxParticipants: Int
+    ): String {
+        return "map?isInviteMode=true&meetingId=$meetingId&activityTypeId=$activityTypeId&interestId=$interestId&gender=$gender&maxParticipants=$maxParticipants"
+    }
+
     fun userProfileRouteWithArg(userId: Int) = "userProfile/$userId"
     const val USER_PROFILE_ROUTE = "userProfile/{userId}"
     const val CREATE_MEETING_ROUTE = "create_meeting"
@@ -39,4 +52,5 @@ object AppDestinations {
         return "recommend_users/$meetingId/$activityTypeId/$interestId/$gender/$maxParticipants"
     }
 }
+
 const val MEETING_ID_ARG = "meetingId"

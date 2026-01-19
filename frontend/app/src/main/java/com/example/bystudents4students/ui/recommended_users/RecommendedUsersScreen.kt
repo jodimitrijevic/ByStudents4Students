@@ -61,23 +61,15 @@ fun RecommendUsersScreen(
                 },
                 actions = {
                     IconButton(onClick = {
-                        val usersForMap = uiState.users.map { user ->
-                            NearbyUser(
-                                id = user.userId,
-                                firstName = user.firstName,
-                                lastName = user.lastName,
-                                profileImage = user.profileImage,
-                                latitude = user.latitude ?: 0.0,
-                                longitude = user.longitude ?: 0.0,
-                                distanceKm = 0.0,
-                                matchScore = user.matchScore.toInt(),
-                                facultyName = user.facultyName,
-                                studyProgramName = user.studyProgramName
+                        navController.navigate(
+                            AppDestinations.mapRouteForInvite(
+                                meetingId = meetingId,
+                                activityTypeId = activityTypeId,
+                                interestId = interestId,
+                                gender = gender,
+                                maxParticipants = maxParticipants
                             )
-                        }
-                        navController.currentBackStackEntry?.savedStateHandle?.set("recommended_list", usersForMap)
-
-                        navController.navigate(AppDestinations.MAP_ROUTE)
+                        )
                     }) {
                         Icon(
                             imageVector = Icons.Default.Map,
