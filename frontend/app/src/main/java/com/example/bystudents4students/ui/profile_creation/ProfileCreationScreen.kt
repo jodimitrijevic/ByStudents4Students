@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.InterestCategory
@@ -61,7 +62,7 @@ fun ProfileCreationScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.setProfileImage(uri)
+            viewModel.setProfileImageWithValidation(uri, context)
         }
     }
 
@@ -75,6 +76,10 @@ fun ProfileCreationScreen(
                 popUpTo("profile_creation") { inclusive = true }
             }
         }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.initializeImageValidator(context)
     }
 
     val studyLevelError = if (uiState.hasSubmittedAttempt && uiState.studyLevel.isBlank()) {
@@ -182,7 +187,9 @@ fun ProfileCreationScreen(
                         ProfileImagePicker(
                             imageUri = uiState.profileImageUri,
                             onPickImage = { launcher.launch("image/*") },
-                            onRemoveImage = { viewModel.setProfileImage(null) }
+                            onRemoveImage = { viewModel.setProfileImage(null) },
+                            isValidatingImage = uiState.isValidatingImage,
+                            imageValidationError = uiState.imageValidationError
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -412,62 +419,138 @@ fun ProfileCreationScreen(
 fun ProfileImagePicker(
     imageUri: Uri?,
     onPickImage: () -> Unit,
-    onRemoveImage: () -> Unit
+    onRemoveImage: () -> Unit,
+    isValidatingImage: Boolean = false,
+    imageValidationError: String? = null,
+    hasSubmittedAttempt: Boolean = false  // ДОДАТО: Нови параметар
 ) {
-    Box(
-        modifier = Modifier.size(100.dp),
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier = Modifier
-                .size(90.dp)
-                .clip(CircleShape)
-                .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
-                .clickable(enabled = imageUri == null) { onPickImage() }
-                .align(Alignment.Center),
-            contentAlignment = Alignment.Center
+            modifier = Modifier.size(100.dp),
         ) {
-            if (imageUri == null) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Default profile image",
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                    modifier = Modifier.size(70.dp)
-                )
-            } else {
-                AsyncImage(
-                    model = imageUri,
-                    contentDescription = "Profile image",
+            Box(
+                modifier = Modifier
+                    .size(90.dp)
+                    .clip(CircleShape)
+                    .border(
+                        width = 1.5.dp,
+                        color = when {
+                            imageValidationError != null -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                        },
+                        shape = CircleShape
+                    )
+                    .clickable(enabled = imageUri == null && !isValidatingImage) { onPickImage() }
+                    .align(Alignment.Center),
+                contentAlignment = Alignment.Center
+            ) {
+                when {
+                    isValidatingImage -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(40.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    imageUri == null -> {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Default profile image",
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                            modifier = Modifier.size(70.dp)
+                        )
+                    }
+                    else -> {
+                        AsyncImage(
+                            model = imageUri,
+                            contentDescription = "Profile image",
+                            modifier = Modifier
+                                .size(90.dp)
+                                .clip(CircleShape)
+                                .shadow(4.dp, CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+
+            if (!isValidatingImage && imageUri != null) {
+                Box(
                     modifier = Modifier
-                        .size(90.dp)
-                        .clip(CircleShape)
-                        .shadow(4.dp, CircleShape),
-                    contentScale = ContentScale.Crop
-                )
+                        .size(24.dp)
+                        .background(
+                            color = Color.Black.copy(alpha = 0.3f),
+                            shape = CircleShape
+                        )
+                        .clickable { onRemoveImage() }
+                        .align(Alignment.BottomEnd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Remove image",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+
+            if (!isValidatingImage && imageUri == null) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape
+                        )
+                        .clickable { onPickImage() }
+                        .align(Alignment.BottomEnd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add image",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
 
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .background(
-                    color = if (imageUri == null)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        Color.Black.copy(alpha = 0.3f),
-                    shape = CircleShape
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Порука о валидацији
+        when {
+            imageValidationError != null -> {
+                Text(
+                    text = imageValidationError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                .clickable {
-                    if (imageUri == null) onPickImage() else onRemoveImage()
-                }
-                .align(Alignment.BottomEnd),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (imageUri == null) Icons.Default.Add else Icons.Default.Close,
-                contentDescription = if (imageUri == null) "Add image" else "Remove image",
-                tint = Color.White,
-                modifier = Modifier.size(14.dp)
-            )
+            }
+            isValidatingImage -> {
+                Text(
+                    text = "Provera slike...",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            imageUri == null && hasSubmittedAttempt -> {  // ИЗМЕЊЕНО: Користи параметар
+                Text(
+                    text = "Profilna slika je obavezna",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            imageUri == null -> {
+                Text(
+                    text = "Dodajte portret kako bi vas drugi lakše prepoznali",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

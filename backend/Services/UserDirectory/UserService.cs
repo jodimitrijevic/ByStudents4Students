@@ -12,13 +12,15 @@ namespace backend.Services.UserDirectory
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration)
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
+            _httpClientFactory = httpClientFactory;
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
@@ -98,19 +100,53 @@ namespace backend.Services.UserDirectory
         public async Task<List<RecommendedUserDto>> GetRecommendedUsersAsync(int userId)
         {
             var currentUser = await _repository.GetByIdAsync(userId);
-            if (currentUser == null)
-                return new List<RecommendedUserDto>();
+            if (currentUser == null) return new List<RecommendedUserDto>();
 
             var candidates = await _repository.GetRecommendedCandidatesAsync(userId);
-            if (!candidates.Any())
-                return new List<RecommendedUserDto>();
+            if (!candidates.Any()) return new List<RecommendedUserDto>();
+
+            var allInterests = await _context.Interests.Select(i => i.Id).ToListAsync();
+            var allActivityTypes = await _context.InterestCategories.Select(c => c.Id).ToListAsync();
+
+            var aiRequest = new AiRecommendationRequest
+            {
+                CurrentUser = new UserAiVector
+                {
+                    UserId = currentUser.Id,
+                    Vector = CreateAiVector(currentUser, allInterests, allActivityTypes)
+                },
+                Candidates = candidates.Select(c => new UserAiVector
+                {
+                    UserId = c.Id,
+                    Vector = CreateAiVector(c, allInterests, allActivityTypes)
+                }).ToList()
+            };
+
+            List<AiScoreResponse> aiScores = new List<AiScoreResponse>();
+
+            try
+            {
+                var client = _httpClientFactory.CreateClient("AiServiceClient");
+
+                var response = await client.PostAsJsonAsync("recommend", aiRequest);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    aiScores = await response.Content.ReadFromJsonAsync<List<AiScoreResponse>>();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"AI Server Error: {ex.Message}");
+            }
 
             var result = new List<RecommendedUserDto>();
-
             foreach (var candidate in candidates)
             {
                 var dto = _mapper.Map<RecommendedUserDto>(candidate);
-                dto.MatchScore = CalculateMatchScore(candidate, currentUser);
+
+                var aiResult = aiScores.FirstOrDefault(x => x.userId == candidate.Id);
+                dto.MatchScore = aiResult?.matchScore ?? 0;
 
                 if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
                 {
@@ -121,35 +157,70 @@ namespace backend.Services.UserDirectory
             }
 
             return result
+                .Where(r => r.MatchScore >= 40)
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
         }
 
+        private List<double> CreateAiVector(User user, List<int> allPossibleInterests, List<int> allPossibleActivityTypes)
+        {
+            var vector = new List<double>();
+
+            vector.Add((user.Faculty?.CityId ?? 0) / 100.0);
+            vector.Add((user.FacultyId ?? 0) / 100.0);
+            vector.Add((user.StudyProgramId ?? 0) / 100.0);
+
+            foreach (var interestId in allPossibleInterests)
+            {
+                vector.Add(user.Interests.Any(i => i.Id == interestId) ? 1.0 : 0.0);
+            }
+
+            foreach (var typeId in allPossibleActivityTypes)
+            {
+                bool hasParticipated = user.Meetings.Any(m => m.ActivityTypeId == typeId);
+                vector.Add(hasParticipated ? 1.0 : 0.0);
+            }
+
+            double avgRating = ((user.Rating1 ?? 0) + (user.Rating2 ?? 0) + (user.Rating3 ?? 0)) / 15.0;
+            vector.Add(avgRating);
+
+            return vector;
+        }
+
         public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
         {
-            var currentUser = await _repository.GetByIdAsync(userId);
-            if (currentUser == null)
-                return new List<RecommendedUserDto>();
+            var recommendedUsers = await GetRecommendedUsersAsync(userId);
 
-            var users = await _repository
-                .GetFilteredRecommendedUsersAsync(userId, filters);
+            var filteredResult = recommendedUsers.AsQueryable();
 
-            var result = users.Select(u =>
+            if (filters.CityId.HasValue)
+                filteredResult = filteredResult.Where(u => u.CityId == filters.CityId);
+
+            if (filters.UniversityId.HasValue)
+                filteredResult = filteredResult.Where(u => u.UniversityId == filters.UniversityId);
+
+            if (filters.FacultyId.HasValue)
+                filteredResult = filteredResult.Where(u => u.FacultyId == filters.FacultyId);
+
+            if (filters.StudyProgramId.HasValue)
+                filteredResult = filteredResult.Where(u => u.StudyProgramId == filters.StudyProgramId);
+
+            if (!string.IsNullOrEmpty(filters.Gender))
+                filteredResult = filteredResult.Where(u => u.Gender == filters.Gender);
+
+            if (filters.StudyYear.HasValue)
+                filteredResult = filteredResult.Where(u => u.StudyYear == filters.StudyYear);
+
+            if (!string.IsNullOrEmpty(filters.StudyLevel))
+                filteredResult = filteredResult.Where(u => u.StudyLevel == filters.StudyLevel);
+
+            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
             {
-                var dto = _mapper.Map<RecommendedUserDto>(u);
-                dto.MatchScore = CalculateMatchScore(u, currentUser);
+                filteredResult = filteredResult.Where(u =>
+                    u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id) && i.InterestCategoryId == 2));
+            }
 
-                if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
-                {
-                    dto.ProfileImage = _baseUrl + dto.ProfileImage;
-                }
-
-                return dto;
-            });
-
-            return result
-                .OrderByDescending(r => r.MatchScore)
-                .ToList();
+            return filteredResult.ToList();
         }
 
 
@@ -299,6 +370,60 @@ namespace backend.Services.UserDirectory
         public async Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude)
         {
             return await _repository.UpdateUserLocationAsync(userId, latitude, longitude);
+        }
+
+        public async Task<List<RecommendedUserDto>> GetRankedPartnersAsync(int currentUserId, int activityTypeId, int? interestId, string gender)
+        {
+            var recommendedUsers = await GetRecommendedUsersAsync(currentUserId);
+
+            if (recommendedUsers == null || !recommendedUsers.Any())
+            {
+                return new List<RecommendedUserDto>();
+            }
+
+            var filteredResult = recommendedUsers.AsEnumerable();
+
+            if (activityTypeId > 0)
+            {
+                var validUserIds = await _context.Users
+                    .Where(u => u.Interests.Any(i => i.Id == activityTypeId))
+                    .Select(u => u.Id)
+                    .ToListAsync();
+
+                filteredResult = filteredResult.Where(u => validUserIds.Contains(u.UserId));
+            }
+
+            if (!string.IsNullOrEmpty(gender) && gender != "Nije bitno")
+            {
+                filteredResult = filteredResult.Where(u => u.Gender == gender);
+            }
+
+            if (interestId.HasValue && interestId.Value > 0)
+            {
+                var validUserIdsWithInterest = await _context.Users
+                    .Where(u => u.Interests.Any(i => i.Id == interestId.Value))
+                    .Select(u => u.Id)
+                    .ToListAsync();
+
+                filteredResult = filteredResult.Where(u => validUserIdsWithInterest.Contains(u.UserId));
+            }
+
+            if (!filteredResult.Any())
+            {
+                return recommendedUsers;
+            }
+
+            return filteredResult.ToList();
+        }
+        public async Task UpdateActivityStatusAsync(int userId, UserStatusUpdateDto dto)
+        {
+            var user = await _repository.GetByIdAsync(userId);
+            if (user == null)
+                throw new KeyNotFoundException($"User sa ID={userId} ne postoji.");
+
+            user.Status = dto.Status;
+
+            await _repository.UpdateAsync(user);
         }
     }
 }

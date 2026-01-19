@@ -170,6 +170,12 @@ builder.Services.AddScoped<IChatUserReadRepository, ChatUserReadRepository>();
 builder.Services.AddSingleton<IChatPresenceService, ChatPresenceService>();
 
 builder.Services.AddSignalR();
+var aiBaseUrl = builder.Configuration["AiServiceSettings:BaseUrl"] ?? "http://127.0.0.1:8000/";
+
+builder.Services.AddHttpClient("AiServiceClient", client =>
+{
+    client.BaseAddress = new Uri(aiBaseUrl);
+});
 
 var app = builder.Build();
 

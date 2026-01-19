@@ -39,3 +39,9 @@ Thumbs.db
 *.dll
 
 /publish
+
+# Python privremeni fajlovi
+__pycache__/
+*.pyc
+*.pyo
+*.pyd

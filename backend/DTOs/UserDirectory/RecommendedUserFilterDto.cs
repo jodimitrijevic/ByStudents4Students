@@ -15,5 +15,6 @@ namespace backend.DTOs.UserDirectory
         public List<int>? ActivityTypeInterestIds { get; set; }
 
         public int? SubjectId { get; set; }
+        public string? Status { get; set; }
     }
 }

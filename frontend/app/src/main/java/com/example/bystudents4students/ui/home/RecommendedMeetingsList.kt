@@ -53,7 +53,7 @@ fun RecommendedMeetingItem(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val icon = if (meeting.type == "Jedan Na Jedan") Icons.Default.Person else Icons.Default.Group
+            val icon = if (meeting.groupType == "1-na-1") Icons.Default.Person else Icons.Default.Group
             Box(
                 modifier = Modifier
                     .size(50.dp)

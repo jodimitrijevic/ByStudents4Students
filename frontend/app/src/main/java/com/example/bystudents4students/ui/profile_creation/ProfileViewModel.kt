@@ -3,8 +3,10 @@ package com.example.bystudents4students.ui.profile_creation
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.CompleteImageValidator
 import com.example.bystudents4students.data.model.InterestCategory
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserCreateRequest
@@ -12,11 +14,13 @@ import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -35,6 +39,9 @@ class ProfileViewModel @Inject constructor(
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
 
+    // DODATO: Image validator
+    private lateinit var imageValidator: CompleteImageValidator
+
     val filteredPrograms: List<StudyProgram>
         get() = uiState.value.studyPrograms.filter { it.studyLevel == uiState.value.studyLevel }
 
@@ -43,6 +50,10 @@ class ProfileViewModel @Inject constructor(
             val selectedProgram = uiState.value.studyPrograms.find { it.id == uiState.value.selectedStudyProgramId }
             return selectedProgram?.let { (1..it.duration).toList() } ?: emptyList()
         }
+
+    fun initializeImageValidator(context: Context) {
+        imageValidator = CompleteImageValidator(context)
+    }
 
     fun loadData(facultyId: Int) {
         viewModelScope.launch {
@@ -162,6 +173,42 @@ class ProfileViewModel @Inject constructor(
             it.copy(profileImageUri = uri)
         }
         validateFormAndSetErrors()
+    }
+
+    fun setProfileImageWithValidation(uri: Uri?, context: Context) {
+        if (uri == null) {
+            setProfileImage(null)
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isValidatingImage = true) }
+
+            val result = imageValidator.validateProfileImage(uri)
+
+            if (result.isValid) {
+                _uiState.update {
+                    it.copy(
+                        profileImageUri = uri,
+                        isValidatingImage = false,
+                        imageValidationError = null
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Slika je uspešno postavljena", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isValidatingImage = false,
+                        imageValidationError = result.errorMessage
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, result.errorMessage ?: "Nevalidna slika", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     fun setStatus(newStatus: String) {
@@ -327,5 +374,12 @@ class ProfileViewModel @Inject constructor(
 
     fun clearErrorMessage() {
         _uiState.update { it.copy(generalErrorMessage = null) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        if (::imageValidator.isInitialized) {
+            imageValidator.cleanup()
+        }
     }
 }

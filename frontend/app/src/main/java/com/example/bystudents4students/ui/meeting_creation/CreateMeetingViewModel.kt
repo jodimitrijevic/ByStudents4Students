@@ -89,6 +89,7 @@ class CreateMeetingViewModel @Inject constructor(
                 selectedStudyProgram = null,
                 selectedStudyYear = null,
                 selectedSubject = null,
+                selectedAcademicInterest = null,
 
                 universities = emptyList(),
                 faculties = emptyList(),
@@ -101,6 +102,7 @@ class CreateMeetingViewModel @Inject constructor(
 
         if (activityType?.name in listOf("Učenje", "Projekat")) {
             loadUniversities()
+            loadAcademicInterests()
         }
     }
 
@@ -335,7 +337,7 @@ class CreateMeetingViewModel @Inject constructor(
     }
 
     fun selectSubject(subject: Subject?) {
-        _uiState.update { it.copy(selectedSubject = subject) }
+        _uiState.update { it.copy(selectedSubject = subject,selectedAcademicInterest = null) }
     }
 
     fun isValidUrl(url: String): Boolean {
@@ -509,5 +511,30 @@ class CreateMeetingViewModel @Inject constructor(
                 onError("Greška pri komunikaciji sa serverom")
             }
         }
+    }
+
+    private fun loadAcademicInterests() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingAcademicInterests = true) }
+            try {
+                val allInterests = interestRepository.getInterests()
+
+                val academic = allInterests.filter { it.interestCategoryId == 1 }
+
+                _uiState.update {
+                    it.copy(
+                        academicInterests = academic,
+                        isLoadingAcademicInterests = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoadingAcademicInterests = false) }
+                setError("Greška pri učitavanju oblasti interesovanja")
+            }
+        }
+    }
+
+    fun selectAcademicInterest(interest: Interest?) {
+        _uiState.update { it.copy(selectedAcademicInterest = interest) }
     }
 }

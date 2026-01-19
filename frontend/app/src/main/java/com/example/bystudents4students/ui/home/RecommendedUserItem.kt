@@ -1,10 +1,8 @@
 package com.example.bystudents4students.ui.home
 
-import android.util.Log
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
@@ -13,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bystudents4students.data.model.RecommendedUser
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -31,31 +28,40 @@ fun RecommendedUserItem(
 
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
 
-    Card(
+    ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (profileImageUrl != null) {
-                androidx.compose.foundation.Image(
-                    painter = painter,
-                    contentDescription = "Profilna slika",
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                )
-            } else {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(30.dp)
-                )
+            Surface(
+                shape = CircleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+            ) {
+                if (profileImageUrl != null) {
+                    androidx.compose.foundation.Image(
+                        painter = painter,
+                        contentDescription = "Profilna slika",
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(56.dp).padding(12.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -64,34 +70,44 @@ fun RecommendedUserItem(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "${user.firstName} ${user.lastName}"
+                    text = "${user.firstName} ${user.lastName}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    color = statusToColor(user.status).copy(alpha = 0.1f),
+                    shape = RoundedCornerShape(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .background(statusToColor(user.status), shape = CircleShape)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(statusToColor(user.status), shape = CircleShape)
+                        )
 
-                    Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
 
-                    Text(
-                        text = user.status ?: "N/A",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = statusToColor(user.status)
-                    )
+                        Text(
+                            text = user.status ?: "N/A",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusToColor(user.status)
+                        )
+                    }
                 }
             }
 
-            OutlinedButton(
-                onClick = { onUserClick(user.userId) }
+            FilledTonalButton(
+                onClick = { onUserClick(user.userId) },
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
-                Text("Detalji")
+                Text("Detalji",style = MaterialTheme.typography.labelMedium)
             }
         }
     }

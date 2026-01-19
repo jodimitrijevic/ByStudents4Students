@@ -61,112 +61,104 @@ namespace backend.Repository.UserDirectory
 
         public async Task<List<User>> GetRecommendedCandidatesAsync(int currentUserId)
         {
-            var current = await _context.Users
-                .Include(u => u.Interests)
-                .Include(u => u.Faculty)
-                    .ThenInclude(f => f.City)
-                .Include(u => u.StudyProgram)
+            var currentUser = await _context.Users
+                .Include(u => u.BlockedUsers)
+                .Include(u => u.BlockerUsers)
                 .FirstOrDefaultAsync(u => u.Id == currentUserId);
 
-            if (current == null)
-                return new List<User>();
+            if (currentUser == null) return new List<User>();
 
-            var currentInterestIds = current.Interests
-                .Select(i => i.Id)
+            var idsToExclude = currentUser.BlockedUsers.Select(b => b.Id)
+                .Concat(currentUser.BlockerUsers.Select(b => b.Id))
                 .ToList();
-
+            
+            idsToExclude.Add(currentUserId);
+            
             return await _context.Users
-                .Where(u => u.Id != currentUserId && u.Activated)
+                .Include(u => u.Interests)
                 .Include(u => u.Faculty)
                     .ThenInclude(f => f.City)
                 .Include(u => u.StudyProgram)
-                .Include(u => u.Interests)
-                .Where(u =>
-                    u.Faculty.CityId == current.Faculty.CityId ||
-                    u.FacultyId == current.FacultyId ||
-                    u.StudyProgramId == current.StudyProgramId ||
-                    u.Interests.Any(i => currentInterestIds.Contains(i.Id))
-                )
+                .Include(u => u.Meetings)
+                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
                 .ToListAsync();
         }
 
+/*
         public async Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
         {
             var query = _context.Users
-                .Include(u => u.Faculty)
-                    .ThenInclude(f => f.City)
+                .Include(u => u.Faculty).ThenInclude(f => f.City)
                 .Include(u => u.University)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Interests)
                 .Where(u => u.Id != currentUserId && u.Activated)
                 .AsQueryable();
 
-            var current = await _context.Users
-                .Include(u => u.Interests)
-                .Include(u => u.Faculty)
-                    .ThenInclude(f => f.City)
-                .Include(u => u.StudyProgram)
-                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+            bool hasFilters = filters.CityId.HasValue || filters.UniversityId.HasValue ||
+                              filters.FacultyId.HasValue || filters.StudyProgramId.HasValue ||
+                              !string.IsNullOrEmpty(filters.Gender) ||
+                              !string.IsNullOrEmpty(filters.Status) ||
+                              !string.IsNullOrEmpty(filters.StudyLevel) || 
+                              (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any());
 
-            if (current == null)
-                return new List<User>();
-
-            var currentInterestIds = current.Interests
-                .Select(i => i.Id)
-                .ToList();
-
-            query = query.Where(u =>
-                u.Faculty.CityId == current.Faculty.CityId ||
-                u.FacultyId == current.FacultyId ||
-                u.StudyProgramId == current.StudyProgramId ||
-                u.Interests.Any(i => currentInterestIds.Contains(i.Id))
-            );
-
-
-            if (filters.CityId.HasValue)
-                query = query.Where(u => u.Faculty.CityId == filters.CityId);
-
-            if (filters.UniversityId.HasValue)
-                query = query.Where(u => u.UniversityId == filters.UniversityId);
-
-            if (filters.FacultyId.HasValue)
-                query = query.Where(u => u.FacultyId == filters.FacultyId);
-
-            if (filters.StudyProgramId.HasValue)
-                query = query.Where(u => u.StudyProgramId == filters.StudyProgramId);
-
-            if (!string.IsNullOrEmpty(filters.Gender))
-                query = query.Where(u => u.Gender == filters.Gender);
-
-            if (!string.IsNullOrEmpty(filters.StudyLevel))
-                query = query.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
-
-            if (filters.StudyYear.HasValue)
-                query = query.Where(u => u.StudyYear == filters.StudyYear);
-
-            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
+            if (!hasFilters)
             {
-                query = query.Where(u =>
-                    u.Interests.Any(i =>
-                        filters.ActivityTypeInterestIds.Contains(i.Id)
-                        && i.InterestCategoryId == 2
-                    )
-                );
+                var current = await _context.Users
+                    .Include(u => u.Interests)
+                    .Include(u => u.Faculty)
+                    .FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+                if (current != null)
+                {
+                    var currentInterestIds = current.Interests.Select(i => i.Id).ToList();
+                    query = query.Where(u =>
+                        u.Faculty.CityId == current.Faculty.CityId ||
+                        u.FacultyId == current.FacultyId ||
+                        u.Interests.Any(i => currentInterestIds.Contains(i.Id))
+                    );
+                }
             }
-
-            if (filters.SubjectId.HasValue)
+            else
             {
-                query = query.Where(u =>
-                    u.StudyProgram.Subjects.Any(s =>
-                        s.Id == filters.SubjectId.Value &&
-                        s.StudyYear == u.StudyYear
-                    )
-                );
+                if (filters.CityId.HasValue)
+                    query = query.Where(u => u.Faculty.CityId == filters.CityId);
+
+                if (filters.UniversityId.HasValue)
+                    query = query.Where(u => u.UniversityId == filters.UniversityId);
+
+                if (filters.FacultyId.HasValue)
+                    query = query.Where(u => u.FacultyId == filters.FacultyId);
+
+                if (filters.StudyProgramId.HasValue)
+                    query = query.Where(u => u.StudyProgramId == filters.StudyProgramId);
+
+                if (!string.IsNullOrEmpty(filters.Gender) && filters.Gender != "Nije bitno")
+                    query = query.Where(u => u.Gender == filters.Gender);
+
+                if (!string.IsNullOrEmpty(filters.StudyLevel))
+                    query = query.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
+
+                if (filters.StudyYear.HasValue)
+                    query = query.Where(u => u.StudyYear == filters.StudyYear);
+
+                if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
+                {
+                    query = query.Where(u =>
+                        u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id))
+                    );
+                }
+
+                if (!string.IsNullOrEmpty(filters.Status))
+                {
+                    var statusFilter = filters.Status.Trim().ToLower();
+                    query = query.Where(u => u.Status.ToLower().Contains(statusFilter));
+                }
             }
 
             return await query.ToListAsync();
         }
-
+*/
         public async Task<List<User>> GetBlockedUsersAsync(int userId)
         {
             var user = await _context.Users

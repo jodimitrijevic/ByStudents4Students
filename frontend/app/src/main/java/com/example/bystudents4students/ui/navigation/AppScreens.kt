@@ -20,7 +20,7 @@ object AppDestinations {
     const val HOME_ROUTE = "home"
     const val FILTER_ROUTE = "filter"
     const val MAP_ROUTE = "map"
-    fun userProfileRouteWithArg(userId: Int) = "userProfile/$userId"   
+    fun userProfileRouteWithArg(userId: Int) = "userProfile/$userId"
     const val USER_PROFILE_ROUTE = "userProfile/{userId}"
     const val CREATE_MEETING_ROUTE = "create_meeting"
     const val EDIT_MEETING_ROUTE = "edit_meeting_route/{meetingId}"
@@ -31,6 +31,17 @@ object AppDestinations {
     const val CHAT_LIST_ROUTE = "chat_list"
     const val CHAT_ROUTE = "chat/{meetingId}"
     fun chatRouteWithArg(meetingId: Int) = "chat/$meetingId"
+    const val RECOMMEND_USERS_ROUTE = "recommend_users/{meetingId}/{activityTypeId}/{interestId}/{gender}/{maxParticipants}"
+
+    fun recommendUsersRouteWithArgs(
+        meetingId: Int,
+        activityTypeId: Int,
+        interestId: Int,
+        gender: String,
+        maxParticipants: Int
+    ): String {
+        return "recommend_users/$meetingId/$activityTypeId/$interestId/$gender/$maxParticipants"
+    }
 }
 const val MEETING_ID_ARG = "meetingId"
 const val CHAT_MEETING_ID_ARG = "meetingId"

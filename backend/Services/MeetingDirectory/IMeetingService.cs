@@ -1,5 +1,6 @@
 ﻿using backend.DTOs;
 using backend.DTOs.MeetingDirectory;
+using backend.DTOs.UserDirectory;
 using backend.Models;
 
 namespace backend.Services.MeetingDirectory
@@ -26,5 +27,6 @@ namespace backend.Services.MeetingDirectory
         Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters);
         Task<bool> IsUserMeetingMemberAsync(int meetingId);
         Task AddUserToPublicMeetingNavigationAsync(int meetingId);
+        Task<bool> InviteUsersAsync(InviteRequest request);
     }
 }

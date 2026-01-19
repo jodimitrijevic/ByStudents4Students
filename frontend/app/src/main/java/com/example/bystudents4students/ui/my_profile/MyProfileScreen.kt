@@ -90,6 +90,12 @@ fun MyProfileScreen(
         }
     }
 
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.initializeImageValidator(context)
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -145,8 +151,12 @@ fun MyProfileScreen(
                 ProfileHeader(
                     profile = uiState.userProfile,
                     selectedImageFile = uiState.selectedImageFile,
-                    onImageSelected = viewModel::onImageSelected,
-                    status = uiState.userStatus
+                    onImageSelected = { file ->
+                        viewModel.onImageSelectedWithValidation(file, context)
+                    },
+                    status = uiState.userStatus,
+                    isValidatingImage = uiState.isValidatingImage,
+                    imageValidationError = uiState.imageValidationError
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -181,12 +191,16 @@ fun MyProfileScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                val canSave = !uiState.isSaving &&
+                        uiState.hasValidImage &&
+                        !uiState.isValidatingImage
+
                 Button(
                     onClick = viewModel::saveProfile,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    enabled = !uiState.isSaving
+                    enabled = canSave
                 ) {
                     if (uiState.isSaving) {
                         CircularProgressIndicator(
@@ -196,6 +210,22 @@ fun MyProfileScreen(
                     } else {
                         Text("Sačuvaj promene")
                     }
+                }
+
+                if (!canSave && !uiState.isSaving) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = when {
+                            uiState.isValidatingImage -> "Provera slike u toku..."
+                            !uiState.hasValidImage && uiState.imageValidationError != null ->
+                                "Molimo ispravite grešku sa slikom pre čuvanja"
+                            else -> ""
+                        },
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -251,10 +281,11 @@ fun ProfileHeader(
     profile: UserProfile?,
     selectedImageFile: File?,
     onImageSelected: (File?) -> Unit,
-    status: String?
+    status: String?,
+    isValidatingImage: Boolean = false,
+    imageValidationError: String? = null
 ) {
     val context = LocalContext.current
-
     var imageUri by remember { mutableStateOf<Uri?>(null) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -274,92 +305,122 @@ fun ProfileHeader(
         else -> null
     }
 
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(90.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFBBDEFB))
+                        .clickable(enabled = !isValidatingImage) {
+                            imagePickerLauncher.launch("image/*")
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    when {
+                        isValidatingImage -> {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(40.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        displayImageUrl != null -> {
+                            AsyncImage(
+                                model = displayImageUrl,
+                                contentDescription = "Profilna slika",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        else -> {
+                            Icon(
+                                Icons.Default.Person,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(45.dp)
+                            )
+                        }
+                    }
+                }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFBBDEFB))
-                    .clickable { imagePickerLauncher.launch("image/*") },
-                contentAlignment = Alignment.Center
-            ) {
-                if (displayImageUrl != null) {
-                    AsyncImage(
-                        model = displayImageUrl,
-                        contentDescription = "Profilna slika",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(45.dp)
-                    )
+                if (!isValidatingImage) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 4.dp, y = 4.dp)
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .clickable { imagePickerLauncher.launch("image/*") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Izmeni sliku",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 4.dp, y = 4.dp)
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable { imagePickerLauncher.launch("image/*") },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Edit,
-                    contentDescription = "Izmeni sliku",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column {
+                Text(
+                    text = "${profile?.firstName ?: "Korisnik"} ${profile?.lastName ?: ""}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
                 )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable {
+                        Toast.makeText(
+                            context,
+                            status ?: "Status nije postavljen",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(statusToColor(status))
+                    )
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Text(
+                        text = status ?: "Status nije postavljen",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Column {
+        if (imageValidationError != null) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "${profile?.firstName ?: "Korisnik"} ${profile?.lastName ?: ""}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                text = imageValidationError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable {
-                    Toast.makeText(
-                        context,
-                        status ?: "Status nije postavljen",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(statusToColor(status))
-                )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Text(
-                    text = status ?: "Status nije postavljen",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
-                )
-            }
+        } else if (isValidatingImage) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Provera slike...",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
@@ -776,40 +837,47 @@ fun StudyProgramDropdown(
 }
 
 @Composable
-fun TogglableChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    val color = if (isSelected)
-        MaterialTheme.colorScheme.primaryContainer
+fun TogglableChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val backgroundColor = if (isSelected)
+        MaterialTheme.colorScheme.primary
     else
-        Color(0xFFEEEEEE)
-    val textColor = if (isSelected)
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+
+    val contentColor = if (isSelected)
+        MaterialTheme.colorScheme.onPrimary
     else
-        Color.Black
+        MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
-        color = color,
-        shape = RoundedCornerShape(16.dp),
+        color = backgroundColor,
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier
-            .padding(end = 8.dp, bottom = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isSelected) {
                 Icon(
-                    Icons.Default.Check,
+                    imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = textColor,
+                    tint = contentColor,
                     modifier = Modifier.size(16.dp)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
             }
+
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = textColor
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor
             )
         }
     }

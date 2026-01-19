@@ -18,6 +18,7 @@ import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
+import com.example.bystudents4students.data.model.UserStatusUpdateDto
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -279,6 +280,33 @@ class UserRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+    override suspend fun getRankedPartners(
+        currentUserId: Int,
+        activityTypeId: Int,
+        interestId: Int?,
+        gender: String,
+        meetingId: Int
+    ): List<RecommendedUser> {
+        return try {
+            apiService.getRankedPartners(
+                currentUserId = currentUserId,
+                activityTypeId = activityTypeId,
+                interestId = interestId,
+                gender = gender,
+                meetingId = meetingId
+            )
+        } catch (e: Exception) {
+            Log.e("UserRepository", "Greška: ${e.message}")
+            throw Exception("Greška pri učitavanju rangiranih partnera", e)
+        }
+    }
+    override suspend fun updateActivityStatus(userId: Int, status: String) {
+        val dto = UserStatusUpdateDto(status = status)
+        val response = apiService.updateActivityStatus(userId, dto)
+        if (!response.isSuccessful) {
+            throw Exception("Greška pri ažuriranju statusa aktivnosti: ${response.code()} ${response.message()}")
         }
     }
 }

@@ -1,9 +1,13 @@
 package com.example.bystudents4students.ui.my_profile
 
+import android.content.Context
+import android.net.Uri
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.CompleteImageValidator
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.*
 import com.example.bystudents4students.data.repository.ChatRepository
@@ -36,9 +40,15 @@ class MyProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MyProfileUiState())
     val uiState: StateFlow<MyProfileUiState> = _uiState
 
+    private lateinit var imageValidator: CompleteImageValidator
+
     init {
         initializeUserId()
         loadProfileAndData()
+    }
+
+    fun initializeImageValidator(context: Context) {
+        imageValidator = CompleteImageValidator(context)
     }
 
     private fun initializeUserId() {
@@ -258,6 +268,57 @@ class MyProfileViewModel @Inject constructor(
         _uiState.update { it.copy(selectedImageFile = file) }
     }
 
+    fun onImageSelectedWithValidation(file: File?, context: Context) {
+        if (file == null) {
+            onImageSelected(null)
+            _uiState.update {
+                it.copy(
+                    hasValidImage = true,
+                    imageValidationError = null
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isValidatingImage = true,
+                    hasValidImage = false
+                )
+            }
+
+            val uri = Uri.fromFile(file)
+            val result = imageValidator.validateProfileImage(uri)
+
+            if (result.isValid) {
+                _uiState.update {
+                    it.copy(
+                        selectedImageFile = file,
+                        isValidatingImage = false,
+                        imageValidationError = null,
+                        hasValidImage = true
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Slika je uspešno postavljena", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        selectedImageFile = null,
+                        isValidatingImage = false,
+                        imageValidationError = result.errorMessage,
+                        hasValidImage = false
+                    )
+                }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, result.errorMessage ?: "Nevalidna slika", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     fun saveProfile() {
         _uiState.update {
             it.copy(
@@ -364,7 +425,9 @@ class MyProfileViewModel @Inject constructor(
                         it.copy(
                             isSaving = false,
                             successMessage = "Profil uspešno ažuriran!",
-                            selectedImageFile = null
+                            selectedImageFile = null,
+                            hasValidImage = true,
+                            imageValidationError = null
                         )
                     }
                     loadProfileAndData()
@@ -402,6 +465,7 @@ class MyProfileViewModel @Inject constructor(
                 chatRepository.disconnect()
                 val userId = tokenManager.getUserId()
                 if (userId != -1) {
+                    userRepository.updateActivityStatus(userId, "Nedostupan")
                     userRepository.logoutFromServer(userId)
                 }
             } catch (e: Exception) {
@@ -413,6 +477,13 @@ class MyProfileViewModel @Inject constructor(
                     onSuccess()
                 }
             }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        if (::imageValidator.isInitialized) {
+            imageValidator.cleanup()
         }
     }
 }
