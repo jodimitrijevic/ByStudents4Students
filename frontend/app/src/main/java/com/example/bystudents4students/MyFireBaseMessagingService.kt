@@ -2,11 +2,14 @@ package com.example.bystudents4students
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.bystudents4students.data.helpers.TokenManager
+import com.example.bystudents4students.data.model.Chat.ChatState
 import com.example.bystudents4students.data.repository.NotificationRepository
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -47,19 +50,37 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val senderId = remoteMessage.data["senderId"]
         val type = remoteMessage.data["type"]
 
-        showNotification(title, body)
+        if (type == "CHAT" && meetingId != null && meetingId == ChatState.activeChatId.toString()) {
+            Log.d("FCM_TEST", "Korisnik je već u ovom četu, preskačem notifikaciju.")
+            return
+        }
+
+        showNotification(title, body, meetingId, type)
     }
 
-    private fun showNotification(title: String?, message: String?) {
+    private fun showNotification(title: String?, message: String?, meetingId: String?, type: String?) {
         val channelId = "notifikacije_id"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+        val intent = Intent(this, MainActivity::class.java).apply {
+            action = "OPEN_MEETING_DETAILS"
+            putExtra("meetingId", meetingId)
+            putExtra("type", type)
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            meetingId?.hashCode() ?: 0, // Unikatan ID za ovaj sastanak
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
                 "Obaveštenja o sastancima",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Kanal za pozive na sastanke i druženje"
             }
@@ -71,10 +92,12 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             .setContentText(message)
             .setSmallIcon(R.mipmap.ic_launcher) // Možeš staviti bilo koju ikonicu ovde
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
 
-        notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+        val notificationId = meetingId?.toIntOrNull() ?: System.currentTimeMillis().toInt()
+        notificationManager.notify(notificationId, notification)
     }
 
     private fun sendTokenToServer(token: String) {

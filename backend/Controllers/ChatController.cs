@@ -39,7 +39,7 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Chat>> Create(ChatCreateDto chatDto) // Koristimo DTO
+        public async Task<ActionResult<Chat>> Create(ChatCreateDto chatDto) 
         {
             var created = await _chatService.CreateChatAsync(chatDto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -89,13 +89,18 @@ namespace backend.Controllers
         }
 
         [HttpGet("meeting/{meetingId}/messages")]
-        public async Task<ActionResult<List<ChatMessageDto>>> GetMessages(
+        public async Task<ActionResult<PaginatedMessagesDto>> GetMessages(
             int meetingId,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 50)
+            [FromQuery] int page ,
+            [FromQuery] int pageSize )
         {
             try
             {
+                Console.WriteLine("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+                Console.WriteLine(meetingId);
+                Console.WriteLine(page);
+                Console.WriteLine(pageSize);
+                Console.WriteLine("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
                 var userId = User.GetUserId();
                 var messages = await _chatService.GetMeetingMessagesAsync(meetingId, userId, page, pageSize);
                 return Ok(messages);

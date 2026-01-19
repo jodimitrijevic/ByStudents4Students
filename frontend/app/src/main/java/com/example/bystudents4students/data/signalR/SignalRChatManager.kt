@@ -1,5 +1,6 @@
 package com.example.bystudents4students.data.signalR
 
+import android.annotation.SuppressLint
 import com.example.bystudents4students.data.helpers.TokenManager
 import android.util.Log
 import com.example.bystudents4students.data.model.Chat.*
@@ -22,7 +23,10 @@ class SignalRChatManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "SignalRChatManager"
-        private const val HUB_URL = "http://10.0.2.2:5000/chatHub"
+//        private const val HUB_URL = "http://softeng.pmf.kg.ac.rs:10040/chatHub"
+//private const val HUB_URL = "http://10.0.2.2:5049/chatHub"
+        private const val HUB_URL = "http://192.168.1.24:5049/chatHub"
+
     }
 
     private var hubConnection: HubConnection? = null
@@ -44,24 +48,32 @@ class SignalRChatManager @Inject constructor(
 
     private val _userLeftFlow = MutableSharedFlow<Pair<Int, Int>>(replay = 0) // userId, meetingId
     val userLeftFlow: SharedFlow<Pair<Int, Int>> = _userLeftFlow.asSharedFlow()
-
+    private val _joinMeetingGroupFlow = MutableSharedFlow<Int>(replay = 0) // meetingId
+    val joinMeetingGroupFlow: SharedFlow<Int> = _joinMeetingGroupFlow.asSharedFlow()
     init {
-        setupHubConnection()
+        Log.d(TAG, "SignalRChatManager initialized")
     }
 
-    private fun setupHubConnection() {
+    private val _messageReadFlow = MutableSharedFlow<Pair<Int, Int>>(replay = 0) // UserId, MessageId
+    val messageReadFlow: SharedFlow<Pair<Int, Int>> = _messageReadFlow.asSharedFlow()
+
+    private fun buildHubConnection() {
         val token = tokenManager.getAccessToken()
 
         if (token.isNullOrEmpty()) {
-            Log.e(TAG, "No access token available")
+            Log.e(TAG, "No access token available - cannot build hub")
             return
         }
+
+        Log.d(TAG, "Building new HubConnection with fresh token")
 
         hubConnection = HubConnectionBuilder.create(HUB_URL)
             .withAccessTokenProvider(Single.defer { Single.just(token) })
             .build()
+        registerHubListeners()
+    }
 
-        // Listener za primanje poruka
+    private fun registerHubListeners(){
         hubConnection?.on("ReceiveMessage", { message: Any ->
             scope.launch {
                 try {
@@ -99,7 +111,53 @@ class SignalRChatManager @Inject constructor(
             }
         }, Any::class.java)
 
-        // Connection closed callback
+        // Listener za obaveštenje da je neko pročitao poruke
+        hubConnection?.on("MessageRead", { data: Any ->
+            scope.launch {
+                try {
+                    val json = gson.toJson(data)
+                    val map = gson.fromJson(json, Map::class.java) as Map<String, Any>
+                    val userId = (map["UserId"] as Double).toInt()
+                    val messageId = (map["MessageId"] as Double).toInt()
+
+                    _messageReadFlow.emit(Pair(userId, messageId))
+                    Log.d(TAG, "User $userId read messages up to $messageId")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing MessageRead event", e)
+                }
+            }
+        }, Any::class.java)
+
+        hubConnection?.on("JoinMeetingGroup", { data: Any ->
+            scope.launch {
+                try {
+                    val json = gson.toJson(data)
+                    val map = gson.fromJson(json, Map::class.java) as Map<String, Any>
+                    val meetingId = (map["meetingId"] as Double).toInt()
+
+                    _joinMeetingGroupFlow.emit(meetingId)
+
+                    joinMeeting(meetingId)
+
+                    Log.d(TAG, "Auto-joining meeting group $meetingId")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing JoinMeetingGroup event", e)
+                }
+            }
+        }, Any::class.java)
+        hubConnection?.on("UpdateChatList", { data: Any ->
+            scope.launch {
+                try {
+                    val json = gson.toJson(data)
+                    val chatMessage = gson.fromJson(json, ChatMessage::class.java)
+
+                    _messageFlow.emit(chatMessage)
+                    Log.d(TAG, "UpdateChatList received: triggering loadChats")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing UpdateChatList", e)
+                }
+            }
+        }, Any::class.java)
         hubConnection?.onClosed { error ->
             scope.launch {
                 _connectionStateFlow.emit(HubConnectionState.DISCONNECTED)
@@ -109,38 +167,54 @@ class SignalRChatManager @Inject constructor(
             }
         }
     }
-
+    @SuppressLint("CheckResult")
     fun connect() {
-        scope.launch {
-            try {
-                if (hubConnection?.connectionState != HubConnectionState.CONNECTED) {
-                    hubConnection?.start()?.blockingAwait()
-                    _connectionStateFlow.emit(HubConnectionState.CONNECTED)
-                    Log.d(TAG, "Connected to SignalR hub")
-                }
-            } catch (e: Exception) {
-                _connectionStateFlow.emit(HubConnectionState.DISCONNECTED)
-                Log.e(TAG, "Failed to connect to SignalR hub", e)
-                _errorFlow.emit("Failed to connect: ${e.message}")
-            }
+
+        val token = tokenManager.getAccessToken()
+        if (token.isNullOrEmpty()) {
+            Log.d(TAG, "Korisnik nije ulogovan, preskačem SignalR povezivanje.")
+            return
+        }
+
+        // 1. Ako je hub null (nakon logout-a), napravi ga ponovo sa novim tokenom
+        if (hubConnection == null) {
+            buildHubConnection()
+        }
+
+        // 2. Pokreni vezu
+        if (hubConnection?.connectionState == HubConnectionState.DISCONNECTED) {
+            hubConnection?.start()?.subscribe({
+                Log.d(TAG, "Uspesna konekcija!")
+                scope.launch { _connectionStateFlow.emit(HubConnectionState.CONNECTED) }
+            }, {
+                Log.e(TAG, "Greska pri povezivanju", it)
+            })
         }
     }
 
-    fun disconnect() {
-        scope.launch {
-            try {
-                hubConnection?.stop()?.blockingAwait()
+    suspend fun disconnect() {
+        try {
+            if (hubConnection != null) {
+                hubConnection!!.stop().blockingAwait()
                 _connectionStateFlow.emit(HubConnectionState.DISCONNECTED)
-                Log.d(TAG, "Disconnected from SignalR hub")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error disconnecting from SignalR hub", e)
+
+                // KLJUČNO: Postavljanjem na null force-ujemo aplikaciju
+                // da sledeći put u connect() pozove buildHubConnection() i uzme NOV token
+                hubConnection = null
+                Log.d(TAG, "SignalR veza zatvorena i objekat uništen.")
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Greska pri diskonekciji", e)
         }
     }
 
     fun sendMessage(meetingId: Int, text: String) {
         scope.launch {
             try {
+                if (text.isBlank()) {
+                    _errorFlow.emit("Message cannot be empty")
+                    return@launch
+                }
                 if (hubConnection?.connectionState == HubConnectionState.CONNECTED) {
                     val message = SendMessageRequest(meetingId, text)
                     hubConnection?.invoke("SendMessage", message)?.blockingAwait()
@@ -164,9 +238,15 @@ class SignalRChatManager @Inject constructor(
                     Log.d(TAG, "Joined meeting $meetingId")
                 } else {
                     Log.e(TAG, "Cannot join meeting: Not connected")
+                    connect()
+                    if (hubConnection?.connectionState == HubConnectionState.CONNECTED) {
+                        hubConnection?.invoke("JoinMeeting", meetingId)?.blockingAwait()
+                        Log.d(TAG, "Joined meeting $meetingId after reconnection")
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error joining meeting", e)
+                _errorFlow.emit("Failed to join meeting: ${e.message}")
             }
         }
     }
@@ -186,7 +266,34 @@ class SignalRChatManager @Inject constructor(
         }
     }
 
+    fun leaveMeetingPresence(meetingId: Int) {
+        scope.launch {
+            try {
+                if (hubConnection?.connectionState == HubConnectionState.CONNECTED) {
+                    hubConnection?.invoke("LeaveMeetingPresence", meetingId)?.blockingAwait()
+                    Log.d(TAG, "SignalR: Napušten ekran četa $meetingId (prisustvo ugašeno)")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error leaving meeting presence", e)
+            }
+        }
+    }
+
     fun isConnected(): Boolean {
         return hubConnection?.connectionState == HubConnectionState.CONNECTED
     }
+
+    fun markAsRead(meetingId: Int, lastReadMessageId: Int) {
+        scope.launch {
+            try {
+                if (hubConnection?.connectionState == HubConnectionState.CONNECTED) {
+                    hubConnection?.invoke("MarkAsRead", meetingId, lastReadMessageId)?.blockingAwait()
+                    Log.d(TAG, "Sent MarkAsRead for meeting $meetingId, last message $lastReadMessageId")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error calling MarkAsRead", e)
+            }
+        }
+    }
+
 }

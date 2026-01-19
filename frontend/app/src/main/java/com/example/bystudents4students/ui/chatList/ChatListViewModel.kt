@@ -7,17 +7,33 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.repository.ChatRepositoryImpl
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
+@HiltViewModel
 class ChatListViewModel @Inject constructor(
     private val chatRepository: ChatRepositoryImpl
 ) : ViewModel(){
     private val _uiState = MutableStateFlow<ChatListUiState>(ChatListUiState.Loading)
     val uiState: StateFlow<ChatListUiState> = _uiState.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing = _isRefreshing.asStateFlow()
 
     init {
         connectToSignalR()
         loadChats()
+        observeAutoJoinMeeting()
+        observeNewMessages()
+        observeUserLeft()
+    }
+
+    fun refreshChats() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            loadChats()
+            delay(500)
+            _isRefreshing.value = false
+        }
     }
 
     private fun connectToSignalR() {
@@ -26,9 +42,20 @@ class ChatListViewModel @Inject constructor(
         }
     }
 
-    fun loadChats() {
+    private fun observeAutoJoinMeeting() {
         viewModelScope.launch {
-            _uiState.value = ChatListUiState.Loading
+            chatRepository.joinMeetingGroupFlow.collect { meetingId ->
+                android.util.Log.d("ChatListViewModel", "Auto-joined meeting $meetingId")
+                loadChats()
+            }
+        }
+    }
+    fun loadChats(isSilent: Boolean = false) {
+        viewModelScope.launch {
+            if (!isSilent && _uiState.value !is ChatListUiState.Success) {
+                _uiState.value = ChatListUiState.Loading
+            }
+            connectToSignalR();
 
             chatRepository.getMyChats()
                 .onSuccess { chats ->
@@ -47,7 +74,7 @@ class ChatListViewModel @Inject constructor(
                     loadChats()
                 }
                 .onFailure { error ->
-                    // Handle error (show toast, etc.)
+                    android.util.Log.e("ChatListViewModel", "Failed to leave chat: ${error.message}")
                 }
         }
     }
@@ -55,5 +82,41 @@ class ChatListViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         // Don't disconnect here as other screens might be using SignalR
+    }
+    // U ChatListViewModel.kt
+    fun onResume() {
+        connectToSignalR() // Proveri da li je veza pukla dok si bila u notifikaciji
+        loadChats(isSilent = true)
+    }
+    private fun observeNewMessages() {
+        viewModelScope.launch {
+            chatRepository.messageFlow.collect { newMessage ->
+                // Osvežava listu kada stigne nova poruka
+                loadChats()
+            }
+        }
+    }
+
+    private fun observeUserLeft() {
+        viewModelScope.launch {
+            chatRepository.userLeftFlow.collect { (userId, meetingId) ->
+                loadChats()
+            }
+        }
+    }
+
+    fun resetUnreadCount(meetingId: Int) {
+        val currentState = _uiState.value
+        if (currentState is ChatListUiState.Success) {
+            // Mapiramo listu tako da samo tom jednom meetingu stavimo unreadCount = 0
+            val updatedChats = currentState.chats.map { chat ->
+                if (chat.meetingID == meetingId) {
+                    chat.copy(unreadCount = 0)
+                } else {
+                    chat
+                }
+            }
+            _uiState.value = ChatListUiState.Success(updatedChats)
+        }
     }
 }

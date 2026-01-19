@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.*
+import com.example.bystudents4students.data.repository.ChatRepository
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.StudyProgramRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
@@ -26,7 +27,8 @@ class MyProfileViewModel @Inject constructor(
     private val interestRepository: InterestRepository,
     private val userRepository: UserRepository,
     private val subjectRepository: SubjectRepository,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val chatRepository: ChatRepository,
 ) : ViewModel() {
 
     var currentUserId: Int = -1
@@ -397,6 +399,7 @@ class MyProfileViewModel @Inject constructor(
     fun logout(onSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
+                chatRepository.disconnect()
                 val userId = tokenManager.getUserId()
                 if (userId != -1) {
                     userRepository.logoutFromServer(userId)

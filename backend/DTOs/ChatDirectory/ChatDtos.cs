@@ -32,6 +32,7 @@
             public int UnreadCount { get; set; }
             public int ParticipantCount { get; set; }
             public int? LastReadMessageID { get; set; }
+            public bool IsMeetingEnded { get; set; }
         }
 
         
@@ -48,6 +49,7 @@
             public string GroupType { get; set; } = string.Empty;
             public List<ChatParticipantDto> Participants { get; set; } = new();
             public List<ChatMessageDto> Messages { get; set; } = new();
+            public bool IsMeetingEnded { get; set; } = false;
         }
 
        

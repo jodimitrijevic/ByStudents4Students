@@ -200,12 +200,14 @@ namespace backend.Repository.MeetingDirectory
         {
             var meeting = await _context.Meetings
                 .Include(m => m.UsersNavigation)
-                .ThenInclude(u => u.Faculty)
-                .Include(m => m.UsersNavigation)
-                .ThenInclude(u => u.University)
-                .FirstOrDefaultAsync(m => m.Id == meetingId && m.UserId != userId);
+                .FirstOrDefaultAsync(m => m.Id == meetingId); 
 
-            return meeting?.UsersNavigation.ToList() ?? new List<User>();
+            if (meeting == null) return new List<User>();
+
+            
+            return meeting.UsersNavigation
+                .Where(u => u.Id != userId)
+                .ToList();
         }
 
 
@@ -224,7 +226,7 @@ namespace backend.Repository.MeetingDirectory
                 .Include(m => m.UsersNavigation)
                 .ToListAsync();
 
-            /// ovde pitaj da li treba da se doda i vreme pa da bude lista chatova koji tek predstoje
+            
         }
         public async Task<List<int>> GetMeetingIdsForUserAsync(int userId)
         {

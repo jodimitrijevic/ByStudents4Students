@@ -6,8 +6,10 @@ using backend.Repository.ChatDirectory;
 using backend.Repository.ChatUserReadDirectory;
 using backend.Repository.MeetingDirectory;
 using backend.Repository.UserDirectory;
+using backend.Services.ChatPresenceService;
 using backend.Services.NotificationDirectory;
 using backend.Services.UserDirectory;
+using System.Text.Json;
 using static backend.DTOs.ChatDirectory.ChatDtos;
 
 namespace backend.Services.ChatDirectory
@@ -21,18 +23,26 @@ namespace backend.Services.ChatDirectory
         private readonly IMeetingRepository _meetingRepository;
         private readonly IMapper _mapper;
         private readonly ILogger<ChatService> _logger;
+        private readonly IChatPresenceService _presenceService;
+        private readonly string _baseUrl;
 
         public ChatService(IChatRepository chatRepository,
             IMapper mapper,
             IUserRepository userRepository, 
             INotificationService notificationService, 
-            IMeetingRepository meetingRepository)
+            IMeetingRepository meetingRepository,
+            IChatUserReadRepository chatUserReadRepository,
+            IChatPresenceService presenceService,
+            IConfiguration configuration)
         {
             _chatRepository = chatRepository;
             _mapper = mapper;
             _userRepository = userRepository;
             _meetingRepository = meetingRepository;
             _notificationService = notificationService;
+            _chatUserReadRepository = chatUserReadRepository;
+            _presenceService = presenceService;
+            _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
         }
 
         public async Task<List<ChatReadDto>> GetAllChatsAsync()
@@ -57,6 +67,10 @@ namespace backend.Services.ChatDirectory
 
         public async Task<ChatMessageDto> SaveMessageAsync(int userId, int meetingId, string text)
         {
+            
+            if (!await CanUserWriteToMeetingAsync(userId, meetingId))
+                throw new UnauthorizedAccessException("You cannot send messages to this meeting");
+
             var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)
                 throw new Exception("User not found");
@@ -66,14 +80,12 @@ namespace backend.Services.ChatDirectory
                 MeetingId = meetingId,
                 UserId = userId,
                 Text = text,
-                Timestamp = DateTime.UtcNow,
+                Timestamp = DateTime.Now,
                 IsDeleted = false
             };
 
             var savedChat = await _chatRepository.CreateAsync(chat);
-
             await MarkMessagesAsReadAsync(userId, meetingId, savedChat.Id);
-
             await SendChatNotificationsAsync(meetingId, userId, text);
 
             return new ChatMessageDto
@@ -90,8 +102,9 @@ namespace backend.Services.ChatDirectory
 
         public async Task<PaginatedMessagesDto> GetMeetingMessagesAsync(int meetingId, int userId, int page = 1, int pageSize = 50)
         {
+            
             if (!await IsUserMeetingMemberAsync(userId, meetingId))
-                throw new UnauthorizedAccessException("User is not a member of this meeting");
+                throw new UnauthorizedAccessException("You are not a member of this meeting");
 
             var totalMessages = await _chatRepository.GetTotalMessageCountAsync(meetingId);
             var messages = await _chatRepository.GetMessagesByMeetingIdAsync(meetingId, page, pageSize);
@@ -104,7 +117,11 @@ namespace backend.Services.ChatDirectory
                     MeetingID = c.MeetingId,
                     UserID = c.UserId,
                     SenderName = $"{c.User.FirstName} {c.User.LastName}",
-                    SenderImage = c.User.ProfileImage ?? "",
+                    SenderImage = string.IsNullOrEmpty(c.User.ProfileImage)
+                        ? ""
+                        : (c.User.ProfileImage.StartsWith("http")
+                            ? c.User.ProfileImage
+                            : _baseUrl.TrimEnd('/') + "/" + c.User.ProfileImage.TrimStart('/')),
                     Text = c.Text,
                     Timestamp = c.Timestamp
                 })
@@ -124,8 +141,8 @@ namespace backend.Services.ChatDirectory
 
         public async Task<List<ChatListItemDto>> GetUserChatsAsync(int userId)
         {
+            
             var userMeetings = await _meetingRepository.GetMeetingsForUserAsync(userId);
-
             var chatList = new List<ChatListItemDto>();
 
             foreach (var meeting in userMeetings)
@@ -139,11 +156,24 @@ namespace backend.Services.ChatDirectory
                 {
                     var otherUser = meeting.UsersNavigation
                         .FirstOrDefault(mu => mu.Id != userId);
-                    chatImage = otherUser?.ProfileImage;
+                    if (otherUser != null && !string.IsNullOrEmpty(otherUser.ProfileImage))
+                    {
+                        chatImage = otherUser.ProfileImage.StartsWith("http")
+                            ? otherUser.ProfileImage
+                            : _baseUrl.TrimEnd('/') + "/" + otherUser.ProfileImage.TrimStart('/');
+                    }
                 }
 
                 var unreadCount = await GetUnreadMessageCountAsync(userId, meeting.Id);
                 var lastReadMessageId = await GetLastReadMessageIdAsync(userId, meeting.Id);
+
+                Console.WriteLine("CCCCCCCCCCCCCCC");
+                Console.WriteLine(unreadCount);
+                Console.WriteLine(meeting.Id);
+                Console.WriteLine(lastMessage);
+                Console.WriteLine("CCCCCCCCCCCCCCC");
+
+                var isMeetingEnded = IsMeetingEnded(meeting);
 
                 chatList.Add(new ChatListItemDto
                 {
@@ -155,7 +185,8 @@ namespace backend.Services.ChatDirectory
                     LastMessageTime = lastMessage?.Timestamp,
                     UnreadCount = unreadCount,
                     ParticipantCount = participantCount,
-                    LastReadMessageID = lastReadMessageId
+                    LastReadMessageID = lastReadMessageId,
+                    IsMeetingEnded = isMeetingEnded 
                 });
             }
 
@@ -164,11 +195,11 @@ namespace backend.Services.ChatDirectory
 
         public async Task<ChatDetailsDto> GetChatDetailsAsync(int meetingId, int userId)
         {
+            
             if (!await IsUserMeetingMemberAsync(userId, meetingId))
-                throw new UnauthorizedAccessException("User is not a member of this meeting");
+                throw new UnauthorizedAccessException("You are not a member of this meeting");
 
             var meeting = await _meetingRepository.GetMeetingWithParticipantsAsync(meetingId);
-
             if (meeting == null)
                 throw new Exception("Meeting not found");
 
@@ -181,14 +212,25 @@ namespace backend.Services.ChatDirectory
                 IsCreator = mu.Id == meeting.UserId
             }).ToList();
 
-            return new ChatDetailsDto
+            var isMeetingEnded = IsMeetingEnded(meeting);
+
+            var details =  new ChatDetailsDto
             {
                 MeetingID = meeting.Id,
                 MeetingTitle = meeting.Title,
                 GroupType = meeting.GroupType,
                 Participants = participants,
-                Messages = new List<ChatMessageDto>()
+                Messages = new List<ChatMessageDto>(),
+                IsMeetingEnded = isMeetingEnded
             };
+
+            Console.WriteLine("BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB");
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            string jsonString = JsonSerializer.Serialize(details, options);
+            Console.WriteLine(jsonString);
+            Console.WriteLine("BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB");
+
+            return details;
         }
 
         public async Task<bool> IsUserMeetingMemberAsync(int userId, int meetingId)
@@ -196,8 +238,21 @@ namespace backend.Services.ChatDirectory
             return await _meetingRepository.IsUserMeetingMemberAsync(userId, meetingId);
         }
 
+        
+        public async Task<bool> CanUserWriteToMeetingAsync(int userId, int meetingId)
+        {
+            var isMember = await _meetingRepository.IsUserMeetingMemberAsync(userId, meetingId);
+            if (!isMember) return false;
+
+            var meeting = await _meetingRepository.GetByIdAsync(meetingId);
+            if (meeting == null) return false;
+
+            return !IsMeetingEnded(meeting);
+        }
+
         public async Task<List<int>> GetUserMeetingsAsync(int userId)
         {
+           
             return await _meetingRepository.GetMeetingIdsForUserAsync(userId);
         }
 
@@ -205,6 +260,7 @@ namespace backend.Services.ChatDirectory
         {
             await _meetingRepository.RemoveParticipantAsync(meetingId, userId);
 
+            
             await _chatUserReadRepository.DeleteByUserAndMeetingAsync(userId, meetingId);
         }
 
@@ -225,7 +281,7 @@ namespace backend.Services.ChatDirectory
                     UserId = userId,
                     MeetingId = meetingId,
                     LastReadMessageId = lastReadMessageId,
-                    LastReadAt = DateTime.UtcNow
+                    LastReadAt = DateTime.Now
                 };
                 await _chatUserReadRepository.CreateAsync(chatUserRead);
             }
@@ -234,7 +290,7 @@ namespace backend.Services.ChatDirectory
                 if (lastReadMessageId > chatUserRead.LastReadMessageId)
                 {
                     chatUserRead.LastReadMessageId = lastReadMessageId;
-                    chatUserRead.LastReadAt = DateTime.UtcNow;
+                    chatUserRead.LastReadAt = DateTime.Now;
                     await _chatUserReadRepository.UpdateAsync(chatUserRead);
                 }
             }
@@ -244,6 +300,17 @@ namespace backend.Services.ChatDirectory
         {
             var chatUserRead = await _chatUserReadRepository.GetByUserAndMeetingAsync(userId, meetingId);
             return chatUserRead?.LastReadMessageId;
+        }
+
+        
+        private bool IsMeetingEnded(Meeting meeting)
+        {
+            var now = DateTime.Now;
+            var today = DateOnly.FromDateTime(now);
+            var currentTime = TimeOnly.FromDateTime(now);
+
+            return meeting.Date < today ||
+                   (meeting.Date == today && meeting.TimeTo < currentTime);
         }
 
         private async Task SendChatNotificationsAsync(int meetingId, int senderId, string messageText)
@@ -256,6 +323,7 @@ namespace backend.Services.ChatDirectory
                 var sender = await _userRepository.GetByIdAsync(senderId);
                 if (sender == null) return;
 
+                
                 var participants = await _meetingRepository.GetOtherParticipantsAsync(meetingId, senderId);
 
                 var senderName = $"{sender.FirstName} {sender.LastName}";
@@ -265,6 +333,11 @@ namespace backend.Services.ChatDirectory
 
                 foreach (var participant in participants)
                 {
+                    if (_presenceService.IsUserInMeeting(participant.Id, meetingId))
+                    {
+                        continue;
+                    }
+
                     if (!string.IsNullOrEmpty(participant.FcmToken))
                     {
                         await _notificationService.SendChatNotification(
@@ -282,6 +355,11 @@ namespace backend.Services.ChatDirectory
             {
                 _logger.LogError(ex, "Error sending chat notifications");
             }
+        }
+
+        public async Task<List<User>> GetOtherParticipantsAsync(int meetingId, int userId)
+        {
+            return await _meetingRepository.GetOtherParticipantsAsync(meetingId, userId);
         }
     }
 }

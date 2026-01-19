@@ -16,10 +16,12 @@ class ChatRepositoryImpl @Inject constructor(
     override val errorFlow: SharedFlow<String> = signalRChatManager.errorFlow
     override val connectionStateFlow = signalRChatManager.connectionStateFlow
     override val userLeftFlow = signalRChatManager.userLeftFlow
+    override val messageReadFlow: SharedFlow<Pair<Int, Int>> = signalRChatManager.messageReadFlow
+    val joinMeetingGroupFlow: SharedFlow<Int> = signalRChatManager.joinMeetingGroupFlow
 
     // Connection management
     override fun connect() = signalRChatManager.connect()
-    override fun disconnect() = signalRChatManager.disconnect()
+    override suspend fun disconnect() = signalRChatManager.disconnect()
     override fun isConnected() = signalRChatManager.isConnected()
 
     // SignalR operations
@@ -33,6 +35,14 @@ class ChatRepositoryImpl @Inject constructor(
 
     override fun leaveMeeting(meetingId: Int) {
         signalRChatManager.leaveMeeting(meetingId)
+    }
+
+    override fun leaveMeetingPresence(meetingId: Int) {
+        signalRChatManager.leaveMeetingPresence(meetingId)
+    }
+
+    override fun markAsRead(meetingId: Int, lastReadMessageId: Int) {
+        signalRChatManager.markAsRead(meetingId, lastReadMessageId)
     }
 
     // REST API operations
@@ -62,7 +72,7 @@ class ChatRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getMessages(meetingId: Int, page: Int , pageSize: Int ): Result<List<ChatMessage>> {
+    override suspend fun getMessages(meetingId: Int, page: Int , pageSize: Int ): Result<PaginatedMessagesResponse> {
         return try {
             val response = chatApi.getMessages(meetingId, page, pageSize)
             if (response.isSuccessful && response.body() != null) {
@@ -88,4 +98,5 @@ class ChatRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
 }

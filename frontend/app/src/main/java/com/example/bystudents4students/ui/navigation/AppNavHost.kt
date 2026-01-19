@@ -1,6 +1,8 @@
 package com.example.bystudents4students.ui.navigation
 
+import android.annotation.SuppressLint
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +18,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.ui.active_meetings.ActiveMeetingsScreen
 import com.example.bystudents4students.ui.blocked_users.BlockedUsersScreen
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
+import com.example.bystudents4students.ui.chat.ChatScreen
+import com.example.bystudents4students.ui.chatList.ChatListScreen
 import com.example.bystudents4students.ui.filter.FilterScreen
 import com.example.bystudents4students.ui.filter.SharedFilterViewModel
 import com.example.bystudents4students.ui.home.HomeScreen
@@ -42,11 +47,13 @@ import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
 import com.example.bystudents4students.ui.map.MapScreen
 
+@SuppressLint("UnrememberedGetBackStackEntry")
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
-    startDestination: String = "start"
+    startDestination: String = "start",
+    tokenManager: TokenManager
 ) {
     val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
 
@@ -137,13 +144,31 @@ fun AppNavHost(
             )
         }
 
-        composable("messages") {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Poruke – uskoro")
-            }
+        composable(AppDestinations.CHAT_LIST_ROUTE) {
+            ChatListScreen(
+                onChatClick = { meetingId ->
+                    navController.navigate(
+                        AppDestinations.chatRouteWithArg(meetingId)
+                    )
+                }, navController = navController
+            )
+        }
+        composable(
+            route = "chat/{meetingId}",
+            arguments = listOf(
+                navArgument("meetingId") {
+                    type = NavType.IntType
+                }
+            )
+        ) { backStackEntry ->
+            val meetingId = backStackEntry.arguments?.getInt("meetingId") ?: 0
+            Log.d("Navigacija", "Ulazim u chat sa ID: $meetingId") // Dodaj ovaj log
+            ChatScreen(
+                meetingId = meetingId,
+                onBackClick = { navController.popBackStack() },
+                tokenManager = tokenManager,
+                navController = navController
+            )
         }
 
         composable(AppDestinations.CREATE_MEETING_ROUTE) {

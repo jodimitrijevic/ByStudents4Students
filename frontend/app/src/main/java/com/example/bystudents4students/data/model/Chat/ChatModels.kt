@@ -4,38 +4,49 @@ import java.util.Date
 
 data class ChatMessage(
     val id: Int,
-    val meetingId: Int,
-    val userId: Int,
+    val meetingID: Int,
+    val userID: Int,
     val senderName: String,
     val senderImage: String,
     val text: String,
-    val timestamp: Date
+    val timestamp: String
 )
 data class ChatListItem(
-    val meetingId: Int,
+    val meetingID: Int,
     val meetingTitle: String,
     val groupType: String,
     val chatImage: String?,
     val lastMessage: String,
-    val lastMessageTime: Date?,
+    val lastMessageTime: String?,
     val unreadCount: Int,
-    val participantCount: Int
+    val participantCount: Int,
+    val lastReadMessageID: Int?,
+    val isMeetingEnded: Boolean
 )
 
 data class ChatDetails(
-    val meetingId: Int,
+    val meetingID: Int,
     val meetingTitle: String,
     val groupType: String,
     val participants: List<ChatParticipant>,
-    val messages: List<ChatMessage>
+    val messages: List<ChatMessage>,
+    val isMeetingEnded: Boolean
 )
 
 data class ChatParticipant(
-    val userId: Int,
+    val userID: Int,
     val firstName: String,
     val lastName: String,
     val profileImage: String?,
     val isCreator: Boolean
+)
+
+data class PaginatedMessagesResponse(
+    val messages: List<ChatMessage>,
+    val totalMessages: Int,
+    val currentPage: Int,
+    val pageSize: Int,
+    val hasMoreMessages: Boolean
 )
 
 data class SendMessageRequest(
@@ -46,3 +57,6 @@ data class SendMessageRequest(
 data class LeaveChatRequest(
     val meetingID: Int
 )
+object ChatState {
+    var activeChatId: Int? = null
+}

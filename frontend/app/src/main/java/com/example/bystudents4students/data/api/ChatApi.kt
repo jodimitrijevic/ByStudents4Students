@@ -5,19 +5,19 @@ import retrofit2.Response
 import retrofit2.http.*
 
 interface ChatApi {
-    @GET("api/Chat/my-chats")
+    @GET("Chat/my-chats")
     suspend fun getMyChats(): Response<List<ChatListItem>>
 
-    @GET("api/Chat/meeting/{meetingId}")
+    @GET("Chat/meeting/{meetingId}")
     suspend fun getChatDetails(@Path("meetingId") meetingId: Int): Response<ChatDetails>
 
-    @GET("api/Chat/meeting/{meetingId}/messages")
+    @GET("Chat/meeting/{meetingId}/messages")
     suspend fun getMessages(
         @Path("meetingId") meetingId: Int,
         @Query("page") page: Int = 1,
         @Query("pageSize") pageSize: Int = 50
-    ): Response<List<ChatMessage>>
+    ): Response<PaginatedMessagesResponse>
 
-    @POST("api/Chat/leave")
+    @POST("Chat/leave")
     suspend fun leaveChat(@Body request: LeaveChatRequest): Response<Map<String, String>>
 }

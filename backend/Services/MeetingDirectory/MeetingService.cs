@@ -4,6 +4,8 @@ using backend.Models;
 using backend.Repository.MeetingDirectory;
 using Microsoft.EntityFrameworkCore;
 using backend.Extensions;
+using backend.Hubs;
+using Microsoft.AspNetCore.SignalR;
 
 namespace backend.Services.MeetingDirectory
 {
@@ -14,14 +16,16 @@ namespace backend.Services.MeetingDirectory
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IHubContext<ChatHub> _chatHubContext;
 
-        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
+        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration, IHttpContextAccessor httpContextAccessor, IHubContext<ChatHub> chatHubContext)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
             _httpContextAccessor = httpContextAccessor;
+            _chatHubContext = chatHubContext;
         }
 
         public async Task<List<MeetingDetailsDto>> GetAllMeetingsAsync()
@@ -229,8 +233,25 @@ namespace backend.Services.MeetingDirectory
         {
             var user = _httpContextAccessor.HttpContext?.User;
             if (user == null) throw new UnauthorizedAccessException();
+
             int userId = user.GetUserId();
+
             await _repository.AddUserToPublicMeetingNavigationAsync(meetingId, userId);
+
+            
+            await NotifyUserToJoinChatGroupAsync(userId, meetingId);
+        }
+        private async Task NotifyUserToJoinChatGroupAsync(int userId, int meetingId)
+        {
+            try
+            {
+                await _chatHubContext.Clients.User(userId.ToString())
+                    .SendAsync("JoinMeetingGroup", new { MeetingId = meetingId });
+            }
+            catch (Exception)
+            {
+                //(OnConnectedAsync) ponovo ?
+            }
         }
     }
 }

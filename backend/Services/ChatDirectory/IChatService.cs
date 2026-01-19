@@ -22,6 +22,8 @@ namespace backend.Services.ChatDirectory
         Task MarkMessagesAsReadAsync(int userId, int meetingId, int lastReadMessageId);
         Task<int?> GetLastReadMessageIdAsync(int userId, int meetingId);
         //Task SendChatNotificationsAsync(int meetingId, int senderId, string messageText);
+        Task<bool> CanUserWriteToMeetingAsync(int userId, int meetingId);
+        Task<List<User>> GetOtherParticipantsAsync(int meetingId, int userId);
 
     }
 }

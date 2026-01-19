@@ -27,5 +27,10 @@ object AppDestinations {
     fun editMeetingRouteWithArg(meetingId: Int) =
         "edit_meeting_route/$meetingId"
     const val MEETING_FILTER_ROUTE = "meeting_filter"
+
+    const val CHAT_LIST_ROUTE = "chat_list"
+    const val CHAT_ROUTE = "chat/{meetingId}"
+    fun chatRouteWithArg(meetingId: Int) = "chat/$meetingId"
 }
 const val MEETING_ID_ARG = "meetingId"
+const val CHAT_MEETING_ID_ARG = "meetingId"
