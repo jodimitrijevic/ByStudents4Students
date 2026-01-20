@@ -39,6 +39,7 @@ class ChatViewModel @Inject constructor(
         observeIncomingMessages()
         observeErrors()
         observeUserLeft()
+        observeUpdateSignal()
     }
 
     fun loadChat(meetingId: Int) {
@@ -175,7 +176,11 @@ class ChatViewModel @Inject constructor(
                 // Ako SignalR javi grešku o članstvu, samo beži
                 if (error.contains("not a member", ignoreCase = true) || error.contains("Forbidden")) {
                     _navigationEvent.emit(ChatNavEvent.NavigateBack)
-                } else {
+                }
+                else if (error.contains("You cannot send messages", ignoreCase = true)) {
+                    activeMeetingId?.let { refreshChatDetails(it) }
+                    }
+                else {
                     _uiState.value = ChatUiState.Error(error)
                     kotlinx.coroutines.delay(3000)
                     if (_uiState.value is ChatUiState.Error) {
@@ -202,6 +207,26 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    private fun observeUpdateSignal() {
+        viewModelScope.launch {
+            chatRepository.updateChatListFlow.collect {
+                activeMeetingId?.let { id ->
+                    Log.d("ChatViewModel", "Update signal primljen za meeting: $id")
+                    refreshChatDetails(id)
+                }
+            }
+        }
+    }
+
+    private fun refreshChatDetails(meetingId: Int) {
+        viewModelScope.launch {
+            chatRepository.getChatDetails(meetingId)
+                .onSuccess { details ->
+                    _chatDetails.value = details
+                    Log.d("ChatViewModel", "Detalji osveženi. Završen: ${details.isMeetingEnded}")
+                }
+        }
+    }
     fun markAllAsRead(meetingId: Int) {
         viewModelScope.launch {
             val currentMessages = messages.value

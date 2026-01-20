@@ -33,6 +33,16 @@ import kotlin.String
         fun onConfirmPasswordChange(value: String) {
             _uiState.update { it.copy(confirmPassword = value) }
         }
+        private fun isStrong(input: String): Boolean {
+            if (input.isBlank()) return false
+
+            val hasUpper = input.any { it.isUpperCase() }
+            val hasLower = input.any { it.isLowerCase() }
+            val hasDigit = input.any { it.isDigit() }
+            val hasSpecial = input.any { !it.isLetterOrDigit() }
+
+            return hasUpper && hasLower && hasDigit && hasSpecial
+        }
         fun register() {
             val state = _uiState.value
 
@@ -49,6 +59,12 @@ import kotlin.String
                 return
             }
 
+            if (!isStrong(state.password)) {
+                _uiState.update {
+                    it.copy(errorMessage = "Lozinka mora sadržati veliko slovo, malo slovo, broj i specijalan karakter")
+                }
+                return
+            }
             if (state.password != state.confirmPassword) {
                 _uiState.update {
                     it.copy(errorMessage = "Lozinke se ne poklapaju")
@@ -82,7 +98,7 @@ import kotlin.String
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = e.message ?: "Greška prilikom registracije"
+                                errorMessage = "Pogrešna email adresa."
                             )
                         }
                     }

@@ -17,9 +17,8 @@ class ChatRepositoryImpl @Inject constructor(
     override val connectionStateFlow = signalRChatManager.connectionStateFlow
     override val userLeftFlow = signalRChatManager.userLeftFlow
     override val messageReadFlow: SharedFlow<Pair<Int, Int>> = signalRChatManager.messageReadFlow
-    val joinMeetingGroupFlow: SharedFlow<Int> = signalRChatManager.joinMeetingGroupFlow
-
-    val updateChatListFlow: SharedFlow<Unit> = signalRChatManager.updateChatListFlow
+    override val joinMeetingGroupFlow: SharedFlow<Int> = signalRChatManager.joinMeetingGroupFlow
+    override val updateChatListFlow: SharedFlow<Unit> = signalRChatManager.updateChatListFlow
 
     // Connection management
     override fun connect() = signalRChatManager.connect()

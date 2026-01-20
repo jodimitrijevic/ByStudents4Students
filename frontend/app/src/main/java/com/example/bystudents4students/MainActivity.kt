@@ -41,16 +41,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         signalRChatManager.connect()
+
+        val isLoggedIn = tokenManager.getAccessToken() != null
+        val startDest = if (isLoggedIn) AppDestinations.HOME_ROUTE else "start"
+
         enableEdgeToEdge()
         setContent {
             ByStudents4StudentsTheme {
                 val currentNavController = rememberNavController()
                 navController = currentNavController
+
+                LaunchedEffect(Unit) {
+                    tokenManager.logoutEvent.collect {
+                        navController?.navigate("start") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavHost(navController = currentNavController, tokenManager = tokenManager);
+                    AppNavHost(navController = currentNavController, tokenManager = tokenManager, startDestination = startDest);
                 }
                 LaunchedEffect(intent) {
                     processIntent(intent)

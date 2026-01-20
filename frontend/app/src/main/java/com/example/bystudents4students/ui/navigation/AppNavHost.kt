@@ -53,7 +53,7 @@ import com.example.bystudents4students.ui.recommended_users.RecommendUsersScreen
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
-    startDestination: String = "start",
+    startDestination: String ,
     tokenManager: TokenManager
 ) {
     val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
@@ -321,6 +321,7 @@ fun AppNavHost(
         }
         composable("notifications") {
             NotificationsScreen (
+                navController = navController,
                 onNavigateBack = { navController.popBackStack() },
                 onViewMeeting = { meetingId ->
                     navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))

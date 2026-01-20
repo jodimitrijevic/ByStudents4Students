@@ -5,12 +5,16 @@ import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 @Singleton
 class TokenManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+
+    private val _logoutEvent = MutableSharedFlow<Unit>(replay = 0)
+    val logoutEvent = _logoutEvent.asSharedFlow()
 
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -44,5 +48,6 @@ class TokenManager @Inject constructor(
 
     fun clearData() {
         sharedPrefs.edit().clear().apply()
+        _logoutEvent.tryEmit(Unit)
     }
 }

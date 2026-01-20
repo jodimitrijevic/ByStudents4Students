@@ -60,6 +60,9 @@ class DetailsViewModel @Inject constructor(
     private val _isMember = MutableStateFlow(false)
     val isMember: StateFlow<Boolean> = _isMember.asStateFlow()
 
+    private val _isFinished = MutableStateFlow(false)
+    val isFinished: StateFlow<Boolean> = _isFinished.asStateFlow()
+
     init {
         loadMeetingDetails()
     }
@@ -72,6 +75,8 @@ class DetailsViewModel @Inject constructor(
                 val meetingDetails = meetingRepository.getMeetingDetails(meetingId)
                 Log.d("DetailsViewModel", "Detalji sastanka: $meetingDetails")
                 _meeting.value = meetingDetails
+
+                checkIfMeetingFinished(meetingDetails)
 
                 val membershipCheck = meetingRepository.isUserMember(meetingId)
                 _isMember.value = membershipCheck.getOrDefault(false)
@@ -134,6 +139,19 @@ class DetailsViewModel @Inject constructor(
             }.onFailure {
                 onError(it.message ?: "Greška pri prijavi")
             }
+        }
+    }
+
+    private fun checkIfMeetingFinished(meeting: MeetingViewDto) {
+        try {
+            val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+            val meetingDateTimeStr = "${meeting.date} ${meeting.timeTo}"
+            val meetingDate = sdf.parse(meetingDateTimeStr)
+            val currentDate = java.util.Date()
+
+            _isFinished.value = meetingDate?.before(currentDate) ?: false
+        } catch (e: Exception) {
+            _isFinished.value = false
         }
     }
 }

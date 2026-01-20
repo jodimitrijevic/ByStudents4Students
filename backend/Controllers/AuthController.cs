@@ -24,9 +24,9 @@ namespace backend.Controllers
         {
             var isValid = await authService.CheckAndSaveEmailAsync(email.Email);
             if (!isValid)
-                return BadRequest( new MessageResponse { Message = "Invalid email or domain." } );
+                return BadRequest( new MessageResponse { Message = "Uneti mejl mora biti akademski." } );
 
-            return Ok(new MessageResponse { Message = "Activation email sent." } );
+            return Ok(new MessageResponse { Message = "Poslat je mejl sa aktivacionim linkom." } );
         }
 
         [HttpPost("register")]

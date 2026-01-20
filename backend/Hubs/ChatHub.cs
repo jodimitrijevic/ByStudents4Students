@@ -65,7 +65,8 @@ namespace backend.Hubs
                 var canWrite = await _chatService.CanUserWriteToMeetingAsync(userId, message.MeetingID);
                 if (!canWrite)
                 {
-                    await Clients.Caller.SendAsync("Error", "You cannot send messages to this meeting");
+                    await Clients.Caller.SendAsync("Error", "You cannot send messages");
+                    await Clients.Caller.SendAsync("UpdateChatList");
                     return;
                 }
 

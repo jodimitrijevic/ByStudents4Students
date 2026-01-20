@@ -13,6 +13,9 @@ interface ChatRepository {
     val connectionStateFlow: SharedFlow<HubConnectionState>
     val userLeftFlow: SharedFlow<Pair<Int, Int>>
 
+    val joinMeetingGroupFlow: SharedFlow<Int>
+    val updateChatListFlow: SharedFlow<Unit>
+
     fun connect()
     suspend fun disconnect()
     fun isConnected(): Boolean
