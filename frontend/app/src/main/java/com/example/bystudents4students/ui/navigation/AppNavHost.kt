@@ -135,9 +135,8 @@ fun AppNavHost(
             )
         }
 
-        // IZMENJENO: Dodati parametri za invite mode
         composable(
-            route = "${AppDestinations.MAP_ROUTE}?isInviteMode={isInviteMode}&meetingId={meetingId}&activityTypeId={activityTypeId}&interestId={interestId}&gender={gender}",
+            route = "${AppDestinations.MAP_ROUTE}?isInviteMode={isInviteMode}&meetingId={meetingId}&activityTypeId={activityTypeId}&interestId={interestId}&gender={gender}&maxParticipants={maxParticipants}",
             arguments = listOf(
                 navArgument("isInviteMode") {
                     type = NavType.BoolType
@@ -158,6 +157,10 @@ fun AppNavHost(
                 navArgument("gender") {
                     type = NavType.StringType
                     defaultValue = "Svi"
+                },
+                navArgument("maxParticipants") {
+                    type = NavType.IntType
+                    defaultValue = 2
                 }
             )
         ) { backStackEntry ->
@@ -166,6 +169,7 @@ fun AppNavHost(
             val activityTypeId = backStackEntry.arguments?.getInt("activityTypeId") ?: -1
             val interestId = backStackEntry.arguments?.getInt("interestId") ?: -1
             val gender = backStackEntry.arguments?.getString("gender") ?: "Svi"
+            val maxParticipants = backStackEntry.arguments?.getInt("maxParticipants") ?: 2
 
             MapScreen(
                 navController = navController,
@@ -179,7 +183,8 @@ fun AppNavHost(
                 meetingId = meetingId,
                 activityTypeId = activityTypeId,
                 interestId = interestId,
-                gender = gender
+                gender = gender,
+                maxParticipants = maxParticipants
             )
         }
 
