@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.common
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.bystudents4students.ui.navigation.AppDestinations
@@ -18,7 +19,7 @@ sealed class BottomNavItem(
 
     object Messages : BottomNavItem(
         route = AppDestinations.CHAT_LIST_ROUTE,
-        icon = Icons.Default.Chat,
+        icon = Icons.AutoMirrored.Filled.Chat,
         label = "Poruke"
     )
 

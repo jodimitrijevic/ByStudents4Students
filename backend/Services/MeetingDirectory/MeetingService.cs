@@ -280,33 +280,44 @@ namespace backend.Services.MeetingDirectory
 
         public async Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters)
         {
-            var recommended = await GetRecommendedMeetingsForUserAsync(userId);
-
-            if (!recommended.Any())
-                return new List<RecommendedMeetingDto>();
-
-            var query = _repository.GetOpenMeetingsExcludingUser(userId);
+            var query = _repository.GetOpenMeetingsExcludingUserQuery(userId);
             query = ApplyFilters(query, filters);
 
-            var recommendedIds = recommended.Select(r => r.Id).ToHashSet();
+            var filteredMeetings = await query.ToListAsync();
 
-            var filtered = query
-                .Where(m => recommendedIds.Contains(m.Id))
-                .AsEnumerable()
-                .Select(m =>
-                {
-                    var dto = _mapper.Map<RecommendedMeetingDto>(m);
+            if (filteredMeetings.Any())
+            {
+                return filteredMeetings
+                    .Select(m => _mapper.Map<RecommendedMeetingDto>(m))
+                    .ToList();
+            }
+            else
+            {
+                var recommended = await GetRecommendedMeetingsForUserAsync(userId);
 
-                    dto.MatchScore = recommended
-                        .First(r => r.Id == m.Id)
-                        .MatchScore;
+                if (!recommended.Any())
+                    return new List<RecommendedMeetingDto>();
 
-                    return dto;
-                })
-                .OrderByDescending(m => m.MatchScore)
-                .ToList();
+                var recommendedIds = recommended.Select(r => r.Id).ToHashSet();
 
-            return filtered;
+                var recommendedQuery = _repository.GetOpenMeetingsExcludingUserQuery(userId);
+
+                var recommendedMeetings = await recommendedQuery
+                    .Where(m => recommendedIds.Contains(m.Id))
+                    .ToListAsync();
+
+                var result = recommendedMeetings
+                    .Select(m =>
+                    {
+                        var dto = _mapper.Map<RecommendedMeetingDto>(m);
+                        dto.MatchScore = recommended.First(r => r.Id == m.Id).MatchScore;
+                        return dto;
+                    })
+                    .OrderByDescending(m => m.MatchScore)
+                    .ToList();
+
+                return result;
+            }
         }
 
         private IQueryable<Meeting> ApplyFilters(IQueryable<Meeting> query, RecommendedMeetingFilter filters)
@@ -360,19 +371,6 @@ namespace backend.Services.MeetingDirectory
                 query = query.Where(m => m.TimeTo <= timeTo);
 
             return query;
-        }
-
-        private int CalculateScore(Meeting meeting, User user, int userId)
-        {
-            int interestScore = user.Interests.Select(i => i.Id)
-                .Intersect(meeting.UsersNavigation.SelectMany(u => u.Interests.Select(i => i.Id)))
-                .Count();
-
-            int interactionScore = meeting.UsersNavigation
-                .SelectMany(u => u.UserRatingRaterUsers.Where(r => r.RaterUserId == userId && r.RatedUserId == u.Id))
-                .Sum(r => r.CommunicationQuality + r.AccuracyAndReliability + r.TeamWork);
-
-            return interestScore + interactionScore;
         }
         public async Task<bool> InviteUsersAsync(InviteRequest request)
         {

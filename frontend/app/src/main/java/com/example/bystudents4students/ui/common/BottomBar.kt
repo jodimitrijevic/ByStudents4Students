@@ -9,7 +9,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 
 @Composable
 fun BottomBar(navController: NavController) {
-
     val items = listOf(
         BottomNavItem.Home,
         BottomNavItem.Messages,
@@ -20,7 +19,15 @@ fun BottomBar(navController: NavController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    NavigationBar {
+    val colors = MaterialTheme.colorScheme
+
+    val backgroundColor = colors.surface
+    val contentColor = colors.primary
+
+    NavigationBar(
+        containerColor = backgroundColor,
+        contentColor = contentColor,
+    ) {
         items.forEach { item ->
             NavigationBarItem(
                 selected = currentRoute == item.route,
@@ -38,7 +45,14 @@ fun BottomBar(navController: NavController) {
                 },
                 label = {
                     Text(item.label)
-                }
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = contentColor,
+                    selectedTextColor = contentColor,
+                    unselectedIconColor = contentColor.copy(alpha = 0.7f),
+                    unselectedTextColor = contentColor.copy(alpha = 0.7f),
+                    indicatorColor = contentColor.copy(alpha = 0.2f),
+                )
             )
         }
     }

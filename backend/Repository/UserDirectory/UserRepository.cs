@@ -84,9 +84,10 @@ namespace backend.Repository.UserDirectory
                 .ToListAsync();
         }
 
-/*
-        public async Task<List<User>> GetFilteredRecommendedUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
+
+        public async Task<List<User>> GetFilteredUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
         {
+
             var query = _context.Users
                 .Include(u => u.Faculty).ThenInclude(f => f.City)
                 .Include(u => u.University)
@@ -95,70 +96,62 @@ namespace backend.Repository.UserDirectory
                 .Where(u => u.Id != currentUserId && u.Activated)
                 .AsQueryable();
 
-            bool hasFilters = filters.CityId.HasValue || filters.UniversityId.HasValue ||
-                              filters.FacultyId.HasValue || filters.StudyProgramId.HasValue ||
-                              !string.IsNullOrEmpty(filters.Gender) ||
-                              !string.IsNullOrEmpty(filters.Status) ||
-                              !string.IsNullOrEmpty(filters.StudyLevel) || 
-                              (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any());
 
-            if (!hasFilters)
+            if (filters.CityId.HasValue)
             {
-                var current = await _context.Users
-                    .Include(u => u.Interests)
-                    .Include(u => u.Faculty)
-                    .FirstOrDefaultAsync(u => u.Id == currentUserId);
-
-                if (current != null)
-                {
-                    var currentInterestIds = current.Interests.Select(i => i.Id).ToList();
-                    query = query.Where(u =>
-                        u.Faculty.CityId == current.Faculty.CityId ||
-                        u.FacultyId == current.FacultyId ||
-                        u.Interests.Any(i => currentInterestIds.Contains(i.Id))
-                    );
-                }
+                query = query.Where(u => u.Faculty.CityId == filters.CityId.Value);
             }
-            else
+
+            if (filters.UniversityId.HasValue)
             {
-                if (filters.CityId.HasValue)
-                    query = query.Where(u => u.Faculty.CityId == filters.CityId);
+                query = query.Where(u => u.UniversityId == filters.UniversityId.Value);
+            }
 
-                if (filters.UniversityId.HasValue)
-                    query = query.Where(u => u.UniversityId == filters.UniversityId);
+            if (filters.FacultyId.HasValue)
+            {
+                query = query.Where(u => u.FacultyId == filters.FacultyId.Value);
+            }
 
-                if (filters.FacultyId.HasValue)
-                    query = query.Where(u => u.FacultyId == filters.FacultyId);
+            if (filters.StudyProgramId.HasValue)
+            {
+                query = query.Where(u => u.StudyProgramId == filters.StudyProgramId.Value);
+            }
 
-                if (filters.StudyProgramId.HasValue)
-                    query = query.Where(u => u.StudyProgramId == filters.StudyProgramId);
+            if (!string.IsNullOrWhiteSpace(filters.StudyLevel))
+            {
+                query = query.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
+            }
 
-                if (!string.IsNullOrEmpty(filters.Gender) && filters.Gender != "Nije bitno")
-                    query = query.Where(u => u.Gender == filters.Gender);
+            if (filters.StudyYear.HasValue)
+            {
+                query = query.Where(u => u.StudyYear == filters.StudyYear.Value);
+            }
 
-                if (!string.IsNullOrEmpty(filters.StudyLevel))
-                    query = query.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
+            if (!string.IsNullOrWhiteSpace(filters.Gender) && filters.Gender != "Nije bitno")
+            {
+                query = query.Where(u => u.Gender == filters.Gender);
+            }
 
-                if (filters.StudyYear.HasValue)
-                    query = query.Where(u => u.StudyYear == filters.StudyYear);
+            if (!string.IsNullOrWhiteSpace(filters.Status))
+            {
+                var status = filters.Status.Trim();
+                query = query.Where(u => u.Status != null && u.Status == status);
+            }
 
-                if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
-                {
-                    query = query.Where(u =>
-                        u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id))
-                    );
-                }
+            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Count > 0)
+            {
+                Console.WriteLine("Filtering by ActivityTypeInterestIds:");
+                Console.WriteLine(string.Join(", ", filters.ActivityTypeInterestIds));
 
-                if (!string.IsNullOrEmpty(filters.Status))
-                {
-                    var statusFilter = filters.Status.Trim().ToLower();
-                    query = query.Where(u => u.Status.ToLower().Contains(statusFilter));
-                }
+                query = query.Where(u =>
+                    u.Interests.Any(i =>
+                        filters.ActivityTypeInterestIds.Contains(i.Id)));
+
             }
 
             return await query.ToListAsync();
         }
-*/
+
         public async Task<List<User>> GetBlockedUsersAsync(int userId)
         {
             var user = await _context.Users

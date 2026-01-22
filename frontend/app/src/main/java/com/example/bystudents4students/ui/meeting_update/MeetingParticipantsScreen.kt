@@ -200,36 +200,40 @@ fun RequestsList(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Button(
-            onClick = {
-                val genderSafe = if (gender.isBlank()) "Nije bitno" else gender
-                val encodedGender = URLEncoder.encode(genderSafe, StandardCharsets.UTF_8.toString())
-                val route = AppDestinations.recommendUsersRouteWithArgs(
-                    meetingId,
-                    activityTypeId,
-                    interestId,
-                    encodedGender,
-                    maxParticipants
-                )
-                Log.d("ManageParticipants", "Navigiram na rutu: $route")
-                navController.navigate(route)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 12.dp)
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            contentPadding = PaddingValues(horizontal = 24.dp)
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "Pozovi korisnike",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Button(
+                onClick = {
+                    val genderSafe = if (gender.isBlank()) "Nije bitno" else gender
+                    val encodedGender = URLEncoder.encode(genderSafe, StandardCharsets.UTF_8.toString())
+                    val route = AppDestinations.recommendUsersRouteWithArgs(
+                        meetingId,
+                        activityTypeId,
+                        interestId,
+                        encodedGender,
+                        maxParticipants
+                    )
+                    Log.d("ManageParticipants", "Navigiram na rutu: $route")
+                    navController.navigate(route)
+                },
+                modifier = Modifier
+                    .padding(vertical = 22.dp)
+                    .height(34.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                contentPadding = PaddingValues(horizontal = 24.dp)
+            ) {
+                Text(
+                    text = "Pozovi korisnike",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -348,7 +352,7 @@ fun CompactParticipantRow(
                 if (!isThisParticipantAdmin && !isMe) {
                     ActionButton(
                         text = when (actionType) {
-                            ParticipantActionType.PARTICIPANT -> "Izbaci"
+                            ParticipantActionType.PARTICIPANT -> "Izbaci učesnika"
                             ParticipantActionType.SENT_REQUEST -> "Izbriši zahtev"
                         },
                         onClick = onActionClick,

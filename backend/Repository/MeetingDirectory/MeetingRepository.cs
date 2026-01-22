@@ -180,7 +180,7 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
-        public IQueryable<Meeting> GetOpenMeetingsExcludingUser(int userId)
+        public IQueryable<Meeting> GetOpenMeetingsExcludingUserQuery(int userId)
         {
             var nowDate = DateOnly.FromDateTime(DateTime.Now);
             var nowTime = TimeOnly.FromDateTime(DateTime.Now);
@@ -199,7 +199,7 @@ namespace backend.Repository.MeetingDirectory
         }
         public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
         {
-            return await GetOpenMeetingsExcludingUser(userId).ToListAsync();
+            return await GetOpenMeetingsExcludingUserQuery(userId).ToListAsync();
         }
         public async Task<bool> InviteUsersToMeetingAsync(int meetingId, List<int> userIds)
         {
