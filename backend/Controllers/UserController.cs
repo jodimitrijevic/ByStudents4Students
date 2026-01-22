@@ -160,15 +160,15 @@ namespace backend.Controllers
         }
 
         [HttpGet("recommend-partners")]
-        public async Task<ActionResult<List<RecommendedUserDto>>> GetRecommendedPartners(
+        public async Task<ActionResult<List<RecommendedUsersResponseDto>>> GetRecommendedPartners(
         [FromQuery] int activityTypeId,
         [FromQuery] int? interestId,
         [FromQuery] string gender,
-        [FromQuery] int currentUserId)
+        [FromQuery] int currentUserId,
+        [FromQuery] int meetingId)
         {
-            var recommendedUsers = await _service.GetRankedPartnersAsync(currentUserId, activityTypeId, interestId, gender);
-
-            return Ok(recommendedUsers);
+            var response = await _service.GetRankedPartnersAsync(currentUserId, activityTypeId, interestId, gender, meetingId);
+            return Ok(response);
         }
         [HttpPut("{id}/activity-status")]
         public async Task<IActionResult> UpdateStatus(int id,UserStatusUpdateDto dto)

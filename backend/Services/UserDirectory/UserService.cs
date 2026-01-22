@@ -372,16 +372,31 @@ namespace backend.Services.UserDirectory
             return await _repository.UpdateUserLocationAsync(userId, latitude, longitude);
         }
 
-        public async Task<List<RecommendedUserDto>> GetRankedPartnersAsync(int currentUserId, int activityTypeId, int? interestId, string gender)
+        public async Task<RecommendedUsersResponseDto> GetRankedPartnersAsync(int currentUserId, int activityTypeId, int? interestId, string gender,int meetingId)
         {
+
+            var meeting = await _context.Meetings
+                .Include(m => m.UsersNavigation)
+                .Include(m => m.Users)
+                .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null)
+            {
+                return new RecommendedUsersResponseDto { Users = new List<RecommendedUserDto>(), AvailableSlots = 0 };
+            }
+
+            var participantsIds = meeting.UsersNavigation.Select(u => u.Id);
+            var invitedIds = meeting.Users.Select(u => u.Id);
+            var busyUserIds = participantsIds.Union(invitedIds).ToList();
             var recommendedUsers = await GetRecommendedUsersAsync(currentUserId);
 
             if (recommendedUsers == null || !recommendedUsers.Any())
             {
-                return new List<RecommendedUserDto>();
+                return new RecommendedUsersResponseDto { Users = new List<RecommendedUserDto>(), AvailableSlots = 0 };
             }
 
-            var filteredResult = recommendedUsers.AsEnumerable();
+            var baseFilteredList = recommendedUsers.Where(u => !busyUserIds.Contains(u.UserId)).ToList();
+            var filteredResult = baseFilteredList.AsEnumerable();
 
             if (activityTypeId > 0)
             {
@@ -408,13 +423,28 @@ namespace backend.Services.UserDirectory
                 filteredResult = filteredResult.Where(u => validUserIdsWithInterest.Contains(u.UserId));
             }
 
-            if (!filteredResult.Any())
+            var finalUserList = filteredResult.ToList();
+            if (!finalUserList.Any())
             {
-                return recommendedUsers;
+                finalUserList = baseFilteredList;
             }
 
-            return filteredResult.ToList();
+            int availableSlots = 0;
+            if (meeting != null)
+            {
+                int occupied = meeting.UsersNavigation.Count;
+                int pending = meeting.Users.Count;
+                
+                availableSlots = meeting.ParticipantCount - (occupied + pending);
+            }
+
+            return new RecommendedUsersResponseDto
+            {
+                Users = finalUserList,
+                AvailableSlots = availableSlots > 0 ? availableSlots : 0
+            };
         }
+
         public async Task UpdateActivityStatusAsync(int userId, UserStatusUpdateDto dto)
         {
             var user = await _repository.GetByIdAsync(userId);
