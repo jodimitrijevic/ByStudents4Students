@@ -5,12 +5,12 @@ DROP TABLE IF EXISTS "Interest";
 DROP TABLE IF EXISTS "InterestCategory";
 DROP TABLE IF EXISTS "MeetingUser";
 DROP TABLE IF EXISTS "MeetingRequestUser";
+DROP TABLE IF EXISTS "ChatUserRead";
 DROP TABLE IF EXISTS "Chat";
 DROP TABLE IF EXISTS "AppNotification";
 DROP TABLE IF EXISTS "BlockedUsers";
 DROP TABLE IF EXISTS "Meeting";
 DROP TABLE IF EXISTS "User";
-
 
 ------------------------------------------------------------
 -- INTEREST CATEGORY
@@ -235,7 +235,9 @@ CREATE TABLE "Chat" (
         ON DELETE CASCADE
 );
 CREATE INDEX idx_chat_meeting ON "Chat"("MeetingID", "Timestamp");
-
+------------------------------------------------------------
+-- ChatUserRead
+------------------------------------------------------------
 CREATE TABLE "ChatUserRead" (
     "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     "UserID" INT NOT NULL,
