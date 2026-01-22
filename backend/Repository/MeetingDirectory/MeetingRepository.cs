@@ -194,7 +194,8 @@ namespace backend.Repository.MeetingDirectory
                 .Where(m =>
                     (m.Date > nowDate || (m.Date == nowDate && m.TimeTo >= nowTime)) &&
                     !m.UsersNavigation.Any(u => u.Id == userId) &&
-                    m.UserId != userId
+                    m.UserId != userId &&
+                    m.Type == "Javni sastanak"
                 );
         }
         public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
