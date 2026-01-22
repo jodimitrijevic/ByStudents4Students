@@ -3,6 +3,9 @@ using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using backend.Repository.MeetingDirectory;
 using Microsoft.EntityFrameworkCore;
+using backend.Extensions;
+using backend.Hubs;
+using Microsoft.AspNetCore.SignalR;
 using System.Net.Http.Json;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,14 +19,18 @@ namespace backend.Services.MeetingDirectory
         private readonly IMapper _mapper;
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IHubContext<ChatHub> _chatHubContext;
         private readonly IHttpClientFactory _httpClientFactory;
 
-        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        public MeetingService(IMeetingRepository repository, IMapper mapper, AppDbContext context, IConfiguration configuration, IHttpContextAccessor httpContextAccessor, IHubContext<ChatHub> chatHubContext, IHttpClientFactory httpClientFactory)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
+            _httpContextAccessor = httpContextAccessor;
+            _chatHubContext = chatHubContext;
             _httpClientFactory = httpClientFactory;
         }
 
@@ -370,6 +377,40 @@ namespace backend.Services.MeetingDirectory
         public async Task<bool> InviteUsersAsync(InviteRequest request)
         {
             return await _repository.InviteUsersToMeetingAsync(request.MeetingId, request.UserIds);
+        }
+
+        public async Task<bool> IsUserMeetingMemberAsync( int meetingId)
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            if (user == null) return false;
+
+            int userId = user.GetUserId();
+            return await _repository.IsUserMeetingMemberAsync(userId, meetingId);
+        }
+        public async Task AddUserToPublicMeetingNavigationAsync(int meetingId)
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user == null) throw new UnauthorizedAccessException();
+
+            int userId = user.GetUserId();
+
+            await _repository.AddUserToPublicMeetingNavigationAsync(meetingId, userId);
+
+            
+            await NotifyUserToJoinChatGroupAsync(userId, meetingId);
+        }
+        private async Task NotifyUserToJoinChatGroupAsync(int userId, int meetingId)
+        {
+            try
+            {
+                await _chatHubContext.Clients.User(userId.ToString())
+                    .SendAsync("JoinMeetingGroup", new { MeetingId = meetingId });
+            }
+            catch (Exception)
+            {
+                //(OnConnectedAsync) ponovo ?
+            }
         }
     }
 }

@@ -8,5 +8,6 @@ namespace backend.Services.NotificationDirectory
         Task UpdateUserFcmToken(FcmTokenRequest request);
         Task<bool> RemoveNotification(int notificationId);
         Task<List<AppNotificationView>> GetByUserId();
+        Task SendChatNotification(string FcmToken, string title, string truncatedMessage, int receiverId, int senderId, int meetingId);
     }
 }

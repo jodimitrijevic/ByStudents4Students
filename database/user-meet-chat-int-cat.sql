@@ -222,6 +222,7 @@ CREATE TABLE "Chat" (
     "UserID" INT NOT NULL,
     "Text" TEXT NOT NULL,
     "Timestamp" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	"IsDeleted" BOOLEAN NOT NULL DEFAULT FALSE,
 
     CONSTRAINT fk_chat_meeting
         FOREIGN KEY ("MeetingID")
@@ -233,7 +234,36 @@ CREATE TABLE "Chat" (
         REFERENCES "User" ("ID")
         ON DELETE CASCADE
 );
+CREATE INDEX idx_chat_meeting ON "Chat"("MeetingID", "Timestamp");
 
+CREATE TABLE "ChatUserRead" (
+    "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "UserID" INT NOT NULL,
+    "MeetingID" INT NOT NULL,
+    "LastReadMessageID" INT NOT NULL,
+    "LastReadAt" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_chatuserread_user
+        FOREIGN KEY ("UserID")
+        REFERENCES "User" ("ID")
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_chatuserread_meeting
+        FOREIGN KEY ("MeetingID")
+        REFERENCES "Meeting" ("ID")
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_chatuserread_message
+        FOREIGN KEY ("LastReadMessageID")
+        REFERENCES "Chat" ("ID")
+        ON DELETE CASCADE,
+
+    CONSTRAINT uq_chatuserread_user_meeting
+        UNIQUE ("UserID", "MeetingID")
+);
+
+CREATE INDEX idx_chatuserread_user_meeting ON "ChatUserRead"("UserID", "MeetingID");
+CREATE INDEX idx_chatuserread_meeting ON "ChatUserRead"("MeetingID");
 ------------------------------------------------------------
 -- BlockedUsers
 ------------------------------------------------------------

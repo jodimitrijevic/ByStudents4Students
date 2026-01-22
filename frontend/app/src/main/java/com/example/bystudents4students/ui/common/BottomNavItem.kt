@@ -17,7 +17,7 @@ sealed class BottomNavItem(
     )
 
     object Messages : BottomNavItem(
-        route = "messages",
+        route = AppDestinations.CHAT_LIST_ROUTE,
         icon = Icons.Default.Chat,
         label = "Poruke"
     )

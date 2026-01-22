@@ -18,7 +18,14 @@ namespace backend.Services.AuthDirectory
     {
         public async Task<TokenResponseDto?> LoginAsync(UserLoginDTO request)
         {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+
+            if (string.IsNullOrWhiteSpace(request.Email))
+            {
+                return null;
+            }
+            var normalizedEmail = request.Email.Trim().ToLower();
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
 
             if (user is null)
             {
@@ -175,6 +182,11 @@ namespace backend.Services.AuthDirectory
 
         public async Task<bool> CheckAndSaveEmailAsync(string email)
         {
+            if (string.IsNullOrWhiteSpace(email))
+                return false;
+            
+            email = email.Trim().ToLower();
+
             var emailParts = email.Split('@');
             if (emailParts.Length != 2)
                 return false;

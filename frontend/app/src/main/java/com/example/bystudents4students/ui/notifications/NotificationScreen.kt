@@ -40,12 +40,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.appNotification.AppNotificationView
+import com.example.bystudents4students.ui.common.BottomBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     viewModel: NotificationViewModel = hiltViewModel(),
+    navController: NavController,
     onNavigateBack: () -> Unit,
     onViewMeeting: (Int) -> Unit
 ) {
@@ -62,6 +65,9 @@ fun NotificationsScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
+        },
+        bottomBar = {
+            BottomBar(navController = navController)
         }
     ) { paddingValues ->
         Box(

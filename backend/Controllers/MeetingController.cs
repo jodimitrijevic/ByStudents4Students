@@ -135,7 +135,34 @@ namespace backend.Controllers
             var meetings = await _service.GetFilteredRecommendedMeetingsAsync(userId, filters);
             return Ok(meetings);
         }
+        [HttpGet("is-user-member/{meetingId}")]
+        public async Task<IActionResult> IsUserMeetingMemberAsync(int meetingId)
+        {
+            var result = await _service.IsUserMeetingMemberAsync(meetingId);
+            return Ok(result);
+        }
 
+        [HttpPost("join-public/{meetingId}")]
+        public async Task<IActionResult> JoinPublicMeeting(int meetingId)
+        {
+            try
+            {
+                await _service.AddUserToPublicMeetingNavigationAsync(meetingId);
+                return Ok(new { message = "Uspešno ste se pridružili javnom sastanku." });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Unauthorized();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+        }
         [HttpPost("invite")]
         public async Task<IActionResult> InviteUsers([FromBody] InviteRequest request)
         {

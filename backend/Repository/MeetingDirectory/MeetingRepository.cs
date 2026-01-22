@@ -1,6 +1,7 @@
 ﻿using backend.DTOs.MeetingDirectory;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
+using MimeKit;
 
 namespace backend.Repository.MeetingDirectory
 {
@@ -222,6 +223,83 @@ namespace backend.Repository.MeetingDirectory
 
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        public async Task<List<User>> GetOtherParticipantsAsync(int meetingId, int userId)
+        {
+            var meeting = await _context.Meetings
+                .Include(m => m.UsersNavigation)
+                .FirstOrDefaultAsync(m => m.Id == meetingId); 
+
+            if (meeting == null) return new List<User>();
+
+            
+            return meeting.UsersNavigation
+                .Where(u => u.Id != userId)
+                .ToList();
+        }
+
+
+        public async Task<bool> IsUserMeetingMemberAsync(int userId, int meetingId)
+        {
+            return await _context.Meetings
+            .AnyAsync(m => m.Id == meetingId &&
+                           m.UsersNavigation.Any(u => u.Id == userId));
+        }
+
+        public async Task<List<Meeting>> GetMeetingsForUserAsync(int userId)
+        {
+            return await _context.Meetings
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+                .Include(m => m.User) 
+                .Include(m => m.UsersNavigation)
+                .ToListAsync();
+
+            
+        }
+        public async Task<List<int>> GetMeetingIdsForUserAsync(int userId)
+        {
+            return await _context.Meetings
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
+                .Select(m => m.Id)
+                .ToListAsync();
+        }
+        public async Task<Meeting?> GetMeetingWithParticipantsAsync(int meetingId)
+        {
+            return await _context.Meetings
+                .Where(m => m.Id == meetingId)
+                .Include(m => m.User)
+                .Include(m => m.UsersNavigation)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task AddUserToPublicMeetingNavigationAsync(int meetingId, int userId)
+        {
+            var meeting = await _context.Meetings
+               .Include(m => m.UsersNavigation)
+               .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            if (meeting == null)
+            {
+                throw new Exception("Sastanak nije pronađen.");
+            }
+
+            if (meeting.Type != "Javni sastanak")
+            {
+                throw new InvalidOperationException("Možete se direktno pridružiti samo javnim sastancima.");
+            }
+
+            if (meeting.UsersNavigation.Any(u => u.Id == userId))
+            {
+                return; 
+            }
+            var userToAdd = new User { Id = userId };
+
+            _context.Users.Attach(userToAdd);
+
+            meeting.UsersNavigation.Add(userToAdd);
+
+            await _context.SaveChangesAsync();
         }
     }
 }

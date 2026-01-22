@@ -57,6 +57,8 @@ public partial class User
 
     public virtual ICollection<AppNotification> AppNotificationSenders { get; set; } = new List<AppNotification>();
 
+    public virtual ICollection<ChatUserRead> ChatUserReads { get; set; } = new List<ChatUserRead>();
+
     public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
 
     public virtual Faculty? Faculty { get; set; }

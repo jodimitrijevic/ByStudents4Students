@@ -1,7 +1,7 @@
-using AutoMapper;
+using backend.Hubs;
 using backend.Models;
-using backend.Profiles;
 using backend.Repository.ChatDirectory;
+using backend.Repository.ChatUserReadDirectory;
 using backend.Repository.CityDirectory;
 using backend.Repository.FacultyDirectory;
 using backend.Repository.InterestCategoryDirectory;
@@ -14,6 +14,7 @@ using backend.Repository.UniveristyDirectory;
 using backend.Repository.UserDirectory;
 using backend.Services.AuthDirectory;
 using backend.Services.ChatDirectory;
+using backend.Services.ChatPresenceService;
 using backend.Services.CityDirectory;
 using backend.Services.EmailDirectory;
 using backend.Services.FacultyDirectory;
@@ -27,10 +28,10 @@ using backend.Services.UserDirectory;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using System.Reflection;
 using System.Text;
 
@@ -72,9 +73,56 @@ builder.WebHost.ConfigureKestrel(options =>
     options.ListenAnyIP(5049); // Listen on port 5049 for any IP
 });
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+//var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>();
 
+//builder.Services.AddCors(options =>
+//{
+//    options.AddPolicy("MyAppPolicy", policy =>
+//    {
+//        if (allowedOrigins != null && allowedOrigins.Length > 0)
+//        {
+//            policy.WithOrigins(allowedOrigins)
+//                  .AllowAnyHeader()
+//                  .AllowAnyMethod();
+//        }
+//    });
+//});
+
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Tvoj API", Version = "v1" });
+
+    
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "JWT Authorization header",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+
+    
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement()
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                },
+                Scheme = "oauth2",
+                Name = "Bearer",
+                In = ParameterLocation.Header,
+            },
+            new List<string>()
+        }
+    });
+});
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
 builder.Services.AddHttpContextAccessor();
@@ -117,6 +165,11 @@ builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+builder.Services.AddScoped<IChatUserReadRepository, ChatUserReadRepository>();
+
+builder.Services.AddSingleton<IChatPresenceService, ChatPresenceService>();
+
+builder.Services.AddSignalR();
 var aiBaseUrl = builder.Configuration["AiServiceSettings:BaseUrl"] ?? "http://127.0.0.1:8000/";
 
 builder.Services.AddHttpClient("AiServiceClient", client =>
@@ -127,20 +180,36 @@ builder.Services.AddHttpClient("AiServiceClient", client =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+//if (app.Environment.IsDevelopment())
+//{
+//    app.UseSwagger();
+//    app.UseSwaggerUI();
+//}
+
+app.UseSwagger();
+app.UseSwaggerUI();
+
+//var provider = new FileExtensionContentTypeProvider();
+//provider.Mappings[".apk"] = "application/vnd.android.package-archive";
+
 
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
+
+//app.UseStaticFiles(new StaticFileOptions
+//{
+//    ContentTypeProvider = provider
+//});
+
+//app.UseCors("MyAppPolicy");
 
 app.UseAuthentication();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<ChatHub>("/chatHub");
 
 app.Run();

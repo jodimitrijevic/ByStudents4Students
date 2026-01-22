@@ -2,6 +2,7 @@ package com.example.bystudents4students.di
 
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
+import com.example.bystudents4students.data.api.ChatApi
 import com.example.bystudents4students.data.api.FacultyApi
 import com.example.bystudents4students.data.api.InterestApi
 import com.example.bystudents4students.data.api.MeetingApi
@@ -38,7 +39,9 @@ annotation class RegularRetrofit
 @InstallIn(SingletonComponent :: class)
 object NetworkModule {
 
-    private const val BASE_URL = "http://10.0.2.2:5049/api/"
+//    private const val BASE_URL = "http://softeng.pmf.kg.ac.rs:10040/api/"
+//private const val BASE_URL = "http://10.0.2.2:5049/api/"
+private const val BASE_URL = "http://192.168.1.24:5049/api/"
     @Provides
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor {
@@ -164,6 +167,12 @@ object NetworkModule {
     @RegularRetrofit
     fun provideNotificationApi(@RegularRetrofit okHttpClient: OkHttpClient): NotificationApi {
         return createRetrofit(okHttpClient).create(NotificationApi::class.java)
+    }
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideChatApi(@RegularRetrofit okHttpClient: OkHttpClient): ChatApi {
+        return createRetrofit(okHttpClient).create(ChatApi::class.java)
     }
 
 }

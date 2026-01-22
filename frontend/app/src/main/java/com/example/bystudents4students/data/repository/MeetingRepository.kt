@@ -27,5 +27,7 @@ interface MeetingRepository {
     suspend fun removeRequest( meetingId: Int, userId: Int): Result<Unit>
     suspend fun getRecommendedMeetings(userId: Int): List<RecommendedMeetingDto>
     suspend fun getFilteredRecommendedMeetings(userId: Int, filters: RecommendedMeetingFilter): List<RecommendedMeetingDto>
+    suspend fun isUserMember(meetingId: Int): Result<Boolean>
+    suspend fun joinPublicMeeting(meetingId: Int): Result<Unit>
     suspend fun inviteUsers(meetingId: Int, userIds: List<Int>): Result<Unit>
 }

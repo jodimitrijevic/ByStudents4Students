@@ -25,6 +25,8 @@ namespace backend.Services.MeetingDirectory
         Task<bool> RemoveRequestAsync(int meetingId, int userId);
         Task<List<RecommendedMeetingDto>> GetRecommendedMeetingsForUserAsync(int userId);
         Task<List<RecommendedMeetingDto>> GetFilteredRecommendedMeetingsAsync(int userId, RecommendedMeetingFilter filters);
+        Task<bool> IsUserMeetingMemberAsync(int meetingId);
+        Task AddUserToPublicMeetingNavigationAsync(int meetingId);
         Task<bool> InviteUsersAsync(InviteRequest request);
     }
 }

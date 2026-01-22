@@ -33,6 +33,8 @@ public partial class Meeting
 
     public virtual ICollection<AppNotification> AppNotifications { get; set; } = new List<AppNotification>();
 
+    public virtual ICollection<ChatUserRead> ChatUserReads { get; set; } = new List<ChatUserRead>();
+
     public virtual ICollection<Chat> Chats { get; set; } = new List<Chat>();
 
     public virtual Subject? Subject { get; set; }

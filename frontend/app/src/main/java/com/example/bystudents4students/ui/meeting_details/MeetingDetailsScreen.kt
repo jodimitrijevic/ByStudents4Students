@@ -56,6 +56,9 @@ fun MeetingDetailsScreen(
     val error by viewModel.error.collectAsState()
     var isLeaving by remember { mutableStateOf(false) }
     var leaveError by remember { mutableStateOf<String?>(null) }
+    val isMember by viewModel.isMember.collectAsState()
+    var isJoining by remember { mutableStateOf(false) }
+    val isFinished by viewModel.isFinished.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.loadMeetingDetails()
@@ -197,46 +200,93 @@ fun MeetingDetailsScreen(
                     }
                 } else {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Button(
-                                onClick = {
-                                    isLeaving = true
-                                    viewModel.leaveMeeting(
-                                        meetingId = details.id,
-                                        userId = viewModel.currentUserId,
-                                        onSuccess = {
-                                            isLeaving = false
-                                            onNavigateBack()
-                                        },
-                                        onError = { errorMsg ->
-                                            isLeaving = false
-                                            leaveError = errorMsg
-                                        }
+                            if (isFinished) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth(0.8f)
+                                ) {
+                                    Text(
+                                        text = "Sastanak je završen",
+                                        modifier = Modifier.padding(12.dp),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                },
-                                enabled = !isLeaving,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
-                            ) {
-                                if (isLeaving) {
-                                    CircularProgressIndicator(
-                                        color = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                } else {
-                                    Text("Napusti sastanak")
                                 }
                             }
-                            leaveError?.let { error ->
-                                Text(
-                                    text = error,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(top = 8.dp)
-                                )
+                            else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    if (isMember) {
+                                        Button(
+                                            onClick = {
+                                                isLeaving = true
+                                                viewModel.leaveMeeting(
+                                                    details.id, viewModel.currentUserId,
+                                                    onSuccess = {
+                                                        isLeaving = false
+                                                        viewModel.loadMeetingDetails()
+                                                    },
+                                                    onError = { isLeaving = false; leaveError = it }
+                                                )
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(
+                                                    0xFFD32F2F
+                                                )
+                                            ),
+                                            enabled = !isLeaving,
+                                            modifier = Modifier.fillMaxWidth(0.8f)
+                                        ) {
+                                            if (isLeaving) {
+                                                CircularProgressIndicator(
+                                                    color = Color.White,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            } else {
+                                                Text("Napusti sastanak")
+                                            }
+                                        }
+                                    } else {
+                                        Button(
+                                            onClick = {
+                                                isJoining = true
+                                                viewModel.joinMeeting(
+                                                    onSuccess = { isJoining = false },
+                                                    onError = { isJoining = false; leaveError = it }
+                                                )
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(
+                                                    0xFF4CAF50
+                                                )
+                                            ),
+                                            enabled = !isJoining,
+                                            modifier = Modifier.fillMaxWidth(0.8f)
+                                        ) {
+                                            if (isJoining) {
+                                                CircularProgressIndicator(
+                                                    color = Color.White,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            } else {
+                                                Text("Prijavi se na sastanak")
+                                            }
+                                        }
+                                    }
+                                    leaveError?.let { error ->
+                                        Text(
+                                            text = error,
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -13,14 +13,17 @@ class AuthInterceptor @Inject constructor(
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder()
 
         val token = tokenManager.getAccessToken()
 
+        val requestBuilder = chain.request().newBuilder()
+
         token?.let {
-            request.addHeader("Authorization", "Bearer $it")
+            requestBuilder.addHeader("Authorization", "Bearer $it")
         }
 
-        return chain.proceed(request.build())
+        val response = chain.proceed(requestBuilder.build())
+
+        return response
     }
 }

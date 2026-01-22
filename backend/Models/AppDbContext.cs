@@ -19,6 +19,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Chat> Chats { get; set; }
 
+    public virtual DbSet<ChatUserRead> ChatUserReads { get; set; }
+
     public virtual DbSet<City> Cities { get; set; }
 
     public virtual DbSet<Domain> Domains { get; set; }
@@ -41,12 +43,14 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<UserRating> UserRatings { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
+//    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+//        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.UseCollation("C");
+
         modelBuilder.Entity<AppNotification>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("AppNotification_pkey");
@@ -88,9 +92,12 @@ public partial class AppDbContext : DbContext
 
             entity.ToTable("Chat");
 
+            entity.HasIndex(e => new { e.MeetingId, e.Timestamp }, "idx_chat_meeting");
+
             entity.Property(e => e.Id)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("ID");
+            entity.Property(e => e.IsDeleted).HasDefaultValue(false);
             entity.Property(e => e.MeetingId).HasColumnName("MeetingID");
             entity.Property(e => e.Timestamp)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
@@ -104,6 +111,41 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.Chats)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_chat_user");
+        });
+
+        modelBuilder.Entity<ChatUserRead>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("ChatUserRead_pkey");
+
+            entity.ToTable("ChatUserRead");
+
+            entity.HasIndex(e => e.MeetingId, "idx_chatuserread_meeting");
+
+            entity.HasIndex(e => new { e.UserId, e.MeetingId }, "idx_chatuserread_user_meeting");
+
+            entity.HasIndex(e => new { e.UserId, e.MeetingId }, "uq_chatuserread_user_meeting").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.LastReadAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.LastReadMessageId).HasColumnName("LastReadMessageID");
+            entity.Property(e => e.MeetingId).HasColumnName("MeetingID");
+            entity.Property(e => e.UserId).HasColumnName("UserID");
+
+            entity.HasOne(d => d.LastReadMessage).WithMany(p => p.ChatUserReads)
+                .HasForeignKey(d => d.LastReadMessageId)
+                .HasConstraintName("fk_chatuserread_message");
+
+            entity.HasOne(d => d.Meeting).WithMany(p => p.ChatUserReads)
+                .HasForeignKey(d => d.MeetingId)
+                .HasConstraintName("fk_chatuserread_meeting");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ChatUserReads)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_chatuserread_user");
         });
 
         modelBuilder.Entity<City>(entity =>

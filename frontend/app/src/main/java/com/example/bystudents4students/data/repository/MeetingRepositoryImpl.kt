@@ -120,7 +120,23 @@ class MeetingRepositoryImpl @Inject constructor(
     ): List<RecommendedMeetingDto> {
         return apiService.getFilteredRecommendedMeetings(userId, filters)
     }
+    override suspend fun isUserMember(meetingId: Int): Result<Boolean> {
+        return try {
+            val response = apiService.isUserMember(meetingId)
+            if (response.isSuccessful) Result.success(response.body() ?: false)
+            else Result.failure(Exception("Greška pri proveri članstva"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
 
+    override suspend fun joinPublicMeeting(meetingId: Int): Result<Unit> {
+        return try {
+            val response = apiService.joinPublicMeeting(meetingId)
+            if (response.isSuccessful) Result.success(Unit)
+            else Result.failure(Exception("Neuspešna prijava: ${response.code()}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     override suspend fun inviteUsers(meetingId: Int, userIds: List<Int>): Result<Unit> {
         return try {
             val response = apiService.inviteUsers(InviteRequest(meetingId, userIds))

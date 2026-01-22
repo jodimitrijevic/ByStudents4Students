@@ -46,7 +46,7 @@ class EmailRegistrationViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Pogrešan email"
+                                errorMessage = "Uneti mejl mora biti akademski."
                             )
                         }
                     }
@@ -82,7 +82,7 @@ class EmailRegistrationViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Morate aktivirati email nalog"
+                                errorMessage = "Morate aktivirati email nalog."
                             )
                         }
                     }

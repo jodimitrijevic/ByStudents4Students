@@ -79,6 +79,15 @@ interface MeetingApi {
         @Body filters: RecommendedMeetingFilter
     ): List<RecommendedMeetingDto>
 
+    @POST("Meeting/join-public/{meetingId}")
+    suspend fun joinPublicMeeting(
+        @Path("meetingId") meetingId: Int
+    ): Response<Unit>
+
+    @GET("Meeting/is-user-member/{meetingId}")
+    suspend fun isUserMember(
+        @Path("meetingId") meetingId: Int
+    ): Response<Boolean>
     @POST("meeting/invite")
     suspend fun inviteUsers(@Body request: InviteRequest): Response<Unit>
 }
