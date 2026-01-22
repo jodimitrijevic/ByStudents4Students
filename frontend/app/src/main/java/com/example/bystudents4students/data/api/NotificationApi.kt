@@ -21,12 +21,12 @@ interface NotificationApi {
         @Body request: FcmTokenRequest
     ): Response<Unit>
 
-    @POST("api/Notification/invite")
+    @POST("Notification/invite")
     suspend fun inviteToMeeting(
         @Body invitation: MeetingInvitationDto
     ): Response<ResponseBody>
 
-    @DELETE("api/Notification/{id}")
+    @DELETE("Notification/{id}")
     suspend fun deleteNotification(
         @Path("id") id: Int
     ): Response<ResponseBody>

@@ -10,6 +10,7 @@ import com.example.bystudents4students.data.model.MeetingViewDto
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.NotificationRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import com.example.bystudents4students.ui.navigation.MEETING_ID_ARG
@@ -27,6 +28,7 @@ class DetailsViewModel @Inject constructor(
     private val subjectRepository: SubjectRepository,
     private val userRepository: UserRepository,
     private val tokenManager: TokenManager,
+    private val notificationRepository: NotificationRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -152,6 +154,75 @@ class DetailsViewModel @Inject constructor(
             _isFinished.value = meetingDate?.before(currentDate) ?: false
         } catch (e: Exception) {
             _isFinished.value = false
+        }
+    }
+
+    fun deleteNotification(notificationId: Int) {
+        viewModelScope.launch {
+            if (notificationId != -1) {
+                notificationRepository.deleteNotification(notificationId)
+                    .onSuccess {
+                        android.util.Log.d("DetailsVM", "Notifikacija $notificationId obrisana")
+                    }
+                    .onFailure {
+                        android.util.Log.e("DetailsVM", "Greška pri brisanju: ${it.message}")
+                    }
+            }
+        }
+    }
+
+    fun rejectInvitation(meetingId: Int, notificationId: Int, onSuccess: () -> Unit) {
+        Log.d("PROVERA_ID", "MeetingId: $meetingId, NotificationId: $notificationId")
+        viewModelScope.launch {
+            try{
+                meetingRepository.removeRequest(meetingId, currentUserId)
+
+                if (notificationId != -1) {
+                    notificationRepository.deleteNotification(notificationId)
+                        .onSuccess {
+                            Log.d("DetailsVM", "Notifikacija $notificationId uspešno obrisana")
+                        }
+                        .onFailure {
+                            Log.e("DetailsVM", "Greška pri brisanju notifikacije: ${it.message}")
+                        }
+                }
+                onSuccess()
+            }
+            catch (e: Exception)
+            {
+                Log.e("DetailsVM", "Opšta greška u rejectInvitation: ${e.message}")
+                onSuccess()
+            }
+        }
+    }
+
+    fun acceptInvitation(
+        meetingId: Int,
+        notificationId: Int,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            val removeRequestResult = meetingRepository.removeRequest(meetingId, currentUserId)
+
+            if (removeRequestResult.isSuccess) {
+                meetingRepository.joinPublicMeeting(meetingId)
+                    .onSuccess {
+                        if (notificationId != -1) {
+                            notificationRepository.deleteNotification(notificationId)
+                                .onSuccess { Log.d("DetailsVM", "Notifikacija obrisana nakon prihvatanja") }
+                                .onFailure { Log.e("DetailsVM", "Greška pri brisanju nakon prihvatanja") }
+                        }
+
+                        loadMeetingDetails()
+                        onSuccess()
+                    }
+                    .onFailure { error ->
+                        onError(error.message ?: "Greška pri ulasku na sastanak")
+                    }
+            } else {
+                onError("Greška pri obradi zahteva za poziv.")
+            }
         }
     }
 }

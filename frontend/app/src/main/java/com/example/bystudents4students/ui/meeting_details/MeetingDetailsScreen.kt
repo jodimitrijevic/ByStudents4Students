@@ -44,7 +44,9 @@ fun MeetingDetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
     navController: NavController,
     onNavigateBack: () -> Unit,
-    onEditClick: (Int) -> Unit
+    onEditClick: (Int) -> Unit,
+    fromNotification: Boolean = false,
+    notificationId: Int = -1
 ) {
     val meeting by viewModel.meeting.collectAsState()
     val admin by viewModel.adminProfile.collectAsState()
@@ -72,10 +74,14 @@ fun MeetingDetailsScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Nazad")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         },
-        bottomBar = { BottomBar(navController = navController) }
+        bottomBar = { BottomBar(navController = navController) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
 
         if (isLoading) {
@@ -111,7 +117,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     AdminInfo(admin = admin, modifier = Modifier.padding(16.dp))
@@ -122,7 +128,7 @@ fun MeetingDetailsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -204,7 +210,7 @@ fun MeetingDetailsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (isFinished) {
+                                if (isFinished) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     shape = RoundedCornerShape(8.dp),
@@ -252,31 +258,79 @@ fun MeetingDetailsScreen(
                                             }
                                         }
                                     } else {
-                                        Button(
-                                            onClick = {
-                                                isJoining = true
-                                                viewModel.joinMeeting(
-                                                    onSuccess = { isJoining = false },
-                                                    onError = { isJoining = false; leaveError = it }
-                                                )
-                                            },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = Color(
-                                                    0xFF4CAF50
-                                                )
-                                            ),
-                                            enabled = !isJoining,
-                                            modifier = Modifier.fillMaxWidth(0.8f)
-                                        ) {
-                                            if (isJoining) {
-                                                CircularProgressIndicator(
-                                                    color = Color.White,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            } else {
-                                                Text("Prijavi se na sastanak")
+                                        if(fromNotification)
+                                        {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(0.9f),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        viewModel.rejectInvitation(
+                                                            meetingId = details.id,
+                                                            notificationId = notificationId,
+                                                            onSuccess = { onNavigateBack() }
+                                                        ) },
+                                                    modifier = Modifier.weight(1f),
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                                    border = ButtonDefaults.outlinedButtonBorder.copy(
+                                                        brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.error)
+                                                    )
+                                                ) {
+                                                    Text("Odbij")
+                                                }
+                                                Button(
+                                                    onClick = {
+                                                        isJoining = true
+                                                        viewModel.acceptInvitation(
+                                                            meetingId = details.id,
+                                                            notificationId = notificationId,
+                                                            onSuccess = { isJoining = false },
+                                                            onError = {
+                                                                isJoining = false
+                                                                leaveError = it
+                                                            }
+                                                        )
+                                                    },
+                                                    modifier = Modifier.weight(1f),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    enabled = !isJoining
+                                                ) {
+                                                    if (isJoining) {
+                                                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                                                    } else {
+                                                        Text("Prihvati")
+                                                    }
+                                                }
                                             }
                                         }
+                                        else{
+                                            Button(
+                                                onClick = {
+                                                    isJoining = true
+                                                    viewModel.joinMeeting(
+                                                        onSuccess = { isJoining = false },
+                                                        onError = { isJoining = false; leaveError = it }
+                                                    )
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary
+                                                ),
+                                                enabled = !isJoining,
+                                                modifier = Modifier.fillMaxWidth(0.8f)
+                                            ) {
+                                                if (isJoining) {
+                                                    CircularProgressIndicator(
+                                                        color = Color.White,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                } else {
+                                                    Text("Prijavi se na sastanak")
+                                                }
+                                            }
+                                        }
+
                                     }
                                     leaveError?.let { error ->
                                         Text(

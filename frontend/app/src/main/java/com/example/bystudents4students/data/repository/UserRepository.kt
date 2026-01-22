@@ -10,6 +10,7 @@ import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.model.RecommendedUser
+import com.example.bystudents4students.data.model.RecommendedUsersResponse
 import retrofit2.Response
 import java.io.File
 
@@ -31,6 +32,6 @@ interface UserRepository {
     suspend fun getNearbyUsers(userId: Int, request: NearbyUsersRequest): List<NearbyUser>
     suspend fun updateUserLocation(userId: Int, latitude: Double, longitude: Double): Result<Unit>
 
-    suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): List<RecommendedUser>
+    suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): RecommendedUsersResponse
     suspend fun updateActivityStatus(userId: Int, status: String)
 }

@@ -1,5 +1,7 @@
 package com.example.bystudents4students.ui.recommended_users
 
+import android.R
+import android.R.attr.fontWeight
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -41,12 +44,16 @@ fun RecommendUsersScreen(
         viewModel.loadRecommendedUsers(activityTypeId, gender, interestId,meetingId)
     }
 
-    val slotsToFill = (maxParticipants - 1).coerceAtLeast(1)
+    val slotsToFill = uiState.availableSlots
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Preporučeni korisnici") },
+                title = { Text(
+                    text = "Preporučeni korisnici",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )},
                 navigationIcon = {
                     IconButton(onClick = {
                         navController.navigate(AppDestinations.HOME_ROUTE) {
@@ -81,10 +88,14 @@ fun RecommendUsersScreen(
                     }) {
                         Icon(
                             imageVector = Icons.Default.Map,
+                            tint = MaterialTheme.colorScheme.primary,
                             contentDescription = "Prikaži na mapi"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         },
         bottomBar = {
@@ -100,6 +111,7 @@ fun RecommendUsersScreen(
                             userIds = selectedUsers.toList()
                         ) { uspeh ->
                             if (uspeh) {
+                                selectedUsers.clear()
                                 Toast.makeText(context, "Zahtevi su uspešno poslati!", Toast.LENGTH_SHORT).show()
                                 navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
                                     popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
@@ -111,9 +123,12 @@ fun RecommendUsersScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(16.dp)
+                        .height(56.dp),
                     enabled = selectedUsers.isNotEmpty() && selectedUsers.size <= slotsToFill&& !uiState.isLoading,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     if (uiState.isLoading) {
                         CircularProgressIndicator(
@@ -144,11 +159,17 @@ fun RecommendUsersScreen(
                     color = MaterialTheme.colorScheme.error
                 )
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical  = 8.dp)) {
                     items(uiState.users) { user ->
+                        val isSelected = selectedUsers.contains(user.userId)
+                        val canSelectMore = selectedUsers.size < slotsToFill
+
                         UserRecommendationItem(
                             user = user,
-                            isSelected = selectedUsers.contains(user.userId),
+                            isSelected = isSelected,
+                            isEnabled = isSelected || canSelectMore,
                             onCheckedChange = { isChecked ->
                                 if (isChecked) {
                                     if (selectedUsers.size < slotsToFill) {

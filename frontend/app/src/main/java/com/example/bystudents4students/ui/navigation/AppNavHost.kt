@@ -232,12 +232,21 @@ fun AppNavHost(
         composable(
             route = AppDestinations.ACTIVE_MEETING_DETAILS_ROUTE,
             arguments = listOf(
-                navArgument(MEETING_ID_ARG) { type = NavType.IntType }
+                navArgument(MEETING_ID_ARG) { type = NavType.IntType },
+                navArgument("fromNotification") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+                navArgument("notificationId") { type = NavType.IntType; defaultValue = -1 }
             )
-        ) {
+        ) { backStackEntry ->
+            val fromNotification = backStackEntry.arguments?.getBoolean("fromNotification") ?: false
+            val notificationId = backStackEntry.arguments?.getInt("notificationId") ?: -1
             MeetingDetailsScreen(
                 navController = navController,
                 onNavigateBack = { navController.popBackStack() },
+                fromNotification = fromNotification,
+                notificationId = notificationId,
                 onEditClick = { meetingId ->
                     navController.navigate(
                         AppDestinations.editMeetingRouteWithArg(meetingId)
@@ -323,8 +332,14 @@ fun AppNavHost(
             NotificationsScreen (
                 navController = navController,
                 onNavigateBack = { navController.popBackStack() },
-                onViewMeeting = { meetingId ->
-                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                onViewMeeting = { meetingId,notificationId ->
+                    navController.navigate(
+                        AppDestinations.activeMeetingDetailsRouteWithArg(
+                            meetingId = meetingId,
+                            fromNotification = true,
+                            notificationId = notificationId
+                        )
+                    )
                 }
             )
         }

@@ -18,6 +18,7 @@ import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
+import com.example.bystudents4students.data.model.RecommendedUsersResponse
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -288,7 +289,7 @@ class UserRepositoryImpl @Inject constructor(
         interestId: Int?,
         gender: String,
         meetingId: Int
-    ): List<RecommendedUser> {
+    ): RecommendedUsersResponse {
         return try {
             apiService.getRankedPartners(
                 currentUserId = currentUserId,

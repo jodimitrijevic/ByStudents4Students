@@ -24,8 +24,8 @@ class SignalRChatManager @Inject constructor(
     companion object {
         private const val TAG = "SignalRChatManager"
 //        private const val HUB_URL = "http://softeng.pmf.kg.ac.rs:10040/chatHub"
-//private const val HUB_URL = "http://10.0.2.2:5049/chatHub"
-        private const val HUB_URL = "http://192.168.1.24:5049/chatHub"
+private const val HUB_URL = "http://10.0.2.2:5049/chatHub"
+      //  private const val HUB_URL = "http://192.168.1.24:5049/chatHub"
 
     }
 

@@ -8,8 +8,9 @@ object AppDestinations {
     const val MEETING_HISTORY_ROUTE = "meeting_history_route/{userId}"
     fun meetingHistoryRouteWithArg(userId: Int) = "meeting_history_route/$userId"
 
-    const val ACTIVE_MEETING_DETAILS_ROUTE = "active_meeting_details/{meetingId}"
-    fun activeMeetingDetailsRouteWithArg(meetingId: Int) = "active_meeting_details/$meetingId"
+    const val ACTIVE_MEETING_DETAILS_ROUTE = "active_meeting_details/{meetingId}?fromNotification={fromNotification}&notificationId={notificationId}"
+    fun activeMeetingDetailsRouteWithArg(meetingId: Int, fromNotification: Boolean = false, notificationId: Int = -1) =
+        "active_meeting_details/$meetingId?fromNotification=$fromNotification&notificationId=$notificationId"
 
     const val PAST_MEETING_DETAILS_ROUTE = "past_meeting_details/{meetingId}"
     fun pastMeetingDetailsRouteWithArg(meetingId: Int) = "past_meeting_details/$meetingId"

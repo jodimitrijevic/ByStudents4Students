@@ -1,10 +1,15 @@
 package com.example.bystudents4students.ui.recommended_users
+import android.util.Log
 import com.example.bystudents4students.data.helpers.TokenManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.model.appNotification.MeetingInvitationDto
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.NotificationRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -16,6 +21,7 @@ class RecommendedUsersViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val tokenManager: TokenManager,
     private val meetingRepository: MeetingRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecommendedUsersUiState())
@@ -27,17 +33,21 @@ class RecommendedUsersViewModel @Inject constructor(
             try {
                 val currentUserId = tokenManager.getUserId()
 
-                val genderForApi = gender
-
                 val result = userRepository.getRankedPartners(
                     currentUserId = currentUserId,
                     activityTypeId = activityTypeId,
                     interestId = if (interestId > 0) interestId else null,
-                    gender = genderForApi,
+                    gender = gender,
                     meetingId = meetingId
                 )
 
-                _uiState.update { it.copy(users = result, isLoading = false) }
+                _uiState.update {
+                    it.copy(
+                        users = result.users,
+                        availableSlots = result.availableSlots,
+                        isLoading = false
+                    )
+                }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Greška: ${e.localizedMessage}") }
             }
@@ -47,10 +57,35 @@ class RecommendedUsersViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
+                val currentUserId = tokenManager.getUserId()
+
                 val result = meetingRepository.inviteUsers(meetingId, userIds)
 
-                _uiState.update { it.copy(isLoading = false) }
-                onComplete(result.isSuccess)
+                if (result.isSuccess) {
+                    var svePoslate = true
+                    userIds.forEach { selectedUserId ->
+                        val invitation = MeetingInvitationDto(
+                            senderId = currentUserId,
+                            receiverId = selectedUserId,
+                            meetingId = meetingId
+                        )
+
+                        val response = notificationRepository.inviteToMeeting(invitation)
+                        if (response.isSuccess &&  response.getOrDefault(false)) {
+                            Log.d("NOTIF_USPEH", "Uspešno upisano u bazu za korisnika: $selectedUserId")
+                        } else {
+                            svePoslate = false
+                            Log.e("NOTIF_GRESKA", "Baza NIJE upisala za: $selectedUserId. Greška: ${response.exceptionOrNull()?.message}")
+                        }
+                    }
+
+                    _uiState.update { it.copy(isLoading = false) }
+                    onComplete(svePoslate)
+                }else
+                {
+                    _uiState.update { it.copy(isLoading = false) }
+                    onComplete(false)
+                }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false) }
                 onComplete(false)

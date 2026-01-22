@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -50,9 +51,13 @@ fun NotificationsScreen(
     viewModel: NotificationViewModel = hiltViewModel(),
     navController: NavController,
     onNavigateBack: () -> Unit,
-    onViewMeeting: (Int) -> Unit
+    onViewMeeting: (Int,Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadNotifications()
+    }
 
     Scaffold(
         topBar = {
@@ -97,7 +102,9 @@ fun NotificationsScreen(
                         NotificationItem(
                             notification = notification,
                             onDetailsClick = {
-                                notification.meetingId?.let { onViewMeeting(it) }
+                                notification.meetingId?.let { id ->
+                                    onViewMeeting(id, notification.id)
+                                }
                             }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
