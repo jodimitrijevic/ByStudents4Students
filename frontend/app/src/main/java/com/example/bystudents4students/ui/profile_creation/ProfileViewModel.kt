@@ -39,7 +39,6 @@ class ProfileViewModel @Inject constructor(
 
     private val allGenders = listOf("Muški", "Ženski", "Drugo")
 
-    // DODATO: Image validator
     private lateinit var imageValidator: CompleteImageValidator
 
     val filteredPrograms: List<StudyProgram>

@@ -24,14 +24,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.bystudents4students.data.model.UserProfile
+import com.example.bystudents4students.ui.common.BottomBar
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun UserProfileScreen(
     onNavigateBack: () -> Unit,
-    viewModel: UserProfileViewModel = hiltViewModel()
+    viewModel: UserProfileViewModel = hiltViewModel(),
+    navController: NavController
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -53,7 +56,7 @@ fun UserProfileScreen(
             )
         },
         bottomBar = {
-            BottomNavigationBar()
+            BottomBar(navController = navController)
         }
     ) { paddingValues ->
 
@@ -76,7 +79,7 @@ fun UserProfileScreen(
                         modifier = Modifier
                             .padding(paddingValues)
                             .fillMaxSize()
-                            .background(Color(0xFFF5F5F5))
+                            .background(MaterialTheme.colorScheme.background)
                             .padding(16.dp)
                             .verticalScroll(scrollState),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -134,7 +137,7 @@ fun ProfileHeaderCard(profile: UserProfile) {
     val painter = rememberAsyncImagePainter(model = profileImageUrl)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -166,7 +169,7 @@ fun ProfileHeaderCard(profile: UserProfile) {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(60.dp)
                         )
                     }
@@ -236,7 +239,7 @@ fun ProfileHeaderCard(profile: UserProfile) {
 @Composable
 fun AcademicInfoCard(profile: UserProfile) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -268,7 +271,7 @@ fun AcademicInfoCard(profile: UserProfile) {
 @Composable
 fun PersonalInfoCard(profile: UserProfile) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -301,7 +304,7 @@ fun InfoItem(label: String, value: String) {
 @Composable
 fun InterestsSectionCard(profile: UserProfile) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -323,7 +326,7 @@ fun InterestsSectionCard(profile: UserProfile) {
 @Composable
 fun TagChip(text: String) {
     Surface(
-        color = Color(0xFFF0F4C3),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
         shape = RoundedCornerShape(8.dp),
         modifier = Modifier.padding(end = 8.dp, bottom = 8.dp)
     ) {
@@ -331,7 +334,7 @@ fun TagChip(text: String) {
             text = text,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF33691E)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -339,7 +342,7 @@ fun TagChip(text: String) {
 @Composable
 fun ReputationSectionCard(profile: UserProfile) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -362,7 +365,7 @@ fun ReputationSectionCard(profile: UserProfile) {
                             Text(
                                 text = "Prijave: ${profile.reportCount}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFD32F2F)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -394,7 +397,7 @@ fun ReputationRow(label: String, value: Double?) {
             Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = value?.let { String.format("%.1f", it) } ?: "N/A", // Formatira double na 1 decimalu
+                text = value?.let { String.format("%.1f", it) } ?: "N/A",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold
             )

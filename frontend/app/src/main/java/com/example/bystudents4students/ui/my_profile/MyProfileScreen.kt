@@ -4,6 +4,9 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +40,7 @@ import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import java.io.File
 import androidx.compose.runtime.collectAsState
+import com.example.bystudents4students.ui.user_profile.statusToIcon
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -105,23 +109,6 @@ fun MyProfileScreen(
                         text = "Moj Profil",
                         style = MaterialTheme.typography.titleLarge
                     )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            navController.navigate(AppDestinations.HOME_ROUTE) {
-                                popUpTo(AppDestinations.HOME_ROUTE) {
-                                    inclusive = true
-                                }
-                                launchSingleTop = true
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Nazad na početnu"
-                        )
-                    }
                 }
             )
         },
@@ -143,7 +130,7 @@ fun MyProfileScreen(
                 modifier = Modifier
                     .padding(paddingValues)
                     .fillMaxSize()
-                    .background(Color(0xFFF5F5F5))
+                    .background(MaterialTheme.colorScheme.background)
                     .verticalScroll(scrollState)
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -315,7 +302,7 @@ fun ProfileHeader(
                     modifier = Modifier
                         .size(90.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFBBDEFB))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                         .clickable(enabled = !isValidatingImage) {
                             imagePickerLauncher.launch("image/*")
                         },
@@ -379,29 +366,46 @@ fun ProfileHeader(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable {
-                        Toast.makeText(
-                            context,
-                            status ?: "Status nije postavljen",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                ) {
-                    Box(
+                status?.let { currentStatus ->
+                    val statusColor = statusToColor(currentStatus)
+                    val statusIcon = statusToIcon(currentStatus)
+
+                    Surface(
+                        color = statusColor.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(statusToColor(status))
-                    )
+                            .padding(vertical = 4.dp)
+                            .clickable {
+                                Toast.makeText(context, currentStatus, Toast.LENGTH_SHORT).show()
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            statusIcon?.let { icon ->
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = statusColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
 
-                    Spacer(modifier = Modifier.width(6.dp))
-
+                            Text(
+                                text = currentStatus,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusColor
+                            )
+                        }
+                    }
+                } ?: run {
                     Text(
-                        text = status ?: "Status nije postavljen",
+                        text = "Status nije postavljen",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -442,7 +446,10 @@ fun uriToFile(context: android.content.Context, uri: Uri): File? {
 @Composable
 fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -450,7 +457,8 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
             Text(
                 "Lični Podaci",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -498,7 +506,10 @@ fun EditableInfoCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
 @Composable
 fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -506,7 +517,8 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
             Text(
                 "Akademski Podaci",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -545,7 +557,10 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
 @Composable
 fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -553,7 +568,8 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
             Text(
                 "Interesi",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -585,7 +601,10 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
 @Composable
 fun ReputationCard(uiState: MyProfileUiState) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -593,7 +612,8 @@ fun ReputationCard(uiState: MyProfileUiState) {
             Text(
                 "Ocene i reputacija",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -601,14 +621,14 @@ fun ReputationCard(uiState: MyProfileUiState) {
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 8.dp),
                 thickness = 0.5.dp,
-                color = Color.LightGray
+                color = MaterialTheme.colorScheme.outlineVariant
             )
 
             ReputationRow("Tačnost i pouzdanost", uiState.userProfile?.rating2)
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 8.dp),
                 thickness = 0.5.dp,
-                color = Color.LightGray
+                color = MaterialTheme.colorScheme.outlineVariant
             )
 
             ReputationRow("Timski rad", uiState.userProfile?.rating3)
@@ -623,7 +643,10 @@ fun SettingsCard(
     onNavigateToActiveMeetings: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -632,6 +655,7 @@ fun SettingsCard(
                 "Ostalo",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -675,7 +699,7 @@ fun EditableTextField(
             shape = RoundedCornerShape(8.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.LightGray,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 errorBorderColor = MaterialTheme.colorScheme.error
             )
         )
@@ -693,20 +717,32 @@ fun EditableTextField(
 
 @Composable
 fun ReadOnlyField(label: String, value: String) {
+    val basePrimary = MaterialTheme.colorScheme.primary
+
     OutlinedTextField(
         value = value,
         onValueChange = {},
-        label = { Text(label) },
+        label = {
+            Text(
+                text = label,
+                color = basePrimary.copy(alpha = 0.7f)
+            )
+        },
         readOnly = true,
         enabled = false,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            disabledContainerColor = Color(0xFFF0F0F0),
-            disabledBorderColor = Color.LightGray,
-            disabledTextColor = Color.Black
+
+            disabledContainerColor = basePrimary.copy(alpha = 0.05f),
+            disabledBorderColor = basePrimary.copy(alpha = 0.2f),
+
+            disabledTextColor = MaterialTheme.colorScheme.onSurface,
+            disabledLabelColor = basePrimary.copy(alpha = 0.7f),
+            focusedBorderColor = basePrimary.copy(alpha = 0.2f),
+            unfocusedBorderColor = basePrimary.copy(alpha = 0.2f)
         )
     )
 }
@@ -842,32 +878,47 @@ fun TogglableChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val backgroundColor = if (isSelected)
-        MaterialTheme.colorScheme.primary
-    else
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    val basePrimary = MaterialTheme.colorScheme.primary
 
-    val contentColor = if (isSelected)
-        MaterialTheme.colorScheme.onPrimary
-    else
-        MaterialTheme.colorScheme.onSurfaceVariant
+    val backgroundColor by animateColorAsState(
+        if (isSelected)
+            basePrimary.copy(alpha = 0.12f)
+        else
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    )
+
+    val contentColor by animateColorAsState(
+        if (isSelected)
+            basePrimary
+        else
+            MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    val borderColor by animateColorAsState(
+        if (isSelected)
+            basePrimary.copy(alpha = 0.5f)
+        else
+            Color.Transparent
+    )
 
     Surface(
         color = backgroundColor,
         shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .animateContentSize()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = contentColor,
+                    tint = basePrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -875,7 +926,7 @@ fun TogglableChip(
 
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = contentColor
             )
@@ -919,6 +970,10 @@ fun SettingsItem(icon: ImageVector, label: String, onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(16.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Spacer(modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Dalje")
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "Dalje",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

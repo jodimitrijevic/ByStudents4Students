@@ -49,9 +49,7 @@ fun RecommendUsersScreen(
                 title = { Text("Preporučeni korisnici") },
                 navigationIcon = {
                     IconButton(onClick = {
-                        navController.navigate(AppDestinations.HOME_ROUTE) {
-                            popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
-                        }
+                        navController.popBackStack()
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,

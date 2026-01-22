@@ -42,6 +42,11 @@ object AppDestinations {
     ): String {
         return "recommend_users/$meetingId/$activityTypeId/$interestId/$gender/$maxParticipants"
     }
+
+    const val MANAGE_PARTICIPANTS_ROUTE = "manage_participants/{meetingId}"
+    fun manageParticipantsRouteWithArg(meetingId: Int): String {
+        return "manage_participants/$meetingId"
+    }
 }
 const val MEETING_ID_ARG = "meetingId"
 const val CHAT_MEETING_ID_ARG = "meetingId"

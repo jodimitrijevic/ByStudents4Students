@@ -2,6 +2,7 @@ package com.example.bystudents4students.ui.common
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import java.time.Instant
@@ -214,33 +216,53 @@ fun ParticipantCountStepper(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(vertical = 4.dp)
     ) {
         IconButton(
             onClick = { if (count > min) onCountChange(count - 1) },
-            enabled = count > min
+            enabled = count > min,
+            modifier = Modifier.size(32.dp)
         ) {
-            Icon(Icons.Default.Remove, contentDescription = "Smanji broj učesnika")
+            Icon(
+                imageVector = Icons.Default.Remove,
+                contentDescription = "Smanji broj učesnika",
+                tint = if (count > min) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+            )
         }
 
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.titleMedium
-        )
+        AnimatedContent(targetState = count) { targetCount ->
+            Text(
+                text = targetCount.toString(),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(32.dp),
+                textAlign = TextAlign.Center
+            )
+        }
 
         IconButton(
             onClick = { if (count < max) onCountChange(count + 1) },
-            enabled = count < max
+            enabled = count < max,
+            modifier = Modifier.size(32.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Povećaj broj učesnika")
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Povećaj broj učesnika",
+                tint = if (count < max) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+            )
         }
 
-        IconButton(onClick = { showInfoDialog = true }) {
+        Spacer(modifier = Modifier.weight(1f))
+
+        IconButton(
+            onClick = { showInfoDialog = true },
+            modifier = Modifier.size(24.dp)
+        ) {
             Icon(
                 Icons.Default.Info,
                 contentDescription = "Informacije o veličini grupe",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.primary
             )
         }
     }

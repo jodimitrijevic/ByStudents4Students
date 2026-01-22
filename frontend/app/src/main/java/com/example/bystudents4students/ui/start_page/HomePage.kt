@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.start_page
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -21,7 +22,7 @@ fun StartScreen(
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color.White
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
@@ -31,36 +32,40 @@ fun StartScreen(
             verticalArrangement = Arrangement.Center
         ) {
 
+            val isDarkTheme = isSystemInDarkTheme()
+
+            val logoRes = if (isDarkTheme) {
+                R.drawable.logodark
+            } else {
+                R.drawable.logo
+            }
 
             Image(
-                painter = painterResource(id = R.drawable.logo),
+                painter = painterResource(id = logoRes),
                 contentDescription = "ByStudents4Students logo",
-                modifier = Modifier
-                    .size(140.dp)
+                modifier = Modifier.size(140.dp)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-
 
             Text(
                 text = "ByStudents4Students",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-
             Text(
                 text = "Spoji znanje, pronađi ekipu, uči pametnije",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(40.dp))
-
 
             Button(
                 onClick = { navController.navigate("login") },
@@ -73,7 +78,6 @@ fun StartScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-
 
             OutlinedButton(
                 onClick = { navController.navigate("emailRegistration") },
