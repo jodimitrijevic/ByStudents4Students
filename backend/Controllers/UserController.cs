@@ -82,10 +82,10 @@ namespace backend.Controllers
         [HttpGet("{userId}/recommended")]
         public async Task<IActionResult> GetRecommendations(int userId)
         {
-            try 
+            try
             {
                 var recommendations = await _service.GetRecommendedUsersAsync(userId);
-                
+
                 if (recommendations == null || !recommendations.Any())
                     return NotFound("Nema dostupnih preporuka.");
 
@@ -98,7 +98,7 @@ namespace backend.Controllers
         }
 
         [HttpPost("{id}/recommended/filter")]
-        public async Task<IActionResult> FilterRecommendedUsers(int id,[FromBody] RecommendedUserFilterDto filters)
+        public async Task<IActionResult> FilterRecommendedUsers(int id, [FromBody] RecommendedUserFilterDto filters)
         {
             var users = await _service
                 .GetFilteredRecommendedUsersAsync(id, filters);
@@ -106,6 +106,18 @@ namespace backend.Controllers
             return Ok(users);
         }
 
+        // NOVI ENDPOINT ZA PRETRAGU PO IMENU
+        [HttpGet("search")]
+        public async Task<IActionResult> SearchUsersByName(
+            [FromQuery] int currentUserId,
+            [FromQuery] string query)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+                return BadRequest("Query parametar je obavezan.");
+
+            var users = await _service.SearchUsersByNameAsync(currentUserId, query);
+            return Ok(users);
+        }
 
         [HttpGet("{userId}/blocked")]
         public async Task<IActionResult> GetBlockedUsers(int userId)
@@ -170,8 +182,9 @@ namespace backend.Controllers
             var response = await _service.GetRankedPartnersAsync(currentUserId, activityTypeId, interestId, gender, meetingId);
             return Ok(response);
         }
+
         [HttpPut("{id}/activity-status")]
-        public async Task<IActionResult> UpdateStatus(int id,UserStatusUpdateDto dto)
+        public async Task<IActionResult> UpdateStatus(int id, UserStatusUpdateDto dto)
         {
             await _service.UpdateActivityStatusAsync(id, dto);
             return NoContent();

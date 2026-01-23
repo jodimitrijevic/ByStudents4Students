@@ -310,4 +310,12 @@ class UserRepositoryImpl @Inject constructor(
             throw Exception("Greška pri ažuriranju statusa aktivnosti: ${response.code()} ${response.message()}")
         }
     }
+    override suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser> {
+        return try {
+            apiService.searchUsersByName(userId, query)
+        } catch (e: Exception) {
+            Log.e("UserRepository", "Greška pri pretrazi: ${e.message}")
+            throw Exception("Greška pri pretrazi korisnika", e)
+        }
+    }
 }

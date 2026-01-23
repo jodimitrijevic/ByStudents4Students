@@ -7,6 +7,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -34,6 +37,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
     val meetingFilters by sharedMeetingFilterViewModel.filters.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
 
     LaunchedEffect(navBackStackEntry, filters, meetingFilters) {
         viewModel.setFilters(filters)
@@ -102,8 +106,6 @@ fun HomeScreen(
                         }
                     }
                 },
-                //onFilterClick = onFilterClick,
-                //onNotificationsClick =   { navController.navigate("notifications") },
                 onMapClick = { navController.navigate(AppDestinations.MAP_ROUTE) }
             )
         },
@@ -142,16 +144,15 @@ fun HomeScreen(
                         onClick = { viewModel.setActiveTab(HomeTab.RECOMMENDED) },
                         text = {
                             Text("Preporučeni korisnici",
-                            style = if (uiState.activeTab == HomeTab.RECOMMENDED)
-                                MaterialTheme.typography.titleMedium
-                            else
-                                MaterialTheme.typography.titleSmall)}
+                                style = if (uiState.activeTab == HomeTab.RECOMMENDED)
+                                    MaterialTheme.typography.titleMedium
+                                else
+                                    MaterialTheme.typography.titleSmall)}
                     )
                     Tab(
                         selected = uiState.activeTab == HomeTab.PUBLIC_MEETINGS,
                         onClick = {
                             viewModel.setActiveTab(HomeTab.PUBLIC_MEETINGS)
-                            //viewModel.loadRecommendedMeetings()
                         },
                         text = { Text("Javni sastanci",
                             style = if (uiState.activeTab == HomeTab.PUBLIC_MEETINGS)
@@ -162,7 +163,52 @@ fun HomeScreen(
                     )
                 }
             }
-            Box(modifier = Modifier.weight(1f).padding(top=12.dp)) {
+
+            // SEARCH POLJE - prikazuje se samo na RECOMMENDED tabu
+            if (uiState.activeTab == HomeTab.RECOMMENDED) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(28.dp)
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.setSearchQuery(it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Pretraži korisnike po imenu...") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.clearSearch() }) {
+                                    Icon(
+                                        Icons.Default.Clear,
+                                        contentDescription = "Clear search",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                        ),
+                        singleLine = true,
+                        shape = RoundedCornerShape(28.dp)
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
                 if(uiState.isLoading){
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }else{

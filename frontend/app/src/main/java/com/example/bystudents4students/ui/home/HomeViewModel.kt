@@ -35,16 +35,17 @@ class HomeViewModel @Inject constructor(
     private val _meetingFilters = MutableStateFlow<RecommendedMeetingFilter?>(null)
     val meetingFiltersFlow: StateFlow<RecommendedMeetingFilter?> = _meetingFilters
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery
+
     private var currentUserId: Int = -1
 
-     init {
-         initializeUserId()
-         if(currentUserId != -1)
-         {
-             loadCurrentUser()
-             //observeFilters()
-             //observeMeetingFilters()
-         }
+    init {
+        initializeUserId()
+        if(currentUserId != -1)
+        {
+            loadCurrentUser()
+        }
         else{
             _uiState.update { it.copy(errorMessage = "Korisnik nije prijavljen") }
         }
@@ -58,34 +59,61 @@ class HomeViewModel @Inject constructor(
         _meetingFilters.value = filters
     }
 
-    private fun initializeUserId() {
-        val savedUserId = tokenManager.getUserId()
-        Log.d("HomeViewModel", "ID uspešno postavljen: $savedUserId")
-        if (savedUserId != -1) {
-            this.currentUserId = savedUserId
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+        if (query.isNotEmpty()) {
+            searchUsers(query)
+        } else {
+            // Ako je search prazan, vrati se na normalno stanje
+            val currentFilters = _filters.value
+            if (currentFilters != null) {
+                loadFilteredRecommendedUsers(currentFilters)
+            } else {
+                loadRecommendedUsers()
+            }
         }
     }
-    private fun observeFilters() {
+
+    fun clearSearch() {
+        _searchQuery.value = ""
+        val currentFilters = _filters.value
+        if (currentFilters != null) {
+            loadFilteredRecommendedUsers(currentFilters)
+        } else {
+            loadRecommendedUsers()
+        }
+    }
+
+    private fun searchUsers(query: String) {
         viewModelScope.launch {
-            _filters.collectLatest { currentFilters ->
-                if (currentFilters != null) {
-                    loadFilteredRecommendedUsers(filters = currentFilters)
-                } else {
-                    loadRecommendedUsers()
+            _uiState.update { it.copy(isLoading = true, recommendedUsers = emptyList(), errorMessage = null) }
+
+            try {
+                val users = userRepository.searchUsersByName(currentUserId, query)
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedUsers = users,
+                        errorMessage = if (users.isEmpty()) "Nema korisnika sa tim imenom." else null
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        recommendedUsers = emptyList(),
+                        errorMessage = e.message ?: "Greška pri pretrazi korisnika"
+                    )
                 }
             }
         }
     }
 
-    private fun observeMeetingFilters() {
-        viewModelScope.launch {
-            _meetingFilters.collectLatest { filters ->
-                if (filters != null) {
-                    loadFilteredRecommendedMeetings(filters)
-                } else {
-                    loadRecommendedMeetings()
-                }
-            }
+    private fun initializeUserId() {
+        val savedUserId = tokenManager.getUserId()
+        Log.d("HomeViewModel", "ID uspešno postavljen: $savedUserId")
+        if (savedUserId != -1) {
+            this.currentUserId = savedUserId
         }
     }
 
@@ -184,6 +212,7 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
     fun loadFilteredRecommendedMeetings(filters: RecommendedMeetingFilter) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, recommendedMeetings = emptyList(), errorMessage = null) }

@@ -129,4 +129,10 @@ interface ApiService {
         @Path("id") userId: Int,
         @Body statusUpdate: UserStatusUpdateDto
     ): Response<Unit>
+
+    @GET("User/search")
+    suspend fun searchUsersByName(
+        @Query("currentUserId") currentUserId: Int,
+        @Query("query") query: String
+    ): List<RecommendedUser>
 }
