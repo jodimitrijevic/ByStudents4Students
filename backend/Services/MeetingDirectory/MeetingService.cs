@@ -409,7 +409,7 @@ namespace backend.Services.MeetingDirectory
             await _repository.AddUserToPrivateMeetingNavigationAsync(meetingId, userId);
 
 
-            //await NotifyUserToJoinChatGroupAsync(userId, meetingId);
+            await NotifyUserToJoinChatGroupAsync(userId, meetingId);
         }
 
         private async Task NotifyUserToJoinChatGroupAsync(int userId, int meetingId)
