@@ -7,6 +7,7 @@ import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
+import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MapViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val meetingRepository: MeetingRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MapUiState())
@@ -114,6 +116,20 @@ class MapViewModel @Inject constructor(
     fun hideUserList() {
         _uiState.update {
             it.copy(showUserList = false)
+        }
+    }
+    fun sendInvites(meetingId: Int, userIds: List<Int>, onComplete: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                val result = meetingRepository.inviteUsers(meetingId, userIds)
+                _uiState.update { it.copy(isLoading = false) }
+                onComplete(result.isSuccess)
+            } catch (e: Exception) {
+                Log.e("MapViewModel", "Greška pri slanju invite-a", e)
+                _uiState.update { it.copy(isLoading = false) }
+                onComplete(false)
+            }
         }
     }
 }

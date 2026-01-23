@@ -3,6 +3,7 @@ package com.example.bystudents4students.ui.map
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Paint
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.*
@@ -33,6 +35,7 @@ import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.filter_page.SharedFilterViewModel
+import com.example.bystudents4students.ui.navigation.AppDestinations
 import com.google.android.gms.location.LocationServices
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -47,11 +50,20 @@ fun MapScreen(
     navController: NavController,
     sharedFilterViewModel: SharedFilterViewModel,
     onUserClick: (Int) -> Unit,
-    viewModel: MapViewModel = hiltViewModel()
+    viewModel: MapViewModel = hiltViewModel(),
+    isInviteMode: Boolean = false,
+    meetingId: Int? = null,
+    activityTypeId: Int = -1,
+    interestId: Int = -1,
+    gender: String = "Svi",
+    maxParticipants: Int = 2
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
+
+    val selectedUsers = remember { mutableStateListOf<Int>() }
+    val slotsToFill = if (isInviteMode) (maxParticipants - 1).coerceAtLeast(1) else 0
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -70,6 +82,7 @@ fun MapScreen(
             getCurrentLocation(context) { lat, lon ->
                 viewModel.setLocation(lat, lon)
                 viewModel.setFilters(filters)
+                viewModel.saveCurrentLocation()
                 viewModel.loadNearbyUsers()
             }
         }
@@ -82,6 +95,7 @@ fun MapScreen(
             getCurrentLocation(context) { lat, lon ->
                 viewModel.setLocation(lat, lon)
                 viewModel.setFilters(filters)
+                viewModel.saveCurrentLocation()
                 viewModel.loadNearbyUsers()
             }
         } else {
@@ -99,7 +113,7 @@ fun MapScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mapa") },
+                title = { Text(if (isInviteMode) "Pozovi korisnike" else "Mapa") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Nazad")
@@ -107,7 +121,52 @@ fun MapScreen(
                 }
             )
         },
-        bottomBar = { BottomBar(navController) }
+        bottomBar = {
+            if (isInviteMode && meetingId != null) {
+                Surface(
+                    tonalElevation = 8.dp,
+                    shadowElevation = 8.dp,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Button(
+                        onClick = {
+                            viewModel.sendInvites(
+                                meetingId = meetingId,
+                                userIds = selectedUsers.toList()
+                            ) { success ->
+                                if (success) {
+                                    Toast.makeText(context, "Zahtevi su uspešno poslati!", Toast.LENGTH_SHORT).show()
+                                    navController.navigate(AppDestinations.HOME_ROUTE) {
+                                        popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
+                                    }
+                                } else {
+                                    Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        enabled = selectedUsers.isNotEmpty() && selectedUsers.size <= slotsToFill && !uiState.isLoading,
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Pošalji zahtev ${selectedUsers.size}/$slotsToFill")
+                        }
+                    }
+                }
+            } else {
+                BottomBar(navController)
+            }
+        }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -145,7 +204,17 @@ fun MapScreen(
                     longitude = uiState.currentLongitude!!,
                     nearbyUsers = uiState.nearbyUsers,
                     onMarkerClick = { userId ->
-                        onUserClick(userId)
+                        if (isInviteMode) {
+                             if (selectedUsers.contains(userId)) {
+                                 selectedUsers.remove(userId)
+                             } else {
+                                 if (selectedUsers.size < slotsToFill) {
+                                     selectedUsers.add(userId)
+                                 }
+                             }
+                        } else {
+                            onUserClick(userId)
+                        }
                     },
                     onMapReady = { mapView ->
                         currentMapView = mapView
@@ -158,7 +227,6 @@ fun MapScreen(
                             viewModel.setLocation(lat, lon)
                             viewModel.loadNearbyUsers()
                             viewModel.saveCurrentLocation()
-
                             currentMapView?.controller?.animateTo(GeoPoint(lat, lon))
                         }
                     },
@@ -174,14 +242,19 @@ fun MapScreen(
                         onClick = { viewModel.toggleUserList() },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 80.dp)
+                            .padding(bottom = if (isInviteMode) 80.dp else 16.dp)
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
-                        Text("${uiState.nearbyUsers.size} korisnika u blizini")
+                        Text(
+                            if (isInviteMode)
+                                "${uiState.nearbyUsers.size} korisnika za pozivanje"
+                            else
+                                "${uiState.nearbyUsers.size} korisnika u blizini"
+                        )
                     }
                 }
 
@@ -190,9 +263,21 @@ fun MapScreen(
                         users = uiState.nearbyUsers,
                         onDismiss = { viewModel.hideUserList() },
                         onUserClick = { userId ->
-                            viewModel.hideUserList()
-                            onUserClick(userId)
-                        }
+                            if (isInviteMode) {
+                                if (selectedUsers.contains(userId)) {
+                                    selectedUsers.remove(userId)
+                                } else {
+                                    if (selectedUsers.size < slotsToFill) {
+                                        selectedUsers.add(userId)
+                                    }
+                                }
+                            } else {
+                                viewModel.hideUserList()
+                                onUserClick(userId)
+                            }
+                        },
+                        isInviteMode = isInviteMode,
+                        selectedUsers = selectedUsers
                     )
                 }
             } else if (uiState.isLoading) {
@@ -241,20 +326,10 @@ fun OpenStreetMapView(
                     2000.0
                 )
 
-                fillPaint.color = android.graphics.Color.argb(
-                    51,
-                    135,
-                    206,
-                    250
-                )
+                fillPaint.color = android.graphics.Color.argb(51, 135, 206, 250)
                 fillPaint.style = Paint.Style.FILL
 
-                outlinePaint.color = android.graphics.Color.argb(
-                    128,
-                    100,
-                    149,
-                    237
-                )
+                outlinePaint.color = android.graphics.Color.argb(128, 100, 149, 237)
                 outlinePaint.strokeWidth = 3f
                 outlinePaint.style = Paint.Style.STROKE
             }
@@ -290,7 +365,9 @@ fun OpenStreetMapView(
 fun NearbyUsersBottomSheet(
     users: List<NearbyUser>,
     onDismiss: () -> Unit,
-    onUserClick: (Int) -> Unit
+    onUserClick: (Int) -> Unit,
+    isInviteMode: Boolean = false,
+    selectedUsers: List<Int> = emptyList()
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -302,7 +379,7 @@ fun NearbyUsersBottomSheet(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Korisnici u blizini",
+                text = if (isInviteMode) "Pozovi korisnike" else "Korisnici u blizini",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -313,7 +390,9 @@ fun NearbyUsersBottomSheet(
                 items(users) { user ->
                     NearbyUserItem(
                         user = user,
-                        onClick = { onUserClick(user.id) }
+                        onClick = { onUserClick(user.id) },
+                        isInviteMode = isInviteMode,
+                        isSelected = selectedUsers.contains(user.id)
                     )
                 }
             }
@@ -324,7 +403,9 @@ fun NearbyUsersBottomSheet(
 @Composable
 fun NearbyUserItem(
     user: NearbyUser,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isInviteMode: Boolean = false,
+    isSelected: Boolean = false
 ) {
     Card(
         modifier = Modifier
@@ -388,11 +469,18 @@ fun NearbyUserItem(
                 }
             }
 
-            Button(
-                onClick = onClick,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text("Detalji")
+            if (isInviteMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = null
+                )
+            } else {
+                Button(
+                    onClick = onClick,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text("Detalji")
+                }
             }
         }
     }
