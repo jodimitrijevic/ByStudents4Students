@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -205,13 +206,13 @@ fun MapScreen(
                     nearbyUsers = uiState.nearbyUsers,
                     onMarkerClick = { userId ->
                         if (isInviteMode) {
-                             if (selectedUsers.contains(userId)) {
-                                 selectedUsers.remove(userId)
-                             } else {
-                                 if (selectedUsers.size < slotsToFill) {
-                                     selectedUsers.add(userId)
-                                 }
-                             }
+                            if (selectedUsers.contains(userId)) {
+                                selectedUsers.remove(userId)
+                            } else {
+                                if (selectedUsers.size < slotsToFill) {
+                                    selectedUsers.add(userId)
+                                }
+                            }
                         } else {
                             onUserClick(userId)
                         }
@@ -407,6 +408,11 @@ fun NearbyUserItem(
     isInviteMode: Boolean = false,
     isSelected: Boolean = false
 ) {
+    val baseUrl = "http://10.0.2.2:5049"
+    val fullImageUrl = user.profileImage?.let {
+        if (it.startsWith("http")) it else "$baseUrl$it"
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -420,15 +426,32 @@ fun NearbyUserItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = user.profileImage ?: "",
-                contentDescription = null,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color.LightGray),
-                contentScale = ContentScale.Crop
-            )
+            if (fullImageUrl != null) {
+                AsyncImage(
+                    model = fullImageUrl,
+                    contentDescription = "Profilna slika",
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFBBDEFB)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFBBDEFB)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 
