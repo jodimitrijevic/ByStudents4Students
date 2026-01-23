@@ -452,5 +452,34 @@ namespace backend.Services.UserDirectory
 
             await _repository.UpdateAsync(user);
         }
+        public async Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query)
+        {
+            var currentUser = await _repository.GetByIdAsync(currentUserId);
+            if (currentUser == null)
+                return new List<RecommendedUserDto>();
+
+            var users = await _repository.SearchUsersByNameAsync(currentUserId, query);
+
+            if (!users.Any())
+                return new List<RecommendedUserDto>();
+
+            var result = new List<RecommendedUserDto>();
+            foreach (var user in users)
+            {
+                var dto = _mapper.Map<RecommendedUserDto>(user);
+                dto.MatchScore = CalculateMatchScore(user, currentUser);
+
+                if (!string.IsNullOrWhiteSpace(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                {
+                    dto.ProfileImage = _baseUrl.TrimEnd('/') + dto.ProfileImage;
+                }
+
+                result.Add(dto);
+            }
+
+            return result
+                .OrderByDescending(r => r.MatchScore)
+                .ToList();
+        }
     }
 }

@@ -87,15 +87,27 @@ namespace backend.Repository.UserDirectory
 
         public async Task<List<User>> GetFilteredUsersAsync(int currentUserId, RecommendedUserFilterDto filters)
         {
+            var currentUser = await _context.Users
+                .Include(u => u.BlockedUsers)
+                .Include(u => u.BlockerUsers)
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+            if (currentUser == null)
+                return new List<User>();
+
+            var idsToExclude = currentUser.BlockedUsers.Select(b => b.Id)
+                .Concat(currentUser.BlockerUsers.Select(b => b.Id))
+                .ToList();
+
+            idsToExclude.Add(currentUserId); 
 
             var query = _context.Users
                 .Include(u => u.Faculty).ThenInclude(f => f.City)
                 .Include(u => u.University)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Interests)
-                .Where(u => u.Id != currentUserId && u.Activated)
+                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
                 .AsQueryable();
-
 
             if (filters.CityId.HasValue)
             {
@@ -146,7 +158,6 @@ namespace backend.Repository.UserDirectory
                 query = query.Where(u =>
                     u.Interests.Any(i =>
                         filters.ActivityTypeInterestIds.Contains(i.Id)));
-
             }
 
             return await query.ToListAsync();
@@ -227,21 +238,29 @@ namespace backend.Repository.UserDirectory
         }
 
         public async Task<List<User>> GetUsersInRadiusAsync(
-            int currentUserId,
-            double latitude,
-            double longitude,
-            double radiusKm,
-            RecommendedUserFilterDto? filters)
+        int currentUserId,
+        double latitude,
+        double longitude,
+        double radiusKm,
+        RecommendedUserFilterDto? filters)
         {
             var current = await _context.Users
                 .Include(u => u.Interests)
                 .Include(u => u.Faculty)
                     .ThenInclude(f => f.City)
                 .Include(u => u.StudyProgram)
+                .Include(u => u.BlockedUsers)      
+                .Include(u => u.BlockerUsers)      
                 .FirstOrDefaultAsync(u => u.Id == currentUserId);
 
             if (current == null)
                 return new List<User>();
+
+            var idsToExclude = current.BlockedUsers.Select(b => b.Id)
+                .Concat(current.BlockerUsers.Select(b => b.Id))
+                .ToList();
+
+            idsToExclude.Add(currentUserId);
 
             var query = _context.Users
                 .Include(u => u.Faculty)
@@ -249,7 +268,7 @@ namespace backend.Repository.UserDirectory
                 .Include(u => u.University)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Interests)
-                .Where(u => u.Id != currentUserId && u.Activated)
+                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
                 .Where(u => u.Latitude != null && u.Longitude != null)
                 .AsQueryable();
 
@@ -307,6 +326,39 @@ namespace backend.Repository.UserDirectory
             }
 
             return await query.ToListAsync();
+        }
+        public async Task<List<User>> SearchUsersByNameAsync(int currentUserId, string query)
+        {
+            var currentUser = await _context.Users
+                .Include(u => u.BlockedUsers)
+                .Include(u => u.BlockerUsers)
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+
+            if (currentUser == null)
+                return new List<User>();
+
+            var idsToExclude = currentUser.BlockedUsers.Select(b => b.Id)
+                .Concat(currentUser.BlockerUsers.Select(b => b.Id))
+                .ToList();
+
+            idsToExclude.Add(currentUserId);
+
+            var normalizedQuery = query.Trim().ToLower();
+
+            return await _context.Users
+                .Include(u => u.Interests)
+                .Include(u => u.Faculty)
+                    .ThenInclude(f => f.City)
+                .Include(u => u.University)
+                .Include(u => u.StudyProgram)
+                .Where(u => u.Activated && !idsToExclude.Contains(u.Id))
+                .Where(u =>
+                    (u.FirstName != null && u.FirstName.ToLower().Contains(normalizedQuery)) ||
+                    (u.LastName != null && u.LastName.ToLower().Contains(normalizedQuery)) ||
+                    (u.FirstName != null && u.LastName != null &&
+                     (u.FirstName + " " + u.LastName).ToLower().Contains(normalizedQuery))
+                )
+                .ToListAsync();
         }
     }
 }
