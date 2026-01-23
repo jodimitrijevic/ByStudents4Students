@@ -2,14 +2,16 @@ package com.example.bystudents4students.ui.meeting_update
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,8 +34,11 @@ import com.example.bystudents4students.ui.common.DatePickerBox
 import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.TimePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
+import com.example.bystudents4students.ui.meeting_creation.GenderSelector
+import com.example.bystudents4students.ui.meeting_creation.GroupTypeSelector
 import com.example.bystudents4students.ui.meeting_creation.UnifiedCardSection
-import com.example.bystudents4students.ui.navigation.AppDestinations
+import com.example.bystudents4students.ui.my_profile.ReadOnlyField
+import com.example.bystudents4students.ui.navigation.AppDestinations.manageParticipantsRouteWithArg
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,13 +60,10 @@ fun EditMeetingScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Izmena sastanka") },
+                title = { Text("Izmena sastanka", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Nazad"
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Nazad")
                     }
                 }
             )
@@ -73,55 +75,35 @@ fun EditMeetingScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(scrollState)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
-            UnifiedCardSection(
-                title = "Osnovni podaci",
-                icon = Icons.Default.Info
-            ) {
+            UnifiedCardSection(title = "Osnovni podaci", icon = Icons.Default.Info) {
                 OutlinedTextField(
                     value = uiState.title,
                     onValueChange = viewModel::onTitleChange,
                     label = { Text("Naslov") },
                     isError = uiState.errors.containsKey("title"),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 uiState.errors["title"]?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = uiState.activityTypeName,
-                    onValueChange = {},
-                    label = { Text("Tip aktivnosti") },
-                    readOnly = true,
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                ReadOnlyField(label = "Tip aktivnosti", value = uiState.activityTypeName)
 
                 if (uiState.subjectName.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = uiState.subjectName,
-                        onValueChange = {},
-                        label = { Text("Predmet") },
-                        readOnly = true,
-                        enabled = false,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    ReadOnlyField(label = "Predmet", value = uiState.subjectName)
                 }
             }
 
-            UnifiedCardSection(
-                title = "Vreme i datum",
-                icon = Icons.Default.Schedule
-            ) {
+            UnifiedCardSection(title = "Vreme i datum", icon = Icons.Default.Schedule) {
                 DatePickerBox(
                     label = "Datum",
                     date = uiState.date,
@@ -129,77 +111,52 @@ fun EditMeetingScreen(
                     placeholderText = "Odaberite datum"
                 )
 
-                uiState.errors["date"]?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
+                Spacer(Modifier.height(12.dp))
 
-                Spacer(Modifier.height(8.dp))
-
-                TimePickerBox(
-                    label = "Vreme od",
-                    time = viewModel.getFormattedTimeForDisplay(uiState.timeFrom),
-                    onTimeSelected = viewModel::onTimeFromChange,
-                    placeholderText = "Odaberite vreme od"
-                )
-
-                uiState.errors["timeFrom"]?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                TimePickerBox(
-                    label = "Vreme do",
-                    time = viewModel.getFormattedTimeForDisplay(uiState.timeTo),
-                    onTimeSelected = viewModel::onTimeToChange,
-                    placeholderText = "Odaberite vreme do"
-                )
-
-                uiState.errors["timeTo"]?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        TimePickerBox(
+                            label = "Vreme od",
+                            time = viewModel.getFormattedTimeForDisplay(uiState.timeFrom),
+                            onTimeSelected = viewModel::onTimeFromChange,
+                            placeholderText = "00:00"
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        TimePickerBox(
+                            label = "Vreme do",
+                            time = viewModel.getFormattedTimeForDisplay(uiState.timeTo),
+                            onTimeSelected = viewModel::onTimeToChange,
+                            placeholderText = "00:00"
+                        )
+                    }
                 }
             }
 
-            UnifiedCardSection(
-                title = "Način sastanka",
-                icon = Icons.Default.Public
-            ) {
+            UnifiedCardSection(title = "Način sastanka", icon = Icons.Default.Public) {
                 MeetingModeToggle(
                     isOnline = uiState.isOnline,
                     onModeChange = viewModel::setIsOnline
                 )
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
 
                 val isLocationValid by viewModel.isLocationValid.collectAsState()
 
                 OutlinedTextField(
                     value = uiState.location.orEmpty(),
                     onValueChange = viewModel::setLocation,
-                    label = {
-                        Text(
-                            if (uiState.isOnline)
-                                "Link za onlajn sastanak"
-                            else
-                                "Lokacija sastanka"
-                        )
-                    },
+                    label = { Text(if (uiState.isOnline) "Link za sastanak" else "Lokacija") },
                     isError = uiState.isOnline && !isLocationValid,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
                 )
-
-                if (uiState.isOnline && !isLocationValid) {
-                    Text(
-                        "Uneti link nije validan",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
             }
 
-            UnifiedCardSection(
-                title = "Detalji sastanka",
-                icon = Icons.Default.Settings
-            ) {
+            UnifiedCardSection(title = "Detalji sastanka", icon = Icons.Default.Settings) {
                 DropdownSelector(
                     label = "Tip sastanka",
                     selectedValue = uiState.type,
@@ -207,20 +164,17 @@ fun EditMeetingScreen(
                     onValueSelected = viewModel::onTypeChange
                 )
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
 
-                DropdownSelector(
-                    label = "Tip grupe",
-                    selectedValue = uiState.groupType,
-                    options = listOf("1-na-1", "Mala grupa", "Velika grupa"),
-                    onValueSelected = viewModel::onGroupTypeChange
+                Text("Tip grupe", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(4.dp))
+                GroupTypeSelector(
+                    selectedGroupType = uiState.groupType,
+                    onGroupTypeSelected = viewModel::onGroupTypeChange
                 )
 
-                Spacer(Modifier.height(8.dp))
-
-                if (uiState.groupType == "1-na-1") {
-                    Text("Broj učesnika: 2")
-                } else {
+                if (uiState.groupType != "1-na-1") {
+                    Spacer(Modifier.height(12.dp))
                     ParticipantCountStepper(
                         count = uiState.participantCount,
                         groupType = uiState.groupType,
@@ -228,53 +182,49 @@ fun EditMeetingScreen(
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(16.dp))
 
-                DropdownSelector(
-                    label = "Pol",
-                    selectedValue = uiState.gender,
-                    options = listOf("Muški", "Ženski", "Neodređeno"),
-                    onValueSelected = viewModel::onGenderChange
+                Text("Preferirani pol", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(4.dp))
+                GenderSelector(
+                    selectedGender = uiState.gender,
+                    onGenderSelected = viewModel::onGenderChange
                 )
             }
 
-            UnifiedCardSection(
-                title = "Učesnici",
-                icon = Icons.Default.Group
-            ) {
-                if (uiState.isParticipantsLoading) {
-                    CircularProgressIndicator()
-                } else if (uiState.participants.isEmpty()) {
-                    Text("Nema učesnika")
-                } else {
-                    uiState.participants.forEach {
-                        ParticipantRow(
-                            participant = it,
-                            isAdmin = it.userId == uiState.adminUserId,
-                            onRemoveClick = {
-                                viewModel.removeParticipant(meetingId, it.userId)
-                            }
-                        )
-                    }
-                }
-            }
-
-
-            UnifiedCardSection(
-                title = "Zahtevi za učestvovanje",
-                icon = Icons.Default.MarkEmailUnread
-            ) {
-                if (uiState.isRequestsLoading) {
-                    CircularProgressIndicator()
-                } else if (uiState.requests.isEmpty()) {
-                    Text("Nema zahteva")
-                } else {
-                    uiState.requests.forEach {
-                        ParticipantRow(
-                            participant = it,
-                            onRemoveClick = {
-                                viewModel.removeRequest(meetingId, it.userId)
-                            }
+            UnifiedCardSection(title = "Učesnici i zahtevi", icon = Icons.Default.Group) {
+                Card(
+                    onClick = {
+                        navController.navigate(manageParticipantsRouteWithArg(meetingId))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Upravljaj učesnicima sastanka",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${uiState.participants.size} učesnika · ${uiState.requests.size} zahteva",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -286,24 +236,20 @@ fun EditMeetingScreen(
                 onClick = {
                     viewModel.updateMeeting(
                         onSuccess = {
-                            val detailsRoute = AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
-
-                            navController.navigate(detailsRoute) {
-                                popUpTo(AppDestinations.EDIT_MEETING_ROUTE) {
-                                    inclusive = true
-                                }
-                                launchSingleTop = true
-                            }
+                            navController.popBackStack()
                         }
                     )
                 },
-                enabled = !uiState.isLoading && uiState.errors.isEmpty(),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ){
+                enabled = !uiState.isLoading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
                 if (uiState.isLoading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                 } else {
-                    Text("Sačuvaj promene")
+                    Text("Sačuvaj promene", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -319,6 +265,7 @@ fun DropdownSelector(
     onValueSelected: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val basePrimary = MaterialTheme.colorScheme.primary
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -332,27 +279,37 @@ fun DropdownSelector(
             readOnly = true,
             modifier = Modifier
                 .menuAnchor()
-                .fillMaxWidth()
-                .clickable { expanded = !expanded },
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
             trailingIcon = {
-                IconButton(
-                    onClick = { expanded = !expanded }
-                ) {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            }
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = basePrimary,
+                unfocusedBorderColor = basePrimary.copy(alpha = 0.3f),
+                focusedLabelColor = basePrimary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         )
+
         ExposedDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = {
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    },
                     onClick = {
                         onValueSelected(option)
                         expanded = false
-                    }
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                 )
             }
         }

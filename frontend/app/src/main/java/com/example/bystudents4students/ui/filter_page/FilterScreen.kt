@@ -220,11 +220,11 @@ fun FilterScreen(
                         onClick = { viewModel.resetFilters() },
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp),
+                            .height(52.dp),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
                     ) {
-                        Text("Poništi sve", fontWeight = FontWeight.Bold)
+                        Text("Poništi sve", fontWeight = FontWeight.SemiBold)
                     }
 
                     Button(
@@ -235,8 +235,8 @@ fun FilterScreen(
                             navController.popBackStack()
                         },
                         modifier = Modifier
-                            .weight(2f)
-                            .height(56.dp),
+                            .weight(1f)
+                            .height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -246,7 +246,7 @@ fun FilterScreen(
                         Text(
                             text = "Primeni filtere",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }

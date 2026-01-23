@@ -3,6 +3,9 @@ package com.example.bystudents4students.ui.profile_creation
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,13 +16,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
@@ -57,6 +67,7 @@ fun ProfileCreationScreen(
     val context = LocalContext.current
     val isStudyLevelSelected = uiState.studyLevel.isNotBlank()
     val isStudyProgramSelected = uiState.selectedStudyProgramId != 0
+
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -113,13 +124,18 @@ fun ProfileCreationScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
-                    .navigationBarsPadding()
+                    .navigationBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 uiState.generalErrorMessage?.let {
                     Text(
                         text = it,
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        textAlign = TextAlign.Center
                     )
                 }
 
@@ -127,7 +143,11 @@ fun ProfileCreationScreen(
                     Text(
                         text = it,
                         color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        textAlign = TextAlign.Center
                     )
                 }
 
@@ -162,7 +182,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
 
@@ -170,9 +190,8 @@ fun ProfileCreationScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
+                        IconWithCircleBackground(
+                            icon = Icons.Default.Info,
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -191,22 +210,6 @@ fun ProfileCreationScreen(
                             isValidatingImage = uiState.isValidatingImage,
                             imageValidationError = uiState.imageValidationError
                         )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        if (uiState.hasSubmittedAttempt && uiState.profileImageUri == null) {
-                            Text(
-                                text = "Profilna slika je obavezna",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        } else {
-                            Text(
-                                text = "Dodajte profilnu sliku kako bi vas drugi lakše prepoznali",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
 
                         Spacer(modifier = Modifier.height(6.dp))
 
@@ -246,14 +249,9 @@ fun ProfileCreationScreen(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        DropdownField(
-                            label = "Pol",
-                            options = uiState.genders,
-                            selectedOption = uiState.gender,
-                            onSelect = { viewModel.setGender(it) },
-                            enabled = true,
-                            showErrorMessage = genderError != null,
-                            errorMessage = genderError ?: ""
+                        GenderChipSelector(
+                            selectedGender = uiState.gender,
+                            onGenderSelected = { viewModel.setGender(it) }
                         )
                     }
                 }
@@ -264,7 +262,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
 
@@ -272,9 +270,8 @@ fun ProfileCreationScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.School,
-                            contentDescription = null,
+                        IconWithCircleBackground(
+                            icon = Icons.Default.School,
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -322,7 +319,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
 
@@ -330,9 +327,8 @@ fun ProfileCreationScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Circle,
-                            contentDescription = null,
+                        IconWithCircleBackground(
+                            icon = Icons.Default.Circle,
                             tint = when (uiState.userStatus) {
                                 "Dostupan za učenje" -> Color(0xFF1E88E5)
                                 "Dostupan za kafu/druženje" -> Color(0xFF2E7D32)
@@ -356,14 +352,10 @@ fun ProfileCreationScreen(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
 
-                    DropdownField(
-                        label = "Status",
-                        options = uiState.availableStatuses,
-                        selectedOption = uiState.userStatus,
-                        onSelect = { viewModel.setStatus(it) },
-                        enabled = true,
-                        showErrorMessage = statusError != null,
-                        errorMessage = statusError ?: ""
+                    StatusSelector(
+                        selectedStatus = uiState.userStatus,
+                        statuses = uiState.availableStatuses,
+                        onStatusSelected = { viewModel.setStatus(it) }
                     )
                 }
             }
@@ -373,7 +365,7 @@ fun ProfileCreationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
 
@@ -381,9 +373,8 @@ fun ProfileCreationScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Interests,
-                            contentDescription = null,
+                        IconWithCircleBackground(
+                            icon = Icons.Default.Interests,
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -416,13 +407,37 @@ fun ProfileCreationScreen(
 }
 
 @Composable
+fun IconWithCircleBackground(
+    icon: ImageVector,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(38.dp)
+            .background(
+                color = tint.copy(alpha = 0.12f),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
 fun ProfileImagePicker(
     imageUri: Uri?,
     onPickImage: () -> Unit,
     onRemoveImage: () -> Unit,
     isValidatingImage: Boolean = false,
     imageValidationError: String? = null,
-    hasSubmittedAttempt: Boolean = false  // ДОДАТО: Нови параметар
+    hasSubmittedAttempt: Boolean = false
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -518,7 +533,7 @@ fun ProfileImagePicker(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Порука о валидацији
+
         when {
             imageValidationError != null -> {
                 Text(
@@ -536,7 +551,7 @@ fun ProfileImagePicker(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            imageUri == null && hasSubmittedAttempt -> {  // ИЗМЕЊЕНО: Користи параметар
+            imageUri == null && hasSubmittedAttempt -> {
                 Text(
                     text = "Profilna slika je obavezna",
                     color = MaterialTheme.colorScheme.error,
@@ -784,7 +799,9 @@ fun CreateProfileInterestsCard(
     val showError = selectedInterests.isEmpty()
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -793,7 +810,7 @@ fun CreateProfileInterestsCard(
                 color = if (showError) MaterialTheme.colorScheme.error else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
-    ){
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             categories.forEach { category ->
                 Text(
@@ -808,15 +825,192 @@ fun CreateProfileInterestsCard(
                 FlowRow(
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    category.interests.forEach { interest ->
+                    category.interests.forEachIndexed { index, interest ->
                         TogglableChip(
                             text = interest.name,
                             isSelected = selectedInterests.contains(interest.id),
                             onClick = { onToggle(interest.id) }
                         )
+                        if (index < category.interests.lastIndex) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+fun StatusSelector(
+    selectedStatus: String,
+    statuses: List<String>,
+    onStatusSelected: (String) -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        statuses.forEach { status ->
+            StatusChip(
+                text = status,
+                isSelected = selectedStatus == status,
+                onClick = { onStatusSelected(status) }
+            )
+        }
+    }
+}
+
+@Composable
+fun StatusChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val statusColor = when (text) {
+        "Dostupan za učenje" -> Color(0xFF1E88E5)
+        "Dostupan za kafu/druženje" -> Color(0xFF2E7D32)
+        "Nedostupan" -> Color(0xFFC62828)
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    val statusIcons = mapOf(
+        "Dostupan za učenje" to Icons.Default.School,
+        "Dostupan za kafu/druženje" to Icons.Default.Chat,
+        "Nedostupan" to Icons.Default.Block
+    )
+
+    val icon = statusIcons[text]
+
+    Surface(
+        color = if (isSelected) statusColor else statusColor.copy(alpha = 0.12f),
+        contentColor = if (isSelected) Color.White else statusColor,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .animateContentSize()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (isSelected) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+
+            Text(
+                text = text,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GenderChipSelector(
+    selectedGender: String,
+    onGenderSelected: (String) -> Unit
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+
+        GenderChip(
+            text = "Muško",
+            isSelected = selectedGender == "Muško",
+            onClick = { onGenderSelected("Muško") },
+            selectedIcon = Icons.Default.Male
+        )
+
+        GenderChip(
+            text = "Žensko",
+            isSelected = selectedGender == "Žensko",
+            onClick = { onGenderSelected("Žensko") },
+            selectedIcon = Icons.Default.Female
+        )
+
+        GenderChip(
+            text = "Nije bitno",
+            isSelected = selectedGender == "Nije bitno",
+            onClick = { onGenderSelected("Nije bitno") },
+            selectedIcon = Icons.Default.Remove
+        )
+    }
+}
+
+@Composable
+fun GenderChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    selectedIcon: ImageVector
+) {
+    val containerColor by animateColorAsState(
+        if (isSelected)
+            MaterialTheme.colorScheme.primaryContainer
+        else
+            MaterialTheme.colorScheme.surfaceVariant
+    )
+
+    val contentColor by animateColorAsState(
+        if (isSelected)
+            MaterialTheme.colorScheme.onPrimaryContainer
+        else
+            MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        tonalElevation = if (isSelected) 2.dp else 0.dp,
+        modifier = Modifier.animateContentSize()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = selectedIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                color = contentColor
+            )
         }
     }
 }

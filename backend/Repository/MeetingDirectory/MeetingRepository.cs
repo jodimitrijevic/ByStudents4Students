@@ -180,7 +180,7 @@ namespace backend.Repository.MeetingDirectory
 
             return true;
         }
-        public IQueryable<Meeting> GetOpenMeetingsExcludingUser(int userId)
+        public IQueryable<Meeting> GetOpenMeetingsExcludingUserQuery(int userId)
         {
             var nowDate = DateOnly.FromDateTime(DateTime.Now);
             var nowTime = TimeOnly.FromDateTime(DateTime.Now);
@@ -200,7 +200,7 @@ namespace backend.Repository.MeetingDirectory
         }
         public async Task<List<Meeting>> GetOpenMeetingsExcludingUserAsync(int userId)
         {
-            return await GetOpenMeetingsExcludingUser(userId).ToListAsync();
+            return await GetOpenMeetingsExcludingUserQuery(userId).ToListAsync();
         }
         public async Task<bool> InviteUsersToMeetingAsync(int meetingId, List<int> userIds)
         {
@@ -301,6 +301,43 @@ namespace backend.Repository.MeetingDirectory
             meeting.UsersNavigation.Add(userToAdd);
 
             await _context.SaveChangesAsync();
+        }
+        public async Task AddUserToPrivateMeetingNavigationAsync(int meetingId, int userId)
+        {
+            Console.WriteLine($"[DEBUG] AddUserToPrivateMeetingNavigationAsync called. meetingId={meetingId}, userId={userId}");
+
+            var meeting = await _context.Meetings
+               .Include(m => m.UsersNavigation)
+               .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+            Console.WriteLine($"[DEBUG] Meeting found: {meeting != null}");
+            if (meeting != null)
+                Console.WriteLine($"[DEBUG] Meeting.Type = '{meeting.Type}'");
+
+            if (meeting == null)
+            {
+                throw new Exception("Sastanak nije pronađen.");
+            }
+
+            if (meeting.Type != "Privatni sastanak")
+            {
+                throw new InvalidOperationException("Možete poslati zahtev samo ukoliko je sastanak privatan");
+            }
+
+            if (meeting.UsersNavigation.Any(u => u.Id == userId))
+            {
+                return;
+            }
+
+            var userToAdd = new User { Id = userId };
+
+            _context.Users.Attach(userToAdd);
+
+            meeting.UsersNavigation.Add(userToAdd);
+            Console.WriteLine($"[DEBUG] User {userId} dodan u privatni sastanak {meetingId}");
+
+            await _context.SaveChangesAsync();
+            Console.WriteLine($"[DEBUG] SaveChangesAsync uspešno izvršen.");
         }
     }
 }

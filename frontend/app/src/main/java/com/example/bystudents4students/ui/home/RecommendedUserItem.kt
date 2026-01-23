@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import coil.compose.rememberAsyncImagePainter
+import com.example.bystudents4students.ui.user_profile.statusToIcon
 
 @Composable
 fun RecommendedUserItem(
@@ -74,30 +75,35 @@ fun RecommendedUserItem(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                Text(
+                    text = user.facultyName,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                Surface(
-                    color = statusToColor(user.status).copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                val statusColor = statusToColor(user.status)
+                user.status?.let { status ->
+                    val icon = statusToIcon(status)
+                    Surface(
+                        color = statusColor.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(16.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(statusToColor(user.status), shape = CircleShape)
-                        )
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        Text(
-                            text = user.status ?: "N/A",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusToColor(user.status)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            icon?.let {
+                                Icon(it, contentDescription = null, tint = statusColor, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = status,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = statusColor
+                            )
+                        }
                     }
                 }
             }
@@ -105,9 +111,13 @@ fun RecommendedUserItem(
             FilledTonalButton(
                 onClick = { onUserClick(user.userId) },
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
-                Text("Detalji",style = MaterialTheme.typography.labelMedium)
+                Text("Detalji", style = MaterialTheme.typography.labelMedium)
             }
         }
     }

@@ -13,15 +13,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -31,6 +34,7 @@ import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.DatePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
 import com.example.bystudents4students.ui.navigation.AppDestinations
+import androidx.compose.foundation.shape.CircleShape
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,21 +48,7 @@ fun CreateMeetingScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Kreiraj sastanak") },
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            navController.navigate(AppDestinations.HOME_ROUTE) {
-                                popUpTo(navController.graph.startDestinationId) {
-                                    inclusive = true
-                                }
-                                launchSingleTop = true
-                            }
-                        }
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
-                    }
-                }
+                title = { Text("Kreiraj sastanak") }
             )
         },
         bottomBar = {
@@ -70,7 +60,7 @@ fun CreateMeetingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -135,6 +125,11 @@ fun CreateMeetingContent(
         }
 
         return Pair(timeErr, dateErr)
+    }
+
+    LaunchedEffect(Unit)
+    {
+        viewModel.resetForm()
     }
 
     LaunchedEffect(uiState.timeFrom, uiState.timeTo, uiState.date) {
@@ -292,7 +287,7 @@ fun CreateMeetingContent(
                 val displayAcademicInterest = uiState.selectedAcademicInterest?.name.orEmpty()
 
                 UnifiedDropdownField(
-                    label = "Uža oblast interesovanja *",
+                    label = "Uža oblast interesovanja",
                     options = uiState.academicInterests.map { it.name },
                     selectedOption = displayAcademicInterest,
                     enabled = uiState.selectedSubject != null && !uiState.isLoadingAcademicInterests,
@@ -347,19 +342,25 @@ fun CreateMeetingContent(
             title = "Grupa",
             icon = Icons.Default.Group
         ) {
-            UnifiedDropdownField(
-                label = "Tip grupe",
-                options = uiState.groupTypes,
-                selectedOption = displayGroupType,
-                onSelect = viewModel::selectGroupType
+            Text(
+                text = "Tip grupe",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            GroupTypeSelector(
+                selectedGroupType = uiState.selectedGroupType,
+                onGroupTypeSelected = viewModel::selectGroupType
             )
 
-            if (
-                uiState.selectedGroupType == "Mala grupa" ||
-                uiState.selectedGroupType == "Velika grupa"
-            ) {
-                Text("Broj učesnika")
-
+            if (uiState.selectedGroupType == "Mala grupa" || uiState.selectedGroupType == "Velika grupa") {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Broj učesnika",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
                 ParticipantCountStepper(
                     count = uiState.participantCount,
                     groupType = uiState.selectedGroupType,
@@ -367,11 +368,17 @@ fun CreateMeetingContent(
                 )
             }
 
-            UnifiedDropdownField(
-                label = "Preferirani pol",
-                options = uiState.genderOptions,
-                selectedOption = displayGender,
-                onSelect = viewModel::selectGender
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Preferirani pol",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            GenderSelector(
+                selectedGender = uiState.selectedGender,
+                onGenderSelected = viewModel::selectGender
             )
         }
 
@@ -379,29 +386,36 @@ fun CreateMeetingContent(
             title = "Vreme sastanka",
             icon = Icons.Default.Schedule
         ) {
-            TimePickerBox(
-                label = "Vreme od",
-                time = uiState.timeFrom,
-                onTimeSelected = viewModel::setTimeFrom,
-                placeholderText = "Odaberite vreme od"
-            )
-            if (timeError != null) {
-                Text(
-                    text = timeError ?: "",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 16.dp)
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    TimePickerBox(
+                        label = "Vreme od",
+                        time = uiState.timeFrom,
+                        onTimeSelected = viewModel::setTimeFrom,
+                        placeholderText = "Odaberite vreme od"
+                    )
+                    if (timeError != null) {
+                        Text(
+                            text = timeError ?: "",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    TimePickerBox(
+                        label = "Vreme do",
+                        time = uiState.timeTo,
+                        onTimeSelected = viewModel::setTimeTo,
+                        placeholderText = "Odaberite vreme do"
+                    )
+                }
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            TimePickerBox(
-                label = "Vreme do",
-                time = uiState.timeTo,
-                onTimeSelected = viewModel::setTimeTo,
-                placeholderText = "Odaberite vreme do"
-            )
 
             Spacer(Modifier.height(12.dp))
 
@@ -422,61 +436,71 @@ fun CreateMeetingContent(
         }
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
-
     Spacer(modifier = Modifier.height(8.dp))
 
-    Button(
-        onClick = {
-            errorMessage = null
-            successMessage = null
-            if (isFormValid) {
-                viewModel.createMeeting(
-                    onSuccess = { meetingId ->
-                        val activityTypeId = uiState.selectedActivityType?.id ?: 0
-                        val interestId = uiState.selectedAcademicInterest?.id ?: 0
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Button(
+            onClick = {
+                errorMessage = null
+                successMessage = null
+                if (isFormValid) {
+                    viewModel.createMeeting(
+                        onSuccess = { meetingId ->
+                            val activityTypeId = uiState.selectedActivityType?.id ?: 0
+                            val interestId = uiState.selectedAcademicInterest?.id ?: 0
 
-                        val genderParam = if (uiState.selectedGender.isBlank())
-                            "Nije bitno"
-                        else
-                            uiState.selectedGender
+                            val genderParam = if (uiState.selectedGender.isBlank())
+                                "Nije bitno"
+                            else
+                                uiState.selectedGender
 
-                        val maxParticipants = uiState.participantCount
+                            val maxParticipants = uiState.participantCount
 
-                        navController.navigate(
-                            AppDestinations.recommendUsersRouteWithArgs(
-                                meetingId = meetingId,
-                                activityTypeId = activityTypeId,
-                                interestId = interestId,
-                                gender = genderParam,
-                                maxParticipants = maxParticipants
-                            )
-                        ) {
-                            popUpTo(AppDestinations.CREATE_MEETING_ROUTE) { inclusive = true }
+                            navController.navigate(
+                                AppDestinations.recommendUsersRouteWithArgs(
+                                    meetingId = meetingId,
+                                    activityTypeId = activityTypeId,
+                                    interestId = interestId,
+                                    gender = genderParam,
+                                    maxParticipants = maxParticipants
+                                )
+                            ) {
+                                popUpTo(AppDestinations.CREATE_MEETING_ROUTE) { inclusive = true }
+                            }
+                        },
+                        onError = { error ->
+                            errorMessage = error
                         }
-                    },
-                    onError = { error ->
-                        errorMessage = error
-                    }
+                    )
+                } else {
+                    errorMessage = "Molimo popunite sva obavezna polja ispravno."
+                }
+            },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                disabledContainerColor = MaterialTheme.colorScheme.primary
+            ),
+            modifier = Modifier
+                .padding(horizontal = 48.dp)
+                .height(48.dp),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp
                 )
             } else {
-                errorMessage = "Molimo popunite sva obavezna polja ispravno."
+                Text(
+                    text = "Kreiraj sastanak",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
-        },
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            disabledContainerColor = MaterialTheme.colorScheme.primary
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        if (uiState.isLoading) {
-            CircularProgressIndicator(
-                color = Color.White,
-                modifier = Modifier.size(24.dp),
-                strokeWidth = 2.dp
-            )
-        } else {
-            Text("Kreiraj sastanak")
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
@@ -508,7 +532,7 @@ fun UnifiedCardSection(
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
 
@@ -516,12 +540,25 @@ fun UnifiedCardSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(bottom = 12.dp)
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint
-                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
                 Spacer(modifier = Modifier.width(8.dp))
+
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium
@@ -582,6 +619,97 @@ fun UnifiedDropdownField(
                         onSelect(option)
                         expanded = false
                     }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun GenderSelector(
+    selectedGender: String?,
+    onGenderSelected: (String) -> Unit
+) {
+    val options = listOf("Muško", "Žensko", "Nije bitno")
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .background(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(4.dp)
+    ) {
+        options.forEach { option ->
+            val isSelected = selectedGender == option
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (isSelected)
+                            MaterialTheme.colorScheme.primary
+                        else Color.Transparent
+                    )
+                    .clickable { onGenderSelected(option) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = option,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isSelected)
+                        MaterialTheme.colorScheme.onPrimary
+                    else
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+@Composable
+fun GroupTypeSelector(
+    selectedGroupType: String?,
+    onGroupTypeSelected: (String) -> Unit
+) {
+    val options = listOf("1-na-1", "Mala grupa", "Velika grupa")
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .background(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(4.dp)
+    ) {
+        options.forEach { option ->
+            val isSelected = selectedGroupType == option
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (isSelected)
+                            MaterialTheme.colorScheme.primary
+                        else Color.Transparent
+                    )
+                    .clickable { onGroupTypeSelected(option) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = option,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isSelected)
+                        MaterialTheme.colorScheme.onPrimary
+                    else
+                        MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

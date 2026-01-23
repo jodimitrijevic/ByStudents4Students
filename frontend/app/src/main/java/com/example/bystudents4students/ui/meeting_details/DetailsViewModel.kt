@@ -13,6 +13,7 @@ import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.NotificationRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UserRepository
+import com.example.bystudents4students.ui.meeting_update.MeetingUpdateUiState
 import com.example.bystudents4students.ui.navigation.MEETING_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,9 @@ class DetailsViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(DetailsUiState())
+    val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
 
     private val meetingId: Int = checkNotNull(savedStateHandle[MEETING_ID_ARG])
     val currentUserId: Int = tokenManager.getUserId()
@@ -87,8 +91,12 @@ class DetailsViewModel @Inject constructor(
                 _adminProfile.value = admin
 
                 val participantsResult = meetingRepository.getMeetingParticipants(meetingId).getOrNull() ?: emptyList()
-                val filteredParticipants = participantsResult.filter { it.userId != meetingDetails.userId }
-                _participants.value = filteredParticipants
+               // val filteredParticipants = participantsResult.filter { it.userId != meetingDetails.userId }
+               // _participants.value = filteredParticipants
+
+                _uiState.value = _uiState.value.copy(
+                    participants = participantsResult,
+                    error = null)
 
                 val interestResult = interestRepository.getInterestById(meetingDetails.activityTypeId)
                 _interestName.value = interestResult.getOrNull()?.name ?: "Nepoznat tip aktivnosti"
@@ -203,26 +211,52 @@ class DetailsViewModel @Inject constructor(
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
-            val removeRequestResult = meetingRepository.removeRequest(meetingId, currentUserId)
-
-            if (removeRequestResult.isSuccess) {
-                meetingRepository.joinPublicMeeting(meetingId)
-                    .onSuccess {
-                        if (notificationId != -1) {
-                            notificationRepository.deleteNotification(notificationId)
-                                .onSuccess { Log.d("DetailsVM", "Notifikacija obrisana nakon prihvatanja") }
-                                .onFailure { Log.e("DetailsVM", "Greška pri brisanju nakon prihvatanja") }
+            Log.d("DetailsVM", "Accepting invitation for meetingId: $meetingId")
+                val meetingDetail = meetingRepository.getMeetingDetails(meetingId)
+                if(meetingDetail.type == "Javni sastanak")
+                {
+                    meetingRepository.joinPublicMeeting(meetingId)
+                        .onSuccess {
+                            if (notificationId != -1) {
+                                notificationRepository.deleteNotification(notificationId)
+                                    .onSuccess { Log.d("DetailsVM", "Notifikacija obrisana nakon prihvatanja") }
+                                    .onFailure { Log.e("DetailsVM", "Greška pri brisanju nakon prihvatanja") }
+                            }
+                            meetingRepository.removeRequest(meetingId, currentUserId)
+                            loadMeetingDetails()
+                            onSuccess()
                         }
+                        .onFailure { error ->
+                            onError(error.message ?: "Greška pri ulasku na sastanak")
+                        }
+                }
+                else {
+                    meetingRepository.joinPrivateMeeting(meetingId)
+                        .onSuccess {
+                            if (notificationId != -1) {
+                                notificationRepository.deleteNotification(notificationId)
+                                    .onSuccess {
+                                        Log.d(
+                                            "DetailsVM",
+                                            "Notifikacija obrisana nakon prihvatanja"
+                                        )
+                                    }
+                                    .onFailure {
+                                        Log.e(
+                                            "DetailsVM",
+                                            "Greška pri brisanju nakon prihvatanja"
+                                        )
+                                    }
+                            }
+                            meetingRepository.removeRequest(meetingId, currentUserId)
+                            loadMeetingDetails()
+                            onSuccess()
+                        }
+                        .onFailure { error ->
+                            onError(error.message ?: "Greška pri ulasku na sastanak")
+                        }
+                }
 
-                        loadMeetingDetails()
-                        onSuccess()
-                    }
-                    .onFailure { error ->
-                        onError(error.message ?: "Greška pri ulasku na sastanak")
-                    }
-            } else {
-                onError("Greška pri obradi zahteva za poziv.")
-            }
         }
     }
 }

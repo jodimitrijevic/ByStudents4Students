@@ -537,4 +537,14 @@ class CreateMeetingViewModel @Inject constructor(
     fun selectAcademicInterest(interest: Interest?) {
         _uiState.update { it.copy(selectedAcademicInterest = interest) }
     }
+
+    fun resetForm() {
+        _uiState.update {
+            CreateMeetingUiState(
+                userId = tokenManager.getUserId()
+            )
+        }
+        _isLocationValid.value = true
+        loadActivityTypes()
+    }
 }

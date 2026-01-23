@@ -163,6 +163,31 @@ namespace backend.Controllers
                 return NotFound(new { message = ex.Message });
             }
         }
+        [HttpPost("join-private/{meetingId}")]
+        public async Task<IActionResult> JoinPrivateMeeting(int meetingId)
+        {
+            Console.WriteLine($"[DEBUG] JoinPrivateMeeting endpoint called. meetingId={meetingId}");
+            try
+            {
+                await _service.AddUserToPrivateMeetingNavigationAsync(meetingId);
+                return Ok(new { message = "Uspešno ste se pridružili privatnom sastanku." });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("[DEBUG] UnauthorizedAccessException");
+                return Unauthorized();
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"[DEBUG] InvalidOperationException: {ex.Message}");
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DEBUG] Exception: {ex.Message}");
+                return NotFound(new { message = ex.Message });
+            }
+        }
         [HttpPost("invite")]
         public async Task<IActionResult> InviteUsers([FromBody] InviteRequest request)
         {

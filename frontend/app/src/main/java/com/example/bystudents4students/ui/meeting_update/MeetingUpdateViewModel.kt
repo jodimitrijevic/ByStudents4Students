@@ -4,10 +4,12 @@ import android.util.Log
 import android.webkit.URLUtil
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.MeetingUpdateDto
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
+import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +21,10 @@ import javax.inject.Inject
 class UpdateMeetingViewModel @Inject constructor(
     private val repository: MeetingRepository,
     private val subjectRepository: SubjectRepository,
-    private val interestRepository: InterestRepository
+    private val interestRepository: InterestRepository,
+    private val userRepository: UserRepository,
+    private val meetingRepository: MeetingRepository,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MeetingUpdateUiState())
@@ -27,6 +32,8 @@ class UpdateMeetingViewModel @Inject constructor(
 
     private val _isLocationValid = MutableStateFlow(true)
     val isLocationValid: StateFlow<Boolean> = _isLocationValid
+
+    val currentUserId: Int = tokenManager.getUserId()
 
     fun loadMeeting(meetingId: Int) {
         viewModelScope.launch {
@@ -39,9 +46,9 @@ class UpdateMeetingViewModel @Inject constructor(
                     val activityTypeId = meeting.activityTypeId
                     val subjectId = meeting.subjectId
 
-                    val interestName = activityTypeId?.let {
+                    val interestName = activityTypeId.let {
                         interestRepository.getInterestById(it).getOrNull()?.name ?: ""
-                    } ?: ""
+                    }
 
                     val subjectResult = subjectId?.let { subjectRepository.getSubjectById(it) }
                     val subject = subjectResult?.getOrNull()
@@ -65,8 +72,10 @@ class UpdateMeetingViewModel @Inject constructor(
                         subjectName = subject?.name ?: "",
                         isLoading = false,
                         errors = emptyMap(),
-                        adminUserId = meeting.userId
+                        adminUserId = meeting.userId,
+                        activityTypeId = meeting.activityTypeId
                     )
+                    Log.d("UpdateMeetingVM", "Loaded meeting: activityTypeId=${activityTypeId}, interestId=${subjectId}, participantCount=${meeting.participantCount}")
 
                     validateLocation(isOnline, location)
 
@@ -177,16 +186,6 @@ class UpdateMeetingViewModel @Inject constructor(
     fun onGenderChange(newGender: String) {
         _uiState.value = _uiState.value.copy(gender = newGender)
         clearErrorIfValid("gender", newGender.isNotBlank())
-    }
-
-    fun clearMessages() {
-        _uiState.value = _uiState.value.copy(errorMessage = null, successMessage = null)
-    }
-
-    private fun addError(field: String, message: String) {
-        val newErrors = _uiState.value.errors.toMutableMap()
-        newErrors[field] = message
-        _uiState.value = _uiState.value.copy(errors = newErrors)
     }
 
     private fun clearErrorIfValid(field: String, isValid: Boolean) {

@@ -157,7 +157,7 @@ namespace backend.Services.UserDirectory
             }
 
             return result
-                .Where(r => r.MatchScore >= 40)
+                .Where(r => r.MatchScore > 0)
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
         }
@@ -189,38 +189,35 @@ namespace backend.Services.UserDirectory
 
         public async Task<List<RecommendedUserDto>> GetFilteredRecommendedUsersAsync(int userId, RecommendedUserFilterDto filters)
         {
-            var recommendedUsers = await GetRecommendedUsersAsync(userId);
+            var current = await _repository.GetByIdAsync(userId);
+            if (current == null)
+                return new List<RecommendedUserDto>();
 
-            var filteredResult = recommendedUsers.AsQueryable();
+            var users = await _repository.GetFilteredUsersAsync(userId, filters);
 
-            if (filters.CityId.HasValue)
-                filteredResult = filteredResult.Where(u => u.CityId == filters.CityId);
+            var rankedUsers = users
+                .Select(u => new
+                {
+                    User = u,
+                    Score = CalculateMatchScore(u, current)
+                })
+                .Where(x => x.Score >= 0)              
+                .OrderByDescending(x => x.Score)
+                .Select(x => x.User)
+                .ToList();
 
-            if (filters.UniversityId.HasValue)
-                filteredResult = filteredResult.Where(u => u.UniversityId == filters.UniversityId);
-
-            if (filters.FacultyId.HasValue)
-                filteredResult = filteredResult.Where(u => u.FacultyId == filters.FacultyId);
-
-            if (filters.StudyProgramId.HasValue)
-                filteredResult = filteredResult.Where(u => u.StudyProgramId == filters.StudyProgramId);
-
-            if (!string.IsNullOrEmpty(filters.Gender))
-                filteredResult = filteredResult.Where(u => u.Gender == filters.Gender);
-
-            if (filters.StudyYear.HasValue)
-                filteredResult = filteredResult.Where(u => u.StudyYear == filters.StudyYear);
-
-            if (!string.IsNullOrEmpty(filters.StudyLevel))
-                filteredResult = filteredResult.Where(u => u.StudyLevel == filters.StudyLevel);
-
-            if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Any())
-            {
-                filteredResult = filteredResult.Where(u =>
-                    u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id) && i.InterestCategoryId == 2));
-            }
-
-            return filteredResult.ToList();
+            return rankedUsers
+                .Select(u =>
+                {
+                    var dto = _mapper.Map<RecommendedUserDto>(u);
+                    dto.MatchScore = CalculateMatchScore(u, current);
+                    if (!string.IsNullOrWhiteSpace(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
+                    {
+                        dto.ProfileImage = _baseUrl.TrimEnd('/') + dto.ProfileImage;
+                    }
+                    return dto;
+                })
+                .ToList();
         }
 
 

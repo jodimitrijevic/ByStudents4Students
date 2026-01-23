@@ -84,6 +84,11 @@ interface MeetingApi {
         @Path("meetingId") meetingId: Int
     ): Response<Unit>
 
+    @POST("Meeting/join-private/{meetingId}")
+    suspend fun joinPrivateMeeting(
+        @Path("meetingId") meetingId: Int
+    ): Response<Unit>
+
     @GET("Meeting/is-user-member/{meetingId}")
     suspend fun isUserMember(
         @Path("meetingId") meetingId: Int

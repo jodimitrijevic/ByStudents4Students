@@ -137,6 +137,27 @@ class MeetingRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+    override suspend fun joinPrivateMeeting(meetingId: Int): Result<Unit> {
+        return try {
+            val response = apiService.joinPrivateMeeting(meetingId)
+
+            if (response.isSuccessful) {
+                Log.d("MeetingRepo", "JoinPrivateMeeting SUCCESS for meetingId: $meetingId")
+                Result.success(Unit)
+            } else {
+                val errorBody = response.errorBody()?.string() ?: "Prazno telo odgovora"
+                Log.e(
+                    "MeetingRepo",
+                    "JoinPrivateMeeting FAILED: HTTP ${response.code()} for meetingId: $meetingId. ErrorBody: $errorBody"
+                )
+
+                Result.failure(Exception("Neuspešna prijava: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Log.e("MeetingRepo", "Exception in joinPrivateMeeting: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
     override suspend fun inviteUsers(meetingId: Int, userIds: List<Int>): Result<Unit> {
         return try {
             val response = apiService.inviteUsers(InviteRequest(meetingId, userIds))

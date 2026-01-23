@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.meeting_update
 
 import com.example.bystudents4students.data.model.MeetingParticipantDto
+import com.example.bystudents4students.data.model.RecommendedUser
 
 data class MeetingUpdateUiState(
     val id: Int = 0,
@@ -30,7 +31,13 @@ data class MeetingUpdateUiState(
     val isRequestsLoading: Boolean = false,
     val requestError: String? = null,
 
-
     val errors: Map<String, String> = emptyMap(),
-    val adminUserId: Int? = null
+    val adminUserId: Int? = null,
+
+    val invitationSuggestions: List<RecommendedUser> = emptyList(),
+    val isInvitationsLoading: Boolean = false,
+    val invitationError: String? = null,
+
+    val activityTypeId: Int = 0,
+    val interestId: Int? = null
 )

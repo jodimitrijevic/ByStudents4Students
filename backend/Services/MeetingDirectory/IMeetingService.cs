@@ -28,5 +28,6 @@ namespace backend.Services.MeetingDirectory
         Task<bool> IsUserMeetingMemberAsync(int meetingId);
         Task AddUserToPublicMeetingNavigationAsync(int meetingId);
         Task<bool> InviteUsersAsync(InviteRequest request);
+        Task AddUserToPrivateMeetingNavigationAsync(int meetingId);
     }
 }

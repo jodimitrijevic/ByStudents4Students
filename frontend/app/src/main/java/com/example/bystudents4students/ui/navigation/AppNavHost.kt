@@ -47,6 +47,7 @@ import com.example.bystudents4students.ui.user_profile.UserProfileScreen
 import com.example.bystudents4students.ui.user_profile.UserProfileViewModel
 import com.example.bystudents4students.ui.map.MapScreen
 import com.example.bystudents4students.ui.recommended_users.RecommendUsersScreen
+import com.example.bystudents4students.ui.meeting_update.ManageParticipantsScreen
 
 @SuppressLint("UnrememberedGetBackStackEntry")
 @RequiresApi(Build.VERSION_CODES.O)
@@ -210,7 +211,8 @@ fun AppNavHost(
 
             UserProfileScreen(
                 onNavigateBack = { navController.popBackStack() },
-                viewModel = viewModel
+                viewModel = viewModel,
+                navController = navController
             )
         }
 
@@ -248,9 +250,10 @@ fun AppNavHost(
                 fromNotification = fromNotification,
                 notificationId = notificationId,
                 onEditClick = { meetingId ->
-                    navController.navigate(
-                        AppDestinations.editMeetingRouteWithArg(meetingId)
-                    )
+                    navController.navigate(AppDestinations.editMeetingRouteWithArg(meetingId))
+                },
+                onParticipantClick = { userId ->
+                    navController.navigate(AppDestinations.userProfileRouteWithArg(userId))
                 }
             )
         }
@@ -378,6 +381,17 @@ fun AppNavHost(
                 interestId = interestId,
                 gender = gender,
                 maxParticipants = maxParticipants
+            )
+        }
+
+        composable(
+            route = AppDestinations.MANAGE_PARTICIPANTS_ROUTE,
+            arguments = listOf(navArgument("meetingId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val meetingId = backStackEntry.arguments?.getInt("meetingId") ?: 0
+            ManageParticipantsScreen(
+                meetingId = meetingId,
+                navController = navController
             )
         }
     }
