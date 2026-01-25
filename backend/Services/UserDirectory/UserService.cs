@@ -327,7 +327,9 @@ namespace backend.Services.UserDirectory
                         Id = user.Id,
                         FirstName = user.FirstName ?? "",
                         LastName = user.LastName ?? "",
-                        ProfileImage = user.ProfileImage,
+                        ProfileImage = !string.IsNullOrEmpty(user.ProfileImage) && !user.ProfileImage.StartsWith("http")
+                            ? _baseUrl.TrimEnd('/') + user.ProfileImage
+                            : user.ProfileImage,
                         Latitude = user.Latitude.Value,
                         Longitude = user.Longitude.Value,
                         DistanceKm = Math.Round(distance, 2),
