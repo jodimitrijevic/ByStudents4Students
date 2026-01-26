@@ -121,13 +121,4 @@ class StatisticsViewModel @Inject constructor(
             }
         }
     }
-
-    private fun getActivityTypeName(activityTypeId: Int): String {
-        return when (activityTypeId) {
-            1 -> "Kafa"
-            2 -> "Učenje"
-            3 -> "Druženje"
-            else -> "Nepoznato"
-        }
-    }
 }
