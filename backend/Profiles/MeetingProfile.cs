@@ -25,6 +25,11 @@ namespace backend.Profiles
 
             CreateMap<Meeting, MeetingViewDTO>();
             CreateMap<Meeting, RecommendedMeetingDto>();
+            CreateMap<Meeting, MeetingHistoryDetailsDto>()
+                .ForMember(dest => dest.Subject,
+                    opt => opt.MapFrom(src => src.Subject != null ? src.Subject.Name : null))
+                .ForMember(dest => dest.ActivityTypeId, opt => opt.MapFrom(src => src.ActivityTypeId))
+                .ForMember(dest => dest.ActivityTypeName, opt => opt.Ignore());
         }
     }
 }

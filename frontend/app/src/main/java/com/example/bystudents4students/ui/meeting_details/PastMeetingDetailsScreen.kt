@@ -103,12 +103,11 @@ fun PastMeetingDetailsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                // ✅ Prikaži activityTypeName umesto type
-//                                StatusBadge(
-//                                    icon = getActivityIcon(details.activityTypeName ?: ""),
-//                                    text = details.activityTypeName ?: "Opšte"
-//                                )
-                                StatusBadge(icon = Icons.Default.Groups, text = details.groupType)  // ✅ Prikaži groupType
+                                StatusBadge(
+                                    icon = getActivityIcon(details.activityTypeName ?: ""),
+                                    text = details.activityTypeName ?: "Opšte"
+                                )
+                                StatusBadge(icon = Icons.Default.Groups, text = details.groupType)
                             }
                         }
                     }
