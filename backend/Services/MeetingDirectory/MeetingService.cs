@@ -155,7 +155,7 @@ namespace backend.Services.MeetingDirectory
         {
             var user = await _context.Users
                 .Include(u => u.Interests)
-                .Include(u => u.Meetings)
+                .Include(u => u.BlockedUsers)
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null)
@@ -163,6 +163,17 @@ namespace backend.Services.MeetingDirectory
 
             var openMeetings = await _repository.GetOpenMeetingsExcludingUserAsync(userId);
             if (!openMeetings.Any()) return new List<RecommendedMeetingDto>();
+
+            var filteredMeetings = openMeetings
+                .Where(m =>
+                    m.UsersNavigation.All(u => !user.BlockedUsers.Contains(u)) &&
+                    m.UsersNavigation.Count < m.ParticipantCount           
+                )
+                .ToList();
+
+
+            if (!filteredMeetings.Any())
+                return new List<RecommendedMeetingDto>();
 
             var allInterests = await _context.Interests.OrderBy(i => i.Id).Select(i => i.Id).ToListAsync();
             var allActivityTypes = await _context.InterestCategories.OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
@@ -174,7 +185,7 @@ namespace backend.Services.MeetingDirectory
                     userId = user.Id,
                     vector = CreateAiVector(user, allInterests, allActivityTypes)
                 },
-                candidates = openMeetings.Select(m => new UserVectorModel
+                candidates = filteredMeetings.Select(m => new UserVectorModel
                 {
                     userId = m.Id,
                     vector = CreateMeetingVector(m, allInterests,allActivityTypes)
@@ -194,7 +205,7 @@ namespace backend.Services.MeetingDirectory
             catch (Exception ex) { Console.WriteLine($"AI Server Error (Meetings): {ex.Message}"); }
 
             var result = new List<RecommendedMeetingDto>();
-            foreach (var m in openMeetings)
+            foreach (var m in filteredMeetings)
             {
                 var aiResult = aiScores.FirstOrDefault(x => x.userId == m.Id);
                 double aiScore = aiResult?.matchScore ?? 0;
@@ -221,7 +232,18 @@ namespace backend.Services.MeetingDirectory
                 });
             }
 
-            return result.Where(r => r.MatchScore > 0).OrderByDescending(r => r.MatchScore).ToList();
+            var finalResult = result.Where(r => r.MatchScore > 0)
+                        .OrderByDescending(r => r.MatchScore)
+                        .ToList();
+
+            if (!finalResult.Any())
+            {
+                finalResult = result.OrderBy(r => r.Date)
+                                    .ThenBy(r => r.TimeFrom)
+                                    .ToList();
+            }
+
+            return finalResult;
         }
 
         private List<double> CreateMeetingVector(Meeting meeting, List<int> allInterests, List<int> allActivityTypes)
