@@ -86,13 +86,13 @@ class HomeViewModel @Inject constructor(
 
     private fun searchUsers(query: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, recommendedUsers = emptyList(), errorMessage = null) }
+            _uiState.update { it.copy(isLoadingUsers = true, recommendedUsers = emptyList(), errorMessage = null) }
 
             try {
                 val users = userRepository.searchUsersByName(currentUserId, query)
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingUsers = false,
                         recommendedUsers = users,
                         errorMessage = if (users.isEmpty()) "Nema korisnika sa tim imenom." else null
                     )
@@ -100,7 +100,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingUsers = false,
                         recommendedUsers = emptyList(),
                         errorMessage = e.message ?: "Greška pri pretrazi korisnika"
                     )
@@ -131,7 +131,7 @@ class HomeViewModel @Inject constructor(
     fun loadRecommendedUsers() {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, recommendedUsers = emptyList(), errorMessage = null)
+                it.copy(isLoadingUsers = true, recommendedUsers = emptyList(), errorMessage = null)
             }
 
             try {
@@ -139,7 +139,7 @@ class HomeViewModel @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingUsers = false,
                         recommendedUsers = users,
                         errorMessage = if (users.isEmpty()) "Nema preporučenih korisnika trenutno." else null
                     )
@@ -147,7 +147,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingUsers = false,
                         recommendedUsers = emptyList(),
                         errorMessage = e.message
                             ?: "Greška pri učitavanju preporučenih korisnika"
@@ -159,20 +159,20 @@ class HomeViewModel @Inject constructor(
 
     fun loadRecommendedMeetings() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, recommendedMeetings = emptyList(), errorMessage = null) }
+            _uiState.update { it.copy(isLoadingMeetings = true, recommendedMeetings = emptyList(), errorMessage = null) }
             try {
                 Log.d("HomeViewModel", "Slanje filtera: $filters")
                 val meetings = meetingRepository.getRecommendedMeetings(currentUserId)
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingMeetings = false,
                         recommendedMeetings = meetings,
                         errorMessage = if (meetings.isEmpty()) "Nema preporučenih sastanaka." else null
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isLoading = false, recommendedMeetings = emptyList(), errorMessage = e.message ?: "Greška pri učitavanju sastanaka")
+                    it.copy(isLoadingMeetings = false, recommendedMeetings = emptyList(), errorMessage = e.message ?: "Greška pri učitavanju sastanaka")
                 }
             }
         }
@@ -187,7 +187,7 @@ class HomeViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(recommendedUsers = emptyList(), isLoading = true, errorMessage = null)
+                it.copy(recommendedUsers = emptyList(), isLoadingUsers = true, errorMessage = null)
             }
 
             try {
@@ -196,7 +196,7 @@ class HomeViewModel @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingUsers = false,
                         recommendedUsers = users,
                         errorMessage = if (users.isEmpty()) "Nema preporučenih korisnika za izabrane filtere." else null
                     )
@@ -204,7 +204,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingUsers = false,
                         recommendedUsers = emptyList(),
                         errorMessage = e.message ?: "Greška pri filtriranju"
                     )
@@ -215,13 +215,13 @@ class HomeViewModel @Inject constructor(
 
     fun loadFilteredRecommendedMeetings(filters: RecommendedMeetingFilter) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, recommendedMeetings = emptyList(), errorMessage = null) }
+            _uiState.update { it.copy(isLoadingMeetings = true, recommendedMeetings = emptyList(), errorMessage = null) }
 
             try {
                 val meetings = meetingRepository.getFilteredRecommendedMeetings(currentUserId, filters)
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingMeetings = false,
                         recommendedMeetings = meetings,
                         errorMessage = if (meetings.isEmpty()) "Nema sastanaka za izabrane filtere." else null
                     )
@@ -229,7 +229,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingMeetings = false,
                         recommendedMeetings = emptyList(),
                         errorMessage = e.message ?: "Greška pri filtriranju sastanaka"
                     )

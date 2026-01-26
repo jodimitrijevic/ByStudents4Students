@@ -5,7 +5,8 @@ import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.UserProfile
 
 data class HomeUiState(
-    val isLoading: Boolean = false,
+    val isLoadingUsers: Boolean = false,
+    val isLoadingMeetings: Boolean = false,
     val recommendedUsers: List<RecommendedUser> = emptyList(),
     val recommendedMeetings: List<RecommendedMeetingDto> = emptyList(),
     val errorMessage: String? = null,
