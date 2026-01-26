@@ -31,6 +31,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.common.DatePickerBox
+import com.example.bystudents4students.ui.common.LocationAutocompleteField
 import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.TimePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
@@ -136,6 +137,7 @@ fun EditMeetingScreen(
                 }
             }
 
+
             UnifiedCardSection(title = "Način sastanka", icon = Icons.Default.Public) {
                 MeetingModeToggle(
                     isOnline = uiState.isOnline,
@@ -146,14 +148,32 @@ fun EditMeetingScreen(
 
                 val isLocationValid by viewModel.isLocationValid.collectAsState()
 
-                OutlinedTextField(
-                    value = uiState.location.orEmpty(),
-                    onValueChange = viewModel::setLocation,
-                    label = { Text(if (uiState.isOnline) "Link za sastanak" else "Lokacija") },
-                    isError = uiState.isOnline && !isLocationValid,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
+                if (uiState.isOnline) {
+                    OutlinedTextField(
+                        value = uiState.location.orEmpty(),
+                        onValueChange = viewModel::setLocation,
+                        label = { Text("Link za sastanak") },
+                        isError = !isLocationValid,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    if (!isLocationValid && !uiState.location.isNullOrBlank()) {
+                        Text(
+                            text = "Uneti link nije validan",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                        )
+                    }
+                } else {
+                    LocationAutocompleteField(
+                        value = uiState.location.orEmpty(),
+                        onValueChange = viewModel::setLocation,
+                        label = "Lokacija sastanka",
+                        placeholder = "Unesite adresu",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             UnifiedCardSection(title = "Detalji sastanka", icon = Icons.Default.Settings) {
