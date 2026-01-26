@@ -1,24 +1,32 @@
 package com.example.bystudents4students.ui.meeting_statistics
 
+data class ActivityTypeStatistic(
+    val activityTypeName: String,
+    val count: Int
+)
+
 data class TypeStatistic(
     val typeName: String,
     val count: Int
 )
-data class SubjectStatistic(
-    val subjectName: String?,
+
+data class GenderStatistic(
+    val gender: String,
     val count: Int
 )
 
-data class MonthlyStatistic(
-    val monthName: String,
-    val groupCount: Int,
-    val individualCount: Int
+data class ParticipantFrequency(
+    val participantName: String,
+    val participantImageUrl: String?,
+    val meetingCount: Int
 )
 
 data class StatisticsUiState(
+    val activityTypeStats: List<ActivityTypeStatistic> = emptyList(),
     val typeStats: List<TypeStatistic> = emptyList(),
-    val monthlyStats: List<MonthlyStatistic> = emptyList(),
-    val subjectStats: List<SubjectStatistic> = emptyList(),
+    val genderStats: List<GenderStatistic> = emptyList(),
+    val topParticipants: List<ParticipantFrequency> = emptyList(),
+    val totalMeetings: Int = 0,
     val isLoading: Boolean = false,
     val error: String? = null
 )
