@@ -374,10 +374,10 @@ fun ReputationSectionCard(profile: UserProfile) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            ReputationRow("Komunikacija", profile.rating1)
+            ReputationRow("Kvalitet komunikacija", profile.rating1)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
 
-            ReputationRow("Pouzdanost", profile.rating2)
+            ReputationRow("Tačnost i pouzdanost", profile.rating2)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
 
             ReputationRow("Timski rad", profile.rating3)
@@ -389,19 +389,22 @@ fun ReputationSectionCard(profile: UserProfile) {
 fun ReputationRow(label: String, value: Double?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = value?.let { String.format("%.1f", it) } ?: "N/A",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        Text(
+            text = value?.let { actualValue ->
+                when (actualValue) {
+                    in 4.5..5.0 -> "Odlična"
+                    in 3.5..< 4.5 -> "Dobra"
+                    in 2.5..< 3.5 -> "Prosečna"
+                    in 1.0..< 2.5 -> "Loša"
+                    else -> "Neocenjeno"
+                }
+            } ?: "Neocenjeno",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
