@@ -147,6 +147,16 @@ namespace backend.Services.UserDirectory
 
                 var aiResult = aiScores.FirstOrDefault(x => x.userId == candidate.Id);
                 dto.MatchScore = aiResult?.matchScore ?? 0;
+                int sharedMeetingsCount = candidate.Meetings
+                    .Count(m => currentUser.Meetings.Any(um => um.Id == m.Id));
+
+                double ratingBonus = candidate.UserRatingRatedUsers
+                    .Where(r => r.RaterUserId == userId)
+                    .Sum(r => (r.CommunicationQuality +
+                               r.AccuracyAndReliability +
+                               r.TeamWork) / 15.0);
+
+                dto.MatchScore += sharedMeetingsCount * 0.5 + ratingBonus * 2;
 
                 if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
                 {
@@ -156,10 +166,19 @@ namespace backend.Services.UserDirectory
                 result.Add(dto);
             }
 
-            return result
+            var recommended = result
                 .Where(r => r.MatchScore > 0)
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
+
+            if (!recommended.Any())
+            {
+                recommended = result
+                    .OrderByDescending(r => r.MatchScore)
+                    .ToList();
+            }
+
+            return recommended;
         }
 
         private List<double> CreateAiVector(User user, List<int> allPossibleInterests, List<int> allPossibleActivityTypes)

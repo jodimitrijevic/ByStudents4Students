@@ -80,7 +80,11 @@ namespace backend.Repository.UserDirectory
                     .ThenInclude(f => f.City)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Meetings)
-                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
+                .Where(u =>
+                    u.Activated && 
+                    !idsToExclude.Contains(u.Id)&&
+                    !string.IsNullOrWhiteSpace(u.FirstName) &&
+                    !string.IsNullOrWhiteSpace(u.LastName)) 
                 .ToListAsync();
         }
 
