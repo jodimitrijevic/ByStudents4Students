@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -91,7 +92,13 @@ fun ManageParticipantsScreen(
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -118,16 +125,49 @@ fun ManageParticipantsScreen(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-            ) {
+            Box(modifier = Modifier.weight(1f)) {
                 when (selectedTab) {
                     0 -> ParticipantsList(uiState, viewModel, meetingId, navController)
-                    1 -> RequestsList(uiState, viewModel, meetingId, navController, uiState.interestId ?: 0)
+                    1 -> RequestsList(
+                        uiState,
+                        viewModel,
+                        meetingId,
+                        navController,
+                        uiState.interestId ?: 0
+                    )
                 }
             }
+
+            Button(
+                onClick = {
+                    val genderSafe = if (uiState.gender.isBlank()) "Nije bitno" else uiState.gender
+                    val encodedGender =
+                        URLEncoder.encode(genderSafe, StandardCharsets.UTF_8.toString())
+                    val route = AppDestinations.recommendUsersRouteWithArgs(
+                        meetingId,
+                        uiState.activityTypeId,
+                        uiState.interestId ?: 0,
+                        encodedGender,
+                        uiState.participantCount
+                    )
+                    navController.navigate(route)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Text(
+                    text = "Pozovi korisnike",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
         }
     }
 }
@@ -199,42 +239,6 @@ fun RequestsList(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Button(
-                onClick = {
-                    val genderSafe = if (gender.isBlank()) "Nije bitno" else gender
-                    val encodedGender = URLEncoder.encode(genderSafe, StandardCharsets.UTF_8.toString())
-                    val route = AppDestinations.recommendUsersRouteWithArgs(
-                        meetingId,
-                        activityTypeId,
-                        interestId,
-                        encodedGender,
-                        maxParticipants
-                    )
-                    Log.d("ManageParticipants", "Navigiram na rutu: $route")
-                    navController.navigate(route)
-                },
-                modifier = Modifier
-                    .padding(vertical = 22.dp)
-                    .height(34.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                contentPadding = PaddingValues(horizontal = 24.dp)
-            ) {
-                Text(
-                    text = "Pozovi korisnike",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
     }
 }
 

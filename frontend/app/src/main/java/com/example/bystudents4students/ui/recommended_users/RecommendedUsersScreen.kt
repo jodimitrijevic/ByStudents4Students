@@ -115,7 +115,7 @@ fun RecommendUsersScreen(
                         .fillMaxWidth()
                         .padding(16.dp)
                         .height(56.dp),
-                    enabled = selectedUsers.isNotEmpty() && selectedUsers.size <= slotsToFill&& !uiState.isLoading,
+                    enabled = selectedUsers.size <= slotsToFill&& !uiState.isLoading,
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary)
