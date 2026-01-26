@@ -41,6 +41,16 @@ class StatisticsViewModel @Inject constructor(
                     .map { (type, list) -> TypeStatistic(type, list.size) }
                     .sortedByDescending { it.count }
 
+                val activityTypeStats = meetings
+                    .groupBy { it.activityTypeName ?: "Nepoznato" }
+                    .map { (name, list) ->
+                        ActivityTypeStatistic(
+                            activityTypeName = name,
+                            count = list.size
+                        )
+                    }
+                    .sortedByDescending { it.count }
+
                 val genderStatsMap = mutableMapOf<String, Int>()
                 meetings.forEach { meeting ->
                     try {
@@ -93,7 +103,7 @@ class StatisticsViewModel @Inject constructor(
 
                 _uiState.update {
                     it.copy(
-                        activityTypeStats = emptyList(),
+                        activityTypeStats = activityTypeStats,
                         typeStats = typeStats,
                         genderStats = genderStats,
                         topParticipants = topParticipants,
@@ -109,6 +119,15 @@ class StatisticsViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    private fun getActivityTypeName(activityTypeId: Int): String {
+        return when (activityTypeId) {
+            1 -> "Kafa"
+            2 -> "Učenje"
+            3 -> "Druženje"
+            else -> "Nepoznato"
         }
     }
 }

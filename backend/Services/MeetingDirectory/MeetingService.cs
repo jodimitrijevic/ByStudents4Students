@@ -94,7 +94,15 @@ namespace backend.Services.MeetingDirectory
         public async Task<List<MeetingDetailsDto>> GetMeetingHistoryForUserAsync(int userId)
         {
             var meetings = await _repository.GetMeetingHistoryForUserAsync(userId);
-            return _mapper.Map<List<MeetingDetailsDto>>(meetings);
+            var dtos = _mapper.Map<List<MeetingDetailsDto>>(meetings);
+
+            foreach (var dto in dtos)
+            {
+                var interest = await _context.Interests.FindAsync(dto.ActivityTypeId);
+                dto.ActivityTypeName = interest?.Name ?? "Nepoznato";
+            }
+
+            return dtos;
         }
 
         public async Task<List<MeetingViewDTO>> GetActiveMeetingsForUserAsync(int userId)

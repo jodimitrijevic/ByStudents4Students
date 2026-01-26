@@ -16,8 +16,9 @@ namespace backend.Profiles
                     opt => opt.MapFrom(src => src.Subject != null ? src.Subject.Name : null))
                 .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
                 .ForMember(dest => dest.UserFullName, opt => opt.MapFrom(src =>
-                    src.User != null ? src.User.FirstName + " " + src.User.LastName : "Unknown"));
-
+                    src.User != null ? src.User.FirstName + " " + src.User.LastName : "Unknown"))
+                .ForMember(dest => dest.ActivityTypeId, opt => opt.MapFrom(src => src.ActivityTypeId))  
+                .ForMember(dest => dest.ActivityTypeName, opt => opt.Ignore()); 
             CreateMap<Meeting, MeetingViewUpdateDto>()
                 .ForMember(dest => dest.IsOnline, opt => opt.MapFrom(src => string.IsNullOrEmpty(src.Location)));
 
