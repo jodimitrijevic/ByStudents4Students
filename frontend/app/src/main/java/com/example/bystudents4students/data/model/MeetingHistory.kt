@@ -7,5 +7,6 @@ data class MeetingHistory(
     val type: String,
     val date: String,
     val activityTypeId: Int,
-    val activityTypeName: String?
+    val activityTypeName: String?,
+    val groupType: String  // ✅ Dodaj
 )

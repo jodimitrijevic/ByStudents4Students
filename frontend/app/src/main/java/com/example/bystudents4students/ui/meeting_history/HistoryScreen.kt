@@ -204,8 +204,7 @@ fun HistoryMeetingItem(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                 ) {
                     Text(
-                        text = if (meeting.type.equals("Privatni sastanak", ignoreCase = true))
-                            "Privatan" else "Javan",
+                        text = meeting.groupType,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
