@@ -87,9 +87,18 @@ class MainActivity : ComponentActivity() {
 
             when (type) {
                 "CHAT" -> {
-                    navController?.navigate(AppDestinations.CHAT_LIST_ROUTE) {
-                        popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
-                        launchSingleTop = true
+//                    navController?.navigate(AppDestinations.CHAT_LIST_ROUTE) {
+//                        popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
+//                        launchSingleTop = true
+//                    }
+                    val id = meetingId.toIntOrNull()
+                    if (id != null) {
+                        navController?.navigate(AppDestinations.chatRouteWithArg(id)) {
+                            popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        navController?.navigate(AppDestinations.CHAT_LIST_ROUTE)
                     }
                 }
 

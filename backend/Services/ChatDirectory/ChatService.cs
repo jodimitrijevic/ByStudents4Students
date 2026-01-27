@@ -9,6 +9,7 @@ using backend.Repository.UserDirectory;
 using backend.Services.ChatPresenceService;
 using backend.Services.NotificationDirectory;
 using backend.Services.UserDirectory;
+using MimeKit;
 using System.Text.Json;
 using static backend.DTOs.ChatDirectory.ChatDtos;
 
@@ -110,24 +111,48 @@ namespace backend.Services.ChatDirectory
             if (!await IsUserMeetingMemberAsync(userId, meetingId))
                 throw new UnauthorizedAccessException("You are not a member of this meeting");
 
+            var blocked = await _userRepository.GetBlockedUsersAsync(userId);
+            var blockers = await _userRepository.GetBlockerUsersAsync(userId);
+
+            var restrictedIds = blocked.Select(u => u.Id)
+                        .Concat(blockers.Select(u => u.Id))
+                        .ToHashSet();
+
             var totalMessages = await _chatRepository.GetTotalMessageCountAsync(meetingId);
             var messages = await _chatRepository.GetMessagesByMeetingIdAsync(meetingId, page, pageSize);
 
             var messageDtos = messages
                 .OrderBy(m => m.Timestamp)
-                .Select(c => new ChatMessageDto
-                {
-                    ID = c.Id,
-                    MeetingID = c.MeetingId,
-                    UserID = c.UserId,
-                    SenderName = $"{c.User.FirstName} {c.User.LastName}",
-                    SenderImage = string.IsNullOrEmpty(c.User.ProfileImage)
-                        ? ""
-                        : (c.User.ProfileImage.StartsWith("http")
-                            ? c.User.ProfileImage
-                            : _baseUrl.TrimEnd('/') + "/" + c.User.ProfileImage.TrimStart('/')),
-                    Text = c.Text,
-                    Timestamp = c.Timestamp
+                //.Select(c => 
+                //new ChatMessageDto
+                //{
+                //    ID = c.Id,
+                //    MeetingID = c.MeetingId,
+                //    UserID = c.UserId,
+                //    SenderName = $"{c.User.FirstName} {c.User.LastName}",
+                //    SenderImage = string.IsNullOrEmpty(c.User.ProfileImage)
+                //        ? ""
+                //        : (c.User.ProfileImage.StartsWith("http")
+                //            ? c.User.ProfileImage
+                //            : _baseUrl.TrimEnd('/') + "/" + c.User.ProfileImage.TrimStart('/')),
+                //    Text = c.Text,
+                //    Timestamp = c.Timestamp
+                //})
+                //.ToList();
+                .Select(c => {
+                    bool isRestricted = restrictedIds.Contains(c.UserId);
+                    return new ChatMessageDto
+                    {
+                        ID = c.Id,
+                        MeetingID = c.MeetingId, 
+                        UserID = c.UserId,
+                        SenderName = isRestricted ? "Blokiran korisnik" : $"{c.User.FirstName} {c.User.LastName}", 
+                        SenderImage = isRestricted ? "blocked_placeholder" : 
+                                                    (string.IsNullOrEmpty(c.User.ProfileImage) ? "" : 
+                                                                                                 (c.User.ProfileImage.StartsWith("http") ?                                                                                  c.User.ProfileImage :                                                                                                      _baseUrl.TrimEnd('/') + "/" + c.User.ProfileImage.TrimStart('/'))), 
+                        Text = c.Text, 
+                        Timestamp = c.Timestamp
+                    };
                 })
                 .ToList();
 
@@ -337,6 +362,11 @@ namespace backend.Services.ChatDirectory
 
                 foreach (var participant in participants)
                 {
+                    bool isBlocked = await _userRepository.CheckIfBlockedAsync(senderId, participant.Id);
+                    if (isBlocked)
+                    {
+                        continue;
+                    }
                     if (_presenceService.IsUserInMeeting(participant.Id, meetingId))
                     {
                         continue;

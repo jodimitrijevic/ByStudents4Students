@@ -19,5 +19,8 @@ namespace backend.Repository.UserDirectory
         Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude);
         Task<List<User>> GetUsersInRadiusAsync(int currentUserId, double latitude, double longitude, double radiusKm, RecommendedUserFilterDto? filters);
         Task<List<User>> SearchUsersByNameAsync(int currentUserId, string query);
+        Task<HashSet<int>> GetBlockedUserIdsAsync(int userId);
+        Task<HashSet<int>> GetBlockerUserIdsAsync(int userId);
+        Task<bool> CheckIfBlockedAsync(int userId1, int userId2);
     }
 }

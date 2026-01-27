@@ -133,9 +133,15 @@ fun ChatScreen(
                             text = { Text("Detalji sastanka") },
                             onClick = {
                                 showMenu = false
-                                navController.navigate(
-                                    AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
-                                )
+                                if (isMeetingEnded) {
+                                    navController.navigate(
+                                        AppDestinations.pastMeetingDetailsRouteWithArg(meetingId)
+                                    )
+                                } else {
+                                    navController.navigate(
+                                        AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
+                                    )
+                                }
                             }
                         )
                     }
@@ -275,24 +281,45 @@ fun MessageItem(
         horizontalArrangement = if (isCurrentUser) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Bottom
     ) {
+
         if (!isCurrentUser) {
             if (!message.senderImage.isNullOrBlank()) {
-                AsyncImage(
-                    model = message.senderImage,
-                    contentDescription = "Profile picture",
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .size(32.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    onState = { state ->
-                        if (state is AsyncImagePainter.State.Error) {
-                            Log.e("ChatImage", "Greška pri učitavanju slike za: ${message.senderName}")
-                            Log.e("ChatImage", "URL koji je pokušao: ${message.senderImage}")
-                            Log.e("ChatImage", "Razlog: ${state.result.throwable}")
-                        }
+                if (message.senderImage == "blocked_placeholder") {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(32.dp)
+                            .clip(CircleShape),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = "Blocked User",
+                            modifier = Modifier.padding(4.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                     }
-                )
+                } else {
+                    AsyncImage(
+                        model = message.senderImage,
+                        contentDescription = "Profile picture",
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(32.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                        onState = { state ->
+                            if (state is AsyncImagePainter.State.Error) {
+                                Log.e(
+                                    "ChatImage",
+                                    "Greška pri učitavanju slike za: ${message.senderName}"
+                                )
+                                Log.e("ChatImage", "URL koji je pokušao: ${message.senderImage}")
+                                Log.e("ChatImage", "Razlog: ${state.result.throwable}")
+                            }
+                        }
+                    )
+                }
             } else {
                 Surface(
                     modifier = Modifier

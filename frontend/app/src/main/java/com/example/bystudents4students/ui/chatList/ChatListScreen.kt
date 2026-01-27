@@ -59,8 +59,16 @@ fun ChatListScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Poruke") }
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = "Poruke",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface 
+                )
             )
         },
         bottomBar = {
