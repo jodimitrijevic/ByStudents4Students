@@ -49,6 +49,8 @@ public partial class User
 
     public string? FcmToken { get; set; }
 
+    public bool IsBanned { get; set; }
+
     public double? Latitude { get; set; }
 
     public double? Longitude { get; set; }
@@ -72,6 +74,10 @@ public partial class User
     public virtual ICollection<UserRating> UserRatingRatedUsers { get; set; } = new List<UserRating>();
 
     public virtual ICollection<UserRating> UserRatingRaterUsers { get; set; } = new List<UserRating>();
+
+    public virtual ICollection<UserReport> UserReportReportedUsers { get; set; } = new List<UserReport>();
+
+    public virtual ICollection<UserReport> UserReportReporterUsers { get; set; } = new List<UserReport>();
 
     public virtual ICollection<User> BlockedUsers { get; set; } = new List<User>();
 

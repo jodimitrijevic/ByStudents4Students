@@ -60,13 +60,24 @@ class LoginViewModel @Inject constructor(
                         onSuccess()
                     },
                     onFailure = { e ->
+                        val rawError = e.message ?: ""
+                        Log.d("LoginViewModel", "Raw error message: $rawError")
+
+                        val isBannedError = rawError.contains("403") ||
+                                rawError.contains("BANNED") ||
+                                rawError.contains("banovan", ignoreCase = true)
+
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Pogrešan email ili lozinka"
+                                isBanned = isBannedError,
+                                errorMessage = when {
+                                    isBannedError -> "Vaš nalog je banovan."
+                                    rawError.contains("401") -> "Pogrešan email ili lozinka"
+                                    else -> "Vaš nalog je banovan."
+                                }
                             )
                         }
-                        Log.e("LoginViewModel", "Login failed", e)
                     }
                 )
             } catch (e: Exception) {

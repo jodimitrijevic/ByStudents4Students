@@ -26,6 +26,9 @@ class UserProfileViewModel @Inject constructor(
     private val _blockUserResult = MutableStateFlow<Result<Unit>?>(null)
     val blockUserResult: StateFlow<Result<Unit>?> = _blockUserResult
 
+    private val _reportResult = MutableStateFlow<ReportResult?>(null)
+    val reportResult: StateFlow<ReportResult?> = _reportResult
+
     init {
         val profileUserId = savedStateHandle.get<Int>("userId") ?: 0
         val currentUserId = tokenManager.getUserId()
@@ -92,4 +95,61 @@ class UserProfileViewModel @Inject constructor(
             }
         }
     }
+
+    fun reportUser(reportedUserId: Int, reason: String, description: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isReporting = true) }
+
+            try {
+                val result = userRepository.reportUser(
+                    reportedUserId = reportedUserId,
+                    reason = reason,
+                    description = description
+                )
+
+                result.fold(
+                    onSuccess = { response ->
+                        _reportResult.value = ReportResult(
+                            success = true,
+                            message = response.message,
+                            totalReports = response.totalReports,
+                            userBanned = response.userBanned
+                        )
+
+                        if (response.userBanned) {
+                            _uiState.update { it.copy(userProfile = null) }
+                        }
+                    },
+                    onFailure = { error ->
+                        _reportResult.value = ReportResult(
+                            success = false,
+                            message = error.message ?: "Greška pri prijavljivanju korisnika",
+                            totalReports = 0,
+                            userBanned = false
+                        )
+                    }
+                )
+            } catch (e: Exception) {
+                _reportResult.value = ReportResult(
+                    success = false,
+                    message = "Došlo je do greške: ${e.localizedMessage}",
+                    totalReports = 0,
+                    userBanned = false
+                )
+            } finally {
+                _uiState.update { it.copy(isReporting = false) }
+            }
+        }
+    }
+
+    fun clearReportResult() {
+        _reportResult.value = null
+    }
 }
+
+data class ReportResult(
+    val success: Boolean,
+    val message: String,
+    val totalReports: Int,
+    val userBanned: Boolean
+)

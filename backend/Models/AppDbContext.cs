@@ -17,6 +17,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<AppNotification> AppNotifications { get; set; }
 
+    public virtual DbSet<BlockedIdentity> BlockedIdentities { get; set; }
+
     public virtual DbSet<Chat> Chats { get; set; }
 
     public virtual DbSet<ChatUserRead> ChatUserReads { get; set; }
@@ -43,14 +45,14 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<UserRating> UserRatings { get; set; }
 
-//    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-//        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
+    public virtual DbSet<UserReport> UserReports { get; set; }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+        => optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=ByStudents4Students;Username=postgres;Password=password");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.UseCollation("C");
-
         modelBuilder.Entity<AppNotification>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("AppNotification_pkey");
@@ -84,6 +86,24 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.SenderId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_notification_sender");
+        });
+
+        modelBuilder.Entity<BlockedIdentity>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("BlockedIdentity_pkey");
+
+            entity.ToTable("BlockedIdentity");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.BlockedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Email).HasMaxLength(255);
+            entity.Property(e => e.EmailDomain).HasMaxLength(255);
+            entity.Property(e => e.Reason).HasMaxLength(255);
+            entity.Property(e => e.UserId).HasColumnName("UserID");
         });
 
         modelBuilder.Entity<Chat>(entity =>
@@ -345,6 +365,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.FcmToken).HasMaxLength(500);
             entity.Property(e => e.FirstName).HasMaxLength(255);
             entity.Property(e => e.Gender).HasMaxLength(50);
+            entity.Property(e => e.IsBanned).HasDefaultValue(false);
             entity.Property(e => e.LastName).HasMaxLength(255);
             entity.Property(e => e.PasswordHash).HasMaxLength(255);
             entity.Property(e => e.ProfileImage).HasMaxLength(500);
@@ -442,6 +463,33 @@ public partial class AppDbContext : DbContext
                 .HasForeignKey(d => d.RaterUserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_UserRating_RaterUser");
+        });
+
+        modelBuilder.Entity<UserReport>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("UserReport_pkey");
+
+            entity.ToTable("UserReport");
+
+            entity.HasIndex(e => new { e.ReporterUserId, e.ReportedUserId }, "uq_unique_report").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("ID");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Reason).HasMaxLength(255);
+            entity.Property(e => e.ReportedUserId).HasColumnName("ReportedUserID");
+            entity.Property(e => e.ReporterUserId).HasColumnName("ReporterUserID");
+
+            entity.HasOne(d => d.ReportedUser).WithMany(p => p.UserReportReportedUsers)
+                .HasForeignKey(d => d.ReportedUserId)
+                .HasConstraintName("fk_reported_user");
+
+            entity.HasOne(d => d.ReporterUser).WithMany(p => p.UserReportReporterUsers)
+                .HasForeignKey(d => d.ReporterUserId)
+                .HasConstraintName("fk_reporter_user");
         });
 
         OnModelCreatingPartial(modelBuilder);

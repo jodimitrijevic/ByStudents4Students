@@ -16,6 +16,7 @@ import com.example.bystudents4students.data.helpers.AuthInterceptor
 import com.example.bystudents4students.data.repository.RatingRepository
 import com.example.bystudents4students.data.repository.RatingRepositoryImpl
 import com.example.bystudents4students.data.api.CityApi
+import com.example.bystudents4students.data.api.ReportApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -173,6 +174,28 @@ private const val BASE_URL = "http://192.168.0.20:5049/api/"
     @RegularRetrofit
     fun provideChatApi(@RegularRetrofit okHttpClient: OkHttpClient): ChatApi {
         return createRetrofit(okHttpClient).create(ChatApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideRetrofitInstance(
+        @RegularRetrofit okHttpClient: OkHttpClient
+    ): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(okHttpClient)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @RegularRetrofit
+    fun provideReportApi(
+        @RegularRetrofit retrofit: Retrofit
+    ): ReportApi {
+        return retrofit.create(ReportApi::class.java)
     }
 
 }

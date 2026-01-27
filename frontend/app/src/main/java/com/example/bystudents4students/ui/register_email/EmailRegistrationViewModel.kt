@@ -27,75 +27,126 @@ class EmailRegistrationViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
 
-            try {
-                val emailRequest =  _uiState.value.email
-                Log.d("EmailRegistrationVM", "EmailRequest: $emailRequest")
-                val result = userRepository.registerEmail(emailRequest)
+            val banCheckResult = userRepository.checkEmailBlocked(_uiState.value.email)
 
-                result.fold(
-                    onSuccess = { msg ->
+            banCheckResult.fold(
+                onSuccess = { banCheck ->
+                    if (banCheck.isEmailBlocked) {
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                successMessage = msg,
-                                errorMessage = null
+                                errorMessage = "Ovaj email je blokiran. ${banCheck.reason ?: "Kontaktirajte podršku."}",
+                                successMessage = null
                             )
                         }
-                    },
-                    onFailure = { e ->
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                errorMessage = "Uneti mejl mora biti akademski."
-                            )
-                        }
+                        return@launch
                     }
-                )
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = "ovde javlja gresku"
-                    )
+
+                    sendActivationEmailInternal()
+                },
+                onFailure = { e ->
+                    Log.e("EmailRegistrationVM", "Error checking ban status: ${e.message}")
+                    sendActivationEmailInternal()
                 }
+            )
+        }
+    }
+
+    private suspend fun sendActivationEmailInternal() {
+        try {
+            val emailRequest = _uiState.value.email
+            Log.d("EmailRegistrationVM", "EmailRequest: $emailRequest")
+            val result = userRepository.registerEmail(emailRequest)
+
+            result.fold(
+                onSuccess = { msg ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            successMessage = msg,
+                            errorMessage = null
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = "Uneti mejl mora biti akademski."
+                        )
+                    }
+                }
+            )
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Došlo je do greške: ${e.localizedMessage}"
+                )
             }
         }
     }
-    fun checkEmail (onSuccess: () -> Unit) {
+
+    fun checkEmail(onSuccess: () -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
-            try{
-                val emailRequest = _uiState.value.email
-                val result = userRepository.checkEmail(emailRequest)
-                result.fold(
-                    onSuccess = { msg ->
+
+            val banCheckResult = userRepository.checkEmailBlocked(_uiState.value.email)
+
+            banCheckResult.fold(
+                onSuccess = { banCheck ->
+                    if (banCheck.isEmailBlocked) {
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                successMessage = msg,
-                                errorMessage = null
+                                errorMessage = "Ovaj email je blokiran. ${banCheck.reason ?: "Kontaktirajte podršku."}",
+                                successMessage = null
                             )
                         }
-                        onSuccess()
-                    },
-                    onFailure = { e ->
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                errorMessage = "Morate aktivirati email nalog."
-                            )
-                        }
+                        return@launch
                     }
-                )
-            }
-            catch (e: Exception)
-            {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = "velika greska"
-                    )
+
+                    checkEmailInternal(onSuccess)
+                },
+                onFailure = { e ->
+                    Log.e("EmailRegistrationVM", "Error checking ban status: ${e.message}")
+                    checkEmailInternal(onSuccess)
                 }
+            )
+        }
+    }
+
+    private suspend fun checkEmailInternal(onSuccess: () -> Unit) {
+        try {
+            val emailRequest = _uiState.value.email
+            val result = userRepository.checkEmail(emailRequest)
+
+            result.fold(
+                onSuccess = { msg ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            successMessage = msg,
+                            errorMessage = null
+                        )
+                    }
+                    onSuccess()
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = "Morate aktivirati email nalog."
+                        )
+                    }
+                }
+            )
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Velika greška: ${e.localizedMessage}"
+                )
             }
         }
     }

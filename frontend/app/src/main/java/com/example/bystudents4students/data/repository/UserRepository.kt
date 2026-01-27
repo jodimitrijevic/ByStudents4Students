@@ -11,6 +11,9 @@ import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
+import com.example.bystudents4students.data.model.Report.BanCheckResponse
+import com.example.bystudents4students.data.model.Report.ReportResponse
+import com.example.bystudents4students.data.model.Report.UserReportDTO
 import retrofit2.Response
 import java.io.File
 
@@ -35,4 +38,13 @@ interface UserRepository {
     suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): RecommendedUsersResponse
     suspend fun updateActivityStatus(userId: Int, status: String)
     suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser>
+    suspend fun reportUser(
+        reportedUserId: Int,
+        reason: String,
+        description: String
+    ): Result<ReportResponse>
+
+    suspend fun getReportsByUserId(userId: Int): Result<List<UserReportDTO>>
+    suspend fun checkEmailBlocked(email: String): Result<BanCheckResponse>
+
 }

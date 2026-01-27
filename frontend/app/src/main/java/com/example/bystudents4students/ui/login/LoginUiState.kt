@@ -5,5 +5,6 @@ data class LoginUiState (
     val password: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val isPasswordVisible: Boolean = false
+    val isPasswordVisible: Boolean = false,
+    val isBanned: Boolean = false
 )

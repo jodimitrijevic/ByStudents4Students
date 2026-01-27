@@ -11,10 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +25,7 @@ import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.user_profile.components.ReportUserDialog
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -37,9 +35,31 @@ fun UserProfileScreen(
     navController: NavController
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val reportResult by viewModel.reportResult.collectAsState()
     val scrollState = rememberScrollState()
 
+    var showReportDialog by remember { mutableStateOf(false) }
+    var showResultSnackbar by remember { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Handle report result
+    LaunchedEffect(reportResult) {
+        reportResult?.let { result ->
+            showReportDialog = false
+            showResultSnackbar = true
+
+            snackbarHostState.showSnackbar(
+                message = result.message,
+                duration = SnackbarDuration.Long
+            )
+
+            viewModel.clearReportResult()
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -115,10 +135,25 @@ fun UserProfileScreen(
                             blockedUserIds = uiState.blockedUserIds,
                             onBlockUser = { userIdToBlock ->
                                 viewModel.blockUser(userIdToBlock)
+                            },
+                            onReportUser = {
+                                showReportDialog = true
                             }
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    // Report Dialog
+                    if (showReportDialog) {
+                        ReportUserDialog(
+                            userName = "${profile.firstName} ${profile.lastName}",
+                            onDismiss = { showReportDialog = false },
+                            onConfirm = { reason, description ->
+                                viewModel.reportUser(profile.id, reason, description)
+                            },
+                            isLoading = uiState.isReporting
+                        )
                     }
                 }
             }
@@ -129,12 +164,7 @@ fun UserProfileScreen(
 @Composable
 fun ProfileHeaderCard(profile: UserProfile) {
     val statusColor = statusToColor(profile.status)
-
-    val profileImageUrl = remember(profile.imageUrl) {
-        profile.imageUrl.takeIf { !it.isNullOrBlank() }
-    }
-
-    val painter = rememberAsyncImagePainter(model = profileImageUrl)
+    val painter = rememberAsyncImagePainter(model = profile.imageUrl)
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -142,100 +172,45 @@ fun ProfileHeaderCard(profile: UserProfile) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.padding(24.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                contentAlignment = Alignment.BottomEnd
-            ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
                 Box(
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFBBDEFB)),
+                    modifier = Modifier.size(100.dp).clip(CircleShape).background(Color(0xFFBBDEFB)),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (profileImageUrl != null) {
+                    if (!profile.imageUrl.isNullOrBlank()) {
                         androidx.compose.foundation.Image(
                             painter = painter,
-                            contentDescription = "Profilna slika",
-                            modifier = Modifier
-                                .size(100.dp)
-                                .clip(CircleShape)
+                            contentDescription = null,
+                            modifier = Modifier.size(100.dp).clip(CircleShape)
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(60.dp)
-                        )
+                        Icon(Icons.Default.Person, null, modifier = Modifier.size(60.dp), tint = Color.Gray)
                     }
                 }
-
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .padding(2.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(statusColor)
-                    )
+                Box(modifier = Modifier.size(24.dp).clip(CircleShape).background(Color.White).padding(2.dp)) {
+                    Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(statusColor))
                 }
             }
-
             Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "${profile.firstName} ${profile.lastName}",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-
-            profile.email?.let {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray
-                )
-            }
+            Text("${profile.firstName} ${profile.lastName}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            profile.email?.let { Text(it, color = Color.Gray, style = MaterialTheme.typography.bodyMedium) }
 
             profile.status?.let { status ->
                 Spacer(modifier = Modifier.height(8.dp))
-                val icon = statusToIcon(status)
-                Surface(
-                    color = statusColor.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        icon?.let {
-                            Icon(it, contentDescription = null, tint = statusColor, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-                        Text(
-                            text = status,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusColor
-                        )
+                Surface(color = statusColor.copy(alpha = 0.15f), shape = RoundedCornerShape(16.dp)) {
+                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        statusToIcon(status)?.let { Icon(it, null, tint = statusColor, modifier = Modifier.size(16.dp)) }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(status, color = statusColor, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
         }
     }
 }
-
 @Composable
 fun AcademicInfoCard(profile: UserProfile) {
     Card(
@@ -245,24 +220,17 @@ fun AcademicInfoCard(profile: UserProfile) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.School, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Akademski podaci", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp, color = Color.LightGray)
-
-            InfoItem(label = "Univerzitet", value = profile.universityName ?: "Nije navedeno")
-            InfoItem(label = "Fakultet", value = profile.facultyName ?: "Nije navedeno")
-            InfoItem(label = "Studijski program", value = profile.studyProgramName ?: "Nije navedeno") // NOVO
-
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(modifier = Modifier.weight(1f)) {
-                    InfoItem(label = "Nivo studija", value = profile.studyLevel ?: "N/A")
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    val yearText = if (profile.studyYear != null && profile.studyYear > 0) "${profile.studyYear}. godina" else "N/A"
-                    InfoItem(label = "Godina", value = yearText)
-                }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp)
+            InfoItem("Univerzitet", profile.universityName ?: "Nije navedeno")
+            InfoItem("Fakultet", profile.facultyName ?: "Nije navedeno")
+            InfoItem("Studijski program", profile.studyProgramName ?: "Nije navedeno")
+            Row {
+                Box(Modifier.weight(1f)) { InfoItem("Nivo studija", profile.studyLevel ?: "N/A") }
+                Box(Modifier.weight(1f)) { InfoItem("Godina", if (profile.studyYear != null) "${profile.studyYear}. godina" else "N/A") }
             }
         }
     }
@@ -347,39 +315,14 @@ fun ReputationSectionCard(profile: UserProfile) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Reputacija", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-
-                if (profile.reportCount != null && profile.reportCount > 0) {
-                    Surface(
-                        color = Color(0xFFFFEBEE),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD32F2F), modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Prijave: ${profile.reportCount}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
             }
-
             Spacer(modifier = Modifier.height(16.dp))
-
             ReputationRow("Kvalitet komunikacija", profile.rating1)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
-
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
             ReputationRow("Tačnost i pouzdanost", profile.rating2)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
-
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
             ReputationRow("Timski rad", profile.rating3)
         }
     }
@@ -412,11 +355,12 @@ fun ReputationRow(label: String, value: Double?) {
 fun ActionButtons(
     profile: UserProfile,
     blockedUserIds: Set<Int>,
-    onBlockUser: (Int) -> Unit
+    onBlockUser: (Int) -> Unit,
+    onReportUser: () -> Unit
 ) {
     Column {
         OutlinedButton(
-            onClick = { /* TODO: prijavi korisnika */ },
+            onClick = onReportUser,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF2196F3))
@@ -440,36 +384,6 @@ fun ActionButtons(
                 Text("Blokiraj")
             }
         }
-    }
-}
-
-@Composable
-fun BottomNavigationBar() {
-    NavigationBar(containerColor = Color.White) {
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Početna") },
-            selected = false,
-            onClick = { }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Messages") },
-            label = { Text("Poruke") },
-            selected = false,
-            onClick = { }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.AddBox, contentDescription = "Create") },
-            label = { Text("Kreiraj") },
-            selected = false,
-            onClick = { }
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-            label = { Text("Profil") },
-            selected = false,
-            onClick = { }
-        )
     }
 }
 

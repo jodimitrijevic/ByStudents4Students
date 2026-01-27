@@ -11,6 +11,8 @@ DROP TABLE IF EXISTS "AppNotification";
 DROP TABLE IF EXISTS "BlockedUsers";
 DROP TABLE IF EXISTS "Meeting";
 DROP TABLE IF EXISTS "User";
+DROP TABLE IF EXISTS "UserReport";
+DROP TABLE IF EXISTS "BlockedIdentity";
 
 ------------------------------------------------------------
 -- INTEREST CATEGORY
@@ -107,6 +109,7 @@ CREATE TABLE "User" (
     "RefreshTokenExpiryTime" TIMESTAMP,
 	"TotalRatings" INTEGER NOT NULL DEFAULT 0,
 	"FcmToken" VARCHAR(500) NULL,
+    "IsBanned" BOOLEAN NOT NULL DEFAULT FALSE,
     "Latitude" DOUBLE PRECISION NULL,
     "Longitude" DOUBLE PRECISION NULL,
 
@@ -142,6 +145,47 @@ CREATE TABLE "UserInterest" (
         REFERENCES "Interest" ("ID")
         ON DELETE CASCADE
 );
+
+------------------------------------------------------------
+-- BlockedIdentity
+------------------------------------------------------------
+
+CREATE TABLE "BlockedIdentity" (
+    "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "Email" VARCHAR(255),
+    "EmailDomain" VARCHAR(255),
+    "UserID" INT,
+    "Reason" VARCHAR(255),
+    "BlockedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+------------------------------------------------------------
+-- USER REPORT
+------------------------------------------------------------
+
+CREATE TABLE "UserReport" (
+    "ID" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "ReporterUserID" INT NOT NULL,
+    "ReportedUserID" INT NOT NULL,
+    "Reason" VARCHAR(255),
+    "Description" TEXT,
+    "CreatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_reporter_user
+        FOREIGN KEY ("ReporterUserID")
+        REFERENCES "User" ("ID")
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_reported_user
+        FOREIGN KEY ("ReportedUserID")
+        REFERENCES "User" ("ID")
+        ON DELETE CASCADE,
+
+    CONSTRAINT uq_unique_report
+        UNIQUE ("ReporterUserID", "ReportedUserID")
+);
+
 
 ------------------------------------------------------------
 -- MEETING

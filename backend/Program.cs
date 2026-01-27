@@ -1,4 +1,5 @@
 using backend.Hubs;
+using backend.Middleware;
 using backend.Models;
 using backend.Repository.ChatDirectory;
 using backend.Repository.ChatUserReadDirectory;
@@ -12,6 +13,7 @@ using backend.Repository.StudyProgramDirectory;
 using backend.Repository.SubjectDirectory;
 using backend.Repository.UniveristyDirectory;
 using backend.Repository.UserDirectory;
+using backend.Repository.UserDirectory.ReportDirectory;
 using backend.Services.AuthDirectory;
 using backend.Services.ChatDirectory;
 using backend.Services.ChatPresenceService;
@@ -25,6 +27,7 @@ using backend.Services.StudyProgramDirectory;
 using backend.Services.SubjectDirectory;
 using backend.Services.UniversityDirectory;
 using backend.Services.UserDirectory;
+using backend.Services.UserDirectory.ReportDirectory;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -165,6 +168,10 @@ builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+builder.Services.AddScoped<IUserReportRepository, UserReportRepository>();
+builder.Services.AddScoped<IBlockedIdentityRepository, BlockedIdentityRepository>();
+builder.Services.AddScoped<IUserReportService, UserReportService>();
+
 builder.Services.AddScoped<IChatUserReadRepository, ChatUserReadRepository>();
 
 builder.Services.AddSingleton<IChatPresenceService, ChatPresenceService>();
@@ -205,6 +212,8 @@ app.UseStaticFiles();
 //app.UseCors("MyAppPolicy");
 
 app.UseAuthentication();
+
+app.UseBanCheck();
 
 app.UseAuthorization();
 

@@ -21,6 +21,7 @@ namespace backend.Repository.UserDirectory
                 .Include(u => u.University)
                 .Include(u => u.Interests)
                 .Include(u => u.StudyProgram)
+                .Where(u => !u.IsBanned)
                 .ToListAsync();
         }
 
@@ -80,7 +81,7 @@ namespace backend.Repository.UserDirectory
                     .ThenInclude(f => f.City)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Meetings)
-                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
+                .Where(u => u.Activated && !u.IsBanned && !idsToExclude.Contains(u.Id))
                 .ToListAsync();
         }
 
@@ -106,7 +107,7 @@ namespace backend.Repository.UserDirectory
                 .Include(u => u.University)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Interests)
-                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
+                .Where(u => u.Activated && !u.IsBanned && !idsToExclude.Contains(u.Id))
                 .AsQueryable();
 
             if (filters.CityId.HasValue)
@@ -268,7 +269,7 @@ namespace backend.Repository.UserDirectory
                 .Include(u => u.University)
                 .Include(u => u.StudyProgram)
                 .Include(u => u.Interests)
-                .Where(u => u.Activated && !idsToExclude.Contains(u.Id)) 
+                .Where(u => u.Activated && !u.IsBanned && !idsToExclude.Contains(u.Id))
                 .Where(u => u.Latitude != null && u.Longitude != null)
                 .AsQueryable();
 
@@ -351,7 +352,7 @@ namespace backend.Repository.UserDirectory
                     .ThenInclude(f => f.City)
                 .Include(u => u.University)
                 .Include(u => u.StudyProgram)
-                .Where(u => u.Activated && !idsToExclude.Contains(u.Id))
+                .Where(u => u.Activated && !u.IsBanned && !idsToExclude.Contains(u.Id))
                 .Where(u =>
                     (u.FirstName != null && u.FirstName.ToLower().Contains(normalizedQuery)) ||
                     (u.LastName != null && u.LastName.ToLower().Contains(normalizedQuery)) ||

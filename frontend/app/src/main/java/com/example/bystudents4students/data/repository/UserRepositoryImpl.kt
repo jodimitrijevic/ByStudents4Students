@@ -3,6 +3,7 @@ package com.example.bystudents4students.data.repository
 import android.util.Log
 import com.example.bystudents4students.data.api.ApiService
 import com.example.bystudents4students.data.api.AuthApi
+import com.example.bystudents4students.data.api.ReportApi
 import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.EmailRequest
 import com.example.bystudents4students.data.model.UserProfile
@@ -19,6 +20,10 @@ import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
+import com.example.bystudents4students.data.model.Report.BanCheckResponse
+import com.example.bystudents4students.data.model.Report.CreateUserReportRequest
+import com.example.bystudents4students.data.model.Report.ReportResponse
+import com.example.bystudents4students.data.model.Report.UserReportDTO
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -35,6 +40,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 class UserRepositoryImpl @Inject constructor(
     @RegularRetrofit private val apiService: ApiService,
     @AuthRetrofit private val authService: AuthApi,
+    @RegularRetrofit private val reportService: ReportApi,
     private val tokenManager: TokenManager,
     private val notificationRepository: NotificationRepository
 ) : UserRepository {
@@ -162,12 +168,18 @@ class UserRepositoryImpl @Inject constructor(
                 }
             } else {
                 val errorBody = response.errorBody()?.string()
-                Result.failure(Exception(errorBody ?: "Login failed"))
+
+                if (response.code() == 403) {
+                    Result.failure(Exception("BANNED_403"))
+                } else {
+                    Result.failure(Exception(errorBody ?: "Login failed"))
+                }
             }
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+
 
     override suspend fun getRecommendedUsers(userId: Int): List<RecommendedUser> {
         return try {
@@ -316,6 +328,68 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Log.e("UserRepository", "Greška pri pretrazi: ${e.message}")
             throw Exception("Greška pri pretrazi korisnika", e)
+        }
+    }
+
+    override suspend fun reportUser(
+        reportedUserId: Int,
+        reason: String,
+        description: String
+    ): Result<ReportResponse> {
+        return try {
+            val request = CreateUserReportRequest(
+                reportedUserId = reportedUserId,
+                reason = reason,
+                description = description.ifEmpty { null }
+            )
+
+            val response = reportService.reportUser(request)
+
+            if (response.isSuccessful) {
+                response.body()?.let {
+                    Result.success(it)
+                } ?: Result.failure(Exception("Prazna response"))
+            } else {
+                val errorMessage = when (response.code()) {
+                    400 -> "Već ste prijavili korisnika"
+                    401 -> "Niste autentifikovani"
+                    404 -> "Korisnik nije pronađen"
+                    else -> "Greška: ${response.code()}"
+                }
+                Result.failure(Exception(errorMessage))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getReportsByUserId(userId: Int): Result<List<UserReportDTO>> {
+        return try {
+            val response = reportService.getReportsByUserId(userId)
+
+            if (response.isSuccessful) {
+                Result.success(response.body() ?: emptyList())
+            } else {
+                Result.failure(Exception("Error: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun checkEmailBlocked(email: String): Result<BanCheckResponse> {
+        return try {
+            val response = reportService.checkEmailBlocked(email)
+
+            if (response.isSuccessful) {
+                response.body()?.let {
+                    Result.success(it)
+                } ?: Result.failure(Exception("Prazna response"))
+            } else {
+                Result.failure(Exception("Error: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

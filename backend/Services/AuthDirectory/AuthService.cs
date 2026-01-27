@@ -31,6 +31,10 @@ namespace backend.Services.AuthDirectory
             {
                 return null;
             }
+            if (user.IsBanned)
+            {
+                return null;
+            }
             if (new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash!, request.PasswordHash) == PasswordVerificationResult.Failed)
             {
                 return null;
