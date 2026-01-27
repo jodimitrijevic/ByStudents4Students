@@ -166,8 +166,10 @@ class DetailsViewModel @Inject constructor(
     }
 
     fun deleteNotification(notificationId: Int) {
+        if (notificationId == -1) return
+
         viewModelScope.launch {
-            if (notificationId != -1) {
+            try {
                 notificationRepository.deleteNotification(notificationId)
                     .onSuccess {
                         android.util.Log.d("DetailsVM", "Notifikacija $notificationId obrisana")
@@ -175,6 +177,8 @@ class DetailsViewModel @Inject constructor(
                     .onFailure {
                         android.util.Log.e("DetailsVM", "Greška pri brisanju: ${it.message}")
                     }
+            } catch (e: Exception) {
+                Log.e("DetailsVM", "Neočekivana greška pri brisanju notifikacije: ${e.message}")
             }
         }
     }
@@ -212,25 +216,6 @@ class DetailsViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             Log.d("DetailsVM", "Accepting invitation for meetingId: $meetingId")
-                val meetingDetail = meetingRepository.getMeetingDetails(meetingId)
-                if(meetingDetail.type == "Javni sastanak")
-                {
-                    meetingRepository.joinPublicMeeting(meetingId)
-                        .onSuccess {
-                            if (notificationId != -1) {
-                                notificationRepository.deleteNotification(notificationId)
-                                    .onSuccess { Log.d("DetailsVM", "Notifikacija obrisana nakon prihvatanja") }
-                                    .onFailure { Log.e("DetailsVM", "Greška pri brisanju nakon prihvatanja") }
-                            }
-                            meetingRepository.removeRequest(meetingId, currentUserId)
-                            loadMeetingDetails()
-                            onSuccess()
-                        }
-                        .onFailure { error ->
-                            onError(error.message ?: "Greška pri ulasku na sastanak")
-                        }
-                }
-                else {
                     meetingRepository.joinPrivateMeeting(meetingId)
                         .onSuccess {
                             if (notificationId != -1) {
@@ -255,8 +240,6 @@ class DetailsViewModel @Inject constructor(
                         .onFailure { error ->
                             onError(error.message ?: "Greška pri ulasku na sastanak")
                         }
-                }
-
         }
     }
 }

@@ -3,6 +3,8 @@ import android.util.Log
 import com.example.bystudents4students.data.helpers.TokenManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil.util.CoilUtils.result
+import com.example.bystudents4students.data.model.MeetingUpdateResponse
 import com.example.bystudents4students.data.model.appNotification.MeetingInvitationDto
 import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.NotificationRepository
@@ -27,11 +29,27 @@ class RecommendedUsersViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RecommendedUsersUiState())
     val uiState = _uiState.asStateFlow()
 
+    private var isPrivateMeeting: Boolean = false
+
     fun loadRecommendedUsers(activityTypeId: Int, gender: String, interestId: Int, meetingId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val currentUserId = tokenManager.getUserId()
+
+                val resultMeeting: Result<MeetingUpdateResponse> =
+                    meetingRepository.getMeetingById(meetingId)
+                val meeting = resultMeeting.getOrNull()
+
+                if (meeting != null) {
+                    isPrivateMeeting = meeting.type == "Privatni sastanak"
+                } else {
+                    isPrivateMeeting = false
+                    Log.e(
+                        "VIEWMODEL",
+                        "Neuspešno učitavanje sastanka: ${resultMeeting.exceptionOrNull()?.message}"
+                    )
+                }
 
                 val result = userRepository.getRankedPartners(
                     currentUserId = currentUserId,
@@ -49,43 +67,54 @@ class RecommendedUsersViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Greška: ${e.localizedMessage}") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Greška: ${e.localizedMessage}"
+                    )
+                }
             }
         }
     }
+
     fun sendJoinRequests(meetingId: Int, userIds: List<Int>, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
                 val currentUserId = tokenManager.getUserId()
+                var svePoslate = true
 
-                val result = meetingRepository.inviteUsers(meetingId, userIds)
-
-                if (result.isSuccess) {
-                    var svePoslate = true
-                    userIds.forEach { selectedUserId ->
-                        val invitation = MeetingInvitationDto(
-                            senderId = currentUserId,
-                            receiverId = selectedUserId,
-                            meetingId = meetingId
-                        )
-
-                        val response = notificationRepository.inviteToMeeting(invitation)
-                        if (response.isSuccess &&  response.getOrDefault(false)) {
-                            Log.d("NOTIF_USPEH", "Uspešno upisano u bazu za korisnika: $selectedUserId")
-                        } else {
-                            svePoslate = false
-                            Log.e("NOTIF_GRESKA", "Baza NIJE upisala za: $selectedUserId. Greška: ${response.exceptionOrNull()?.message}")
-                        }
+                if (isPrivateMeeting) {
+                    val result = meetingRepository.inviteUsers(meetingId, userIds)
+                    if (!result.isSuccess) {
+                        _uiState.update { it.copy(isLoading = false) }
+                        onComplete(false)
+                        return@launch
                     }
-
-                    _uiState.update { it.copy(isLoading = false) }
-                    onComplete(svePoslate)
-                }else
-                {
-                    _uiState.update { it.copy(isLoading = false) }
-                    onComplete(false)
                 }
+
+                userIds.forEach { selectedUserId ->
+                    val invitation = MeetingInvitationDto(
+                        senderId = currentUserId,
+                        receiverId = selectedUserId,
+                        meetingId = meetingId
+                    )
+
+                    val response = notificationRepository.inviteToMeeting(invitation)
+                    if (response.isSuccess && response.getOrDefault(false)) {
+                        Log.d("NOTIF_USPEH", "Uspešno upisano u bazu za korisnika: $selectedUserId")
+                    } else {
+                        svePoslate = false
+                        Log.e(
+                            "NOTIF_GRESKA",
+                            "Baza NIJE upisala za: $selectedUserId. Greška: ${response.exceptionOrNull()?.message}"
+                        )
+                    }
+                }
+
+                _uiState.update { it.copy(isLoading = false) }
+                onComplete(svePoslate)
+
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false) }
                 onComplete(false)

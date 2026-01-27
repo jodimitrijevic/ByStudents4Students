@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.data.model.UserProfile
@@ -258,7 +259,7 @@ fun MeetingDetailsScreen(
                             }
                         }
                         else -> {
-                            if (fromNotification) {
+                            if (fromNotification && details.type == "Privatan sastanak") {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(0.9f),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -298,6 +299,10 @@ fun MeetingDetailsScreen(
                                     }
                                 }
                             } else {
+                                if (fromNotification && details.type == "Javni sastanak")
+                                {
+                                    viewModel.deleteNotification(notificationId)
+                                }
                                 PrimaryActionButton("Prijavi se na sastanak", icon = Icons.Default.CheckCircle) {
                                     isJoining = true
                                     viewModel.joinMeeting(
