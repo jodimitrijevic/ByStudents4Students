@@ -67,7 +67,7 @@ fun ChatListScreen(
                     )
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface 
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         },
