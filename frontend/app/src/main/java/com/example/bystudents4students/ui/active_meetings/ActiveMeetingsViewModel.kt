@@ -1,5 +1,7 @@
 package com.example.bystudents4students.ui.active_meetings
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.helpers.TokenManager
@@ -11,8 +13,11 @@ import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
 import javax.inject.Inject
 
+@RequiresApi(Build.VERSION_CODES.O)
 @HiltViewModel
 class ActiveMeetingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
@@ -40,6 +45,7 @@ class ActiveMeetingsViewModel @Inject constructor(
         loadActiveMeetings()
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     fun loadActiveMeetings() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
@@ -81,6 +87,8 @@ class ActiveMeetingsViewModel @Inject constructor(
                         participants = participants,
                         isPrivate = isPrivate
                     )
+                }.let { list ->
+                    sortMeetingsByDateTime(list)
                 }
 
                 _uiState.update {
@@ -103,5 +111,13 @@ class ActiveMeetingsViewModel @Inject constructor(
 
     fun onTypeSelected(type: MeetingType) {
         _uiState.update { it.copy(selectedType = type) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun sortMeetingsByDateTime(meetings: List<ActiveMeeting>): List<ActiveMeeting> {
+        return meetings.sortedWith(compareBy(
+            { LocalDate.parse(it.date) },
+            { LocalTime.parse(it.timeFrom) }
+        ))
     }
 }

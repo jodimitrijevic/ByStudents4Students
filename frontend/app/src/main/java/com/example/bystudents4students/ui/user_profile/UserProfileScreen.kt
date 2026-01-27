@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,6 +39,10 @@ fun UserProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshProfile()
+    }
 
     Scaffold(
         topBar = {
@@ -393,15 +398,23 @@ fun ReputationRow(label: String, value: Double?) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = value?.let { String.format("%.1f", it) } ?: "N/A",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        Text(
+            text = value?.let { actualValue ->
+                when (actualValue) {
+                    in 4.5..5.0 -> "Odlična"
+                    in 3.5..< 4.5 -> "Dobra"
+                    in 2.5..< 3.5 -> "Prosečna"
+                    in 1.0..< 2.5 -> "Loša"
+                    else -> "Bez ocene"
+                }
+            } ?: "Bez ocene",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = if (value == null)
+                MaterialTheme.colorScheme.onSurfaceVariant
+            else
+                MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

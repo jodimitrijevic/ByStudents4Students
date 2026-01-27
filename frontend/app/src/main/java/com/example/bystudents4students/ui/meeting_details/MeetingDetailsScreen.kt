@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,27 +71,18 @@ fun MeetingDetailsScreen(
     fromNotification: Boolean = false,
     notificationId: Int = -1
 ) {
-    val meeting by viewModel.meeting.collectAsState()
-    val admin by viewModel.adminProfile.collectAsState()
-    val canEdit by viewModel.canEdit.collectAsState()
-    val isMember by viewModel.isMember.collectAsState()
-    val isFinished by viewModel.isFinished.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val interestName by viewModel.interestName.collectAsState()
-    val subjectName by viewModel.subjectName.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
-    val participants = uiState.participants
 
     var isJoining by remember { mutableStateOf(false) }
     var isLeaving by remember { mutableStateOf(false) }
     var leaveError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        viewModel.loadMeetingDetails()
+        viewModel.refreshMeetingDetails()
     }
 
-    LaunchedEffect(isFinished) {
-        if (isFinished && fromNotification && notificationId != -1) {
+    LaunchedEffect(uiState.isFinished) {
+        if (uiState.isFinished && fromNotification && notificationId != -1) {
             viewModel.deleteNotification(notificationId)
         }
     }
@@ -112,14 +104,14 @@ fun MeetingDetailsScreen(
         bottomBar = { BottomBar(navController) }
     ) { innerPadding ->
 
-        if (isLoading) {
+        if (uiState.isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
             return@Scaffold
         }
 
-        meeting?.let { details ->
+        uiState.meeting?.let { details ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -146,7 +138,7 @@ fun MeetingDetailsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            interestName?.let {
+                            uiState.interestName?.let {
                                 StatusBadge(icon = getActivityIcon(it), text = it)
                             }
                             StatusBadge(icon = Icons.Default.Groups, text = details.groupType)
@@ -160,7 +152,7 @@ fun MeetingDetailsScreen(
                             letterSpacing = 1.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        AdminHeader(admin, viewModel.currentUserId, onParticipantClick)
+                        AdminHeader(uiState.admin, viewModel.currentUserId, onParticipantClick)
                     }
                 }
 
@@ -188,8 +180,8 @@ fun MeetingDetailsScreen(
                         )
 
                         InfoRow(Icons.Default.Wc, details.gender, "Preferirani pol")
-                        if (!subjectName.isNullOrBlank()) {
-                            InfoRow(Icons.AutoMirrored.Filled.MenuBook, subjectName, "Predmet")
+                        if (!uiState.subjectName.isNullOrBlank()) {
+                            InfoRow(Icons.AutoMirrored.Filled.MenuBook, uiState.subjectName, "Predmet")
                         }
                     }
                 }
@@ -222,20 +214,25 @@ fun MeetingDetailsScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        if (participants.isEmpty()) {
+                        if (uiState.participants.isEmpty()) {
                             Text("Nema učesnika.", style = MaterialTheme.typography.bodyMedium)
                         } else {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                maxItemsInEachRow = 4
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                maxItemsInEachRow = 3
                             ) {
-                                participants.forEach { participant ->
-                                    if (participant.userId != admin?.id) {
-                                        FullParticipantCard(participant, viewModel.currentUserId, onParticipantClick)
+                                uiState.participants.forEach { participant ->
+                                    if (participant.userId != uiState.admin?.id) {
+                                        FullParticipantCard(
+                                            participant = participant,
+                                            currentUserId = viewModel.currentUserId,
+                                            isBlocked = uiState.blockedUserIds.contains(participant.userId),
+                                            onClick = onParticipantClick,
+                                            modifier = Modifier.width(80.dp)
+                                        )
                                     }
-
                                 }
                             }
                         }
@@ -249,11 +246,11 @@ fun MeetingDetailsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     when {
-                        canEdit -> PrimaryActionButton("Uredi sastanak", icon = Icons.Default.Edit) {
+                        uiState.canEdit -> PrimaryActionButton("Uredi sastanak", icon = Icons.Default.Edit) {
                             onEditClick(details.id)
                         }
-                        isFinished -> Text("Sastanak je završen", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        isMember -> {
+                        uiState.isFinished -> Text("Sastanak je završen", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        uiState.isMember -> {
                             PrimaryActionButton(
                                 text = if (isLeaving) "Napuštanje..." else "Napusti sastanak",
                                 isDanger = true,
@@ -334,7 +331,7 @@ fun MeetingDetailsScreen(
                                         viewModel.deleteNotification(notificationId)
                                     }
                                 }
-                                val isFull = (meeting?.participantCount ?: 0) <= participants.size
+                                val isFull = (uiState.meeting?.participantCount ?: 0) <= uiState.participants.size
                                 PrimaryActionButton(
                                     text = if (isFull) "Sastanak popunjen" else "Prijavi se na sastanak",
                                     enabled = !isFull && !isJoining,
@@ -450,33 +447,79 @@ fun InfoRow(
 fun FullParticipantCard(
     participant: MeetingParticipantDto,
     currentUserId: Int,
-    onClick: (Int) -> Unit
+    isBlocked: Boolean,
+    onClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(100.dp)
-            .clickable { if (participant.userId != currentUserId) onClick(participant.userId) }
+            .clickable(enabled = !isBlocked) {
+                if (participant.userId != currentUserId && !isBlocked) {
+                    onClick(participant.userId)
+                }
+            }
     ) {
-        AvatarWithStatus(
-            imageUrl = participant.profileImageUrl,
-            status = participant.status,
-            size = 64.dp
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = participant.firstName,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
-        Text(
-            text = participant.lastName,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
+        if (isBlocked) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Blokiran korisnik",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Nepoznat",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "profil",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            AvatarWithStatus(
+                imageUrl = participant.profileImageUrl,
+                status = participant.status,
+                size = 56.dp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = participant.firstName,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                fontSize = 12.sp,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = participant.lastName,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                fontSize = 11.sp,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

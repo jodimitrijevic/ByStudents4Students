@@ -403,6 +403,15 @@ class MyProfileViewModel @Inject constructor(
                     return@launch
                 }
 
+                if (state.selectedInterestIds.isEmpty()) {
+                    _uiState.update { it.copy(
+                        isSaving = false,
+                        errorMessage = "Morate izabrati barem jedno interesovanje.",
+                        interestsError = "Obavezno polje, morate izabrati barem jedno interesovanje."
+                    ) }
+                    return@launch
+                }
+
                 val updateRequest = UserCreateRequest(
                     firstName = state.firstName,
                     lastName = state.lastName,
@@ -485,5 +494,9 @@ class MyProfileViewModel @Inject constructor(
         if (::imageValidator.isInitialized) {
             imageValidator.cleanup()
         }
+    }
+
+    fun refreshProfile() {
+        loadProfileAndData()
     }
 }

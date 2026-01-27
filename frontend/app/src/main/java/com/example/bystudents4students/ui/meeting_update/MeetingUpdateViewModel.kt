@@ -142,13 +142,8 @@ class UpdateMeetingViewModel @Inject constructor(
     }
 
     fun setIsOnline(isOnline: Boolean) {
-        _uiState.update { currentState ->
-            if (isOnline && (currentState.location.isNullOrBlank() || !isValidUrl(currentState.location))) {
-                currentState.copy(isOnline = true, location = "")
-            } else {
-                currentState.copy(isOnline = isOnline)
-            }
-        }
+        _uiState.update { it.copy(isOnline = isOnline) }
+
         val location = _uiState.value.location
         validateLocation(isOnline, location)
     }

@@ -92,4 +92,14 @@ class UserProfileViewModel @Inject constructor(
             }
         }
     }
+
+    fun refreshProfile() {
+        val currentUserId = tokenManager.getUserId()
+        _uiState.value.userProfile?.id?.let { userId ->
+            loadUserProfile(userId)
+        }
+        if (currentUserId != 0) {
+            loadBlockedUsers(currentUserId)
+        }
+    }
 }

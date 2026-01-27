@@ -52,5 +52,6 @@ data class MyProfileUiState(
     ),
     val isValidatingImage: Boolean = false,
     val imageValidationError: String? = null,
-    val hasValidImage: Boolean = true  // Novi flag - default true ako nema nove slike
+    val hasValidImage: Boolean = true,  // Novi flag - default true ako nema nove slike
+    val interestsError: String? = null
 )

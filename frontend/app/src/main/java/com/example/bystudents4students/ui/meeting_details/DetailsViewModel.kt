@@ -19,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,83 +40,71 @@ class DetailsViewModel @Inject constructor(
     private val meetingId: Int = checkNotNull(savedStateHandle[MEETING_ID_ARG])
     val currentUserId: Int = tokenManager.getUserId()
 
-    private val _meeting = MutableStateFlow<MeetingViewDto?>(null)
-    val meeting: StateFlow<MeetingViewDto?> = _meeting.asStateFlow()
-
-    private val _adminProfile = MutableStateFlow<UserProfile?>(null)
-    val adminProfile: StateFlow<UserProfile?> = _adminProfile.asStateFlow()
-
-    private val _participants = MutableStateFlow<List<MeetingParticipantDto>>(emptyList())
-    val participants: StateFlow<List<MeetingParticipantDto>> = _participants.asStateFlow()
-
-    private val _interestName = MutableStateFlow<String?>(null)
-    val interestName: StateFlow<String?> = _interestName.asStateFlow()
-
-    private val _subjectName = MutableStateFlow<String?>(null)
-    val subjectName: StateFlow<String?> = _subjectName.asStateFlow()
-
-    private val _canEdit = MutableStateFlow(false)
-    val canEdit: StateFlow<Boolean> = _canEdit.asStateFlow()
-
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
-
-    private val _isMember = MutableStateFlow(false)
-    val isMember: StateFlow<Boolean> = _isMember.asStateFlow()
-
-    private val _isFinished = MutableStateFlow(false)
-    val isFinished: StateFlow<Boolean> = _isFinished.asStateFlow()
-
     init {
-        loadMeetingDetails()
+        refreshMeetingDetails()
     }
 
-     fun loadMeetingDetails() {
+    private fun loadBlockedUsers() {
         viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
+            try {
+                val result = userRepository.getBlockedUsers(currentUserId)
+                result.onSuccess { blockedUsers ->
+                    _uiState.update { it.copy(blockedUserIds = blockedUsers.map { user -> user.id }.toSet()) }
+                }
+            } catch (e: Exception) {
+                Log.e("DetailsViewModel", "Greška pri učitavanju blokiranih: ${e.message}")
+            }
+        }
+    }
+
+    fun loadMeetingDetails() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+
             try {
                 val meetingDetails = meetingRepository.getMeetingDetails(meetingId)
                 Log.d("DetailsViewModel", "Detalji sastanka: $meetingDetails")
-                _meeting.value = meetingDetails
-
-                checkIfMeetingFinished(meetingDetails)
 
                 val membershipCheck = meetingRepository.isUserMember(meetingId)
-                _isMember.value = membershipCheck.getOrDefault(false)
+                val isMember = membershipCheck.getOrDefault(false)
 
                 val admin = userRepository.getUserProfile(meetingDetails.userId)
-                _adminProfile.value = admin
 
                 val participantsResult = meetingRepository.getMeetingParticipants(meetingId).getOrNull() ?: emptyList()
-               // val filteredParticipants = participantsResult.filter { it.userId != meetingDetails.userId }
-               // _participants.value = filteredParticipants
-
-                _uiState.value = _uiState.value.copy(
-                    participants = participantsResult,
-                    error = null)
 
                 val interestResult = interestRepository.getInterestById(meetingDetails.activityTypeId)
-                _interestName.value = interestResult.getOrNull()?.name ?: "Nepoznat tip aktivnosti"
+                val interestName = interestResult.getOrNull()?.name ?: "Nepoznat tip aktivnosti"
 
-                if (_interestName.value == "Učenje" || _interestName.value == "Projekat") {
+                val subjectName = if (interestName == "Učenje" || interestName == "Projekat") {
                     meetingDetails.subjectId?.let {
-                        val subjectResult = subjectRepository.getSubjectById(it)
-                        _subjectName.value = subjectResult.getOrNull()?.name
+                        subjectRepository.getSubjectById(it).getOrNull()?.name
                     }
-                } else {
-                    _subjectName.value = null
-                }
+                } else null
 
-                val currentUserId = tokenManager.getUserId()
-                _canEdit.value = (meetingDetails.userId == currentUserId)
-                _isLoading.value = false
+                val canEdit = meetingDetails.userId == currentUserId
+                val isFinished = checkIfMeetingFinished(meetingDetails)
+
+                _uiState.update {
+                    it.copy(
+                        meeting = meetingDetails,
+                        admin = admin,
+                        participants = participantsResult,
+                        interestName = interestName,
+                        subjectName = subjectName,
+                        canEdit = canEdit,
+                        isMember = isMember,
+                        isFinished = isFinished,
+                        isLoading = false,
+                        error = null
+                    )
+                }
             } catch (e: Exception) {
-                _error.value = "Greška pri učitavanju detalja: ${e.message}"
-                _isLoading.value = false
+                _uiState.update {
+                    it.copy(
+                        error = "Greška pri učitavanju detalja: ${e.message}",
+                        isLoading = false
+                    )
+                }
             }
         }
     }
@@ -138,12 +127,12 @@ class DetailsViewModel @Inject constructor(
 
     fun joinMeeting(onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
-            _isLoading.value = true
+            _uiState.update { it.copy(isLoading = true) }
             val result = meetingRepository.joinPublicMeeting(meetingId)
-            _isLoading.value = false
+            _uiState.update { it.copy(isLoading = false) }
 
             result.onSuccess {
-                _isMember.value = true
+                _uiState.update { it.copy(isMember = true) }
                 loadMeetingDetails()
                 onSuccess()
             }.onFailure {
@@ -152,16 +141,15 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
-    private fun checkIfMeetingFinished(meeting: MeetingViewDto) {
-        try {
+    private fun checkIfMeetingFinished(meeting: MeetingViewDto): Boolean {
+        return try {
             val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
             val meetingDateTimeStr = "${meeting.date} ${meeting.timeTo}"
             val meetingDate = sdf.parse(meetingDateTimeStr)
             val currentDate = java.util.Date()
-
-            _isFinished.value = meetingDate?.before(currentDate) ?: false
+            meetingDate?.before(currentDate) ?: false
         } catch (e: Exception) {
-            _isFinished.value = false
+            false
         }
     }
 
@@ -242,5 +230,10 @@ class DetailsViewModel @Inject constructor(
                             onError(error.message ?: "Greška pri ulasku na sastanak")
                         }
         }
+    }
+
+    fun refreshMeetingDetails() {
+        loadMeetingDetails()
+        loadBlockedUsers()
     }
 }
