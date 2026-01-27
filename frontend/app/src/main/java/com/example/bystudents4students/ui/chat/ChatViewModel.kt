@@ -42,10 +42,14 @@ class ChatViewModel @Inject constructor(
         observeUpdateSignal()
     }
 
-    fun loadChat(meetingId: Int) {
+    fun loadChat(meetingId: Int, isSilent: Boolean = false) {
         activeMeetingId = meetingId
         viewModelScope.launch {
-            _uiState.value = ChatUiState.Loading
+
+            if (!isSilent) {
+                _uiState.value = ChatUiState.Loading
+            }
+
             currentPage = 1
 
 
@@ -57,7 +61,7 @@ class ChatViewModel @Inject constructor(
                     _chatDetails.value = details
                     android.util.Log.d("ChatDetails", "${_chatDetails.value?.meetingID}")
 
-                    loadInitialMessages(meetingId)
+                    loadInitialMessages(meetingId,isSilent)
                 }
                 .onFailure { error ->
                     val errorMsg = error.message ?: ""
@@ -77,7 +81,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadInitialMessages(meetingId: Int) {
+    private suspend fun loadInitialMessages(meetingId: Int, isSilent: Boolean) {
         chatRepository.getMessages(meetingId, page = 1, pageSize = 50)
             .onSuccess { response ->
 
@@ -94,6 +98,9 @@ class ChatViewModel @Inject constructor(
                 }
             }
             .onFailure { error ->
+//                if (!isSilent) {
+//                    _uiState.value = ChatUiState.Error(error.message ?: "Failed to load messages")
+//                }
                 _uiState.value = ChatUiState.Error(error.message ?: "Failed to load messages")
             }
     }
