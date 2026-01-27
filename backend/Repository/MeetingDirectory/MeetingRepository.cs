@@ -31,6 +31,7 @@ namespace backend.Repository.MeetingDirectory
             => await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
+                .Include(m => m.UsersNavigation)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
         public async Task<Meeting> CreateAsync(Meeting meeting)

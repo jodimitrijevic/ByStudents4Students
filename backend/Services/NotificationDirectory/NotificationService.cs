@@ -108,7 +108,8 @@ namespace backend.Services.NotificationDirectory
                     {
                         { "meetingId", invitationDto.MeetingId.ToString() },
                         { "senderId", invitationDto.SenderId.ToString() },
-                        { "type", "INVITATION" }
+                        { "type", "INVITATION" },
+                        { "notificationId", notification.Id.ToString() }
                     },
                     Android = new AndroidConfig()
                     {

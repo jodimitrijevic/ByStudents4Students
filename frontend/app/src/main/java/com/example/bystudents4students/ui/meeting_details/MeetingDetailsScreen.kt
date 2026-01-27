@@ -56,6 +56,7 @@ import com.example.bystudents4students.data.model.UserProfile
 import com.example.bystudents4students.ui.common.formatDate
 import com.example.bystudents4students.ui.common.formatTime
 import com.example.bystudents4students.ui.common.getActivityIcon
+import com.example.bystudents4students.ui.navigation.AppDestinations
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -86,6 +87,12 @@ fun MeetingDetailsScreen(
 
     LaunchedEffect(Unit) {
         viewModel.loadMeetingDetails()
+    }
+
+    LaunchedEffect(isFinished) {
+        if (isFinished && fromNotification && notificationId != -1) {
+            viewModel.deleteNotification(notificationId)
+        }
     }
 
     Scaffold(
@@ -247,19 +254,41 @@ fun MeetingDetailsScreen(
                         }
                         isFinished -> Text("Sastanak je završen", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         isMember -> {
-                            PrimaryActionButton("Napusti sastanak", isDanger = true, icon = Icons.AutoMirrored.Filled.ExitToApp) {
-                                isLeaving = true
-                                viewModel.leaveMeeting(details.id, viewModel.currentUserId,
-                                    onSuccess = {
-                                        isLeaving = false
-                                        viewModel.loadMeetingDetails()
-                                    },
-                                    onError = { isLeaving = false; leaveError = it }
-                                )
-                            }
+                            PrimaryActionButton(
+                                text = if (isLeaving) "Napuštanje..." else "Napusti sastanak",
+                                isDanger = true,
+                                icon = if (isLeaving) null else Icons.AutoMirrored.Filled.ExitToApp,
+                                enabled = !isLeaving,
+                                onClick = {
+                                    isLeaving = true
+                                    val isPrivate = details.type.contains("Privatni", ignoreCase = true)
+
+                                    viewModel.leaveMeeting(
+                                        meetingId = details.id,
+                                        userId = viewModel.currentUserId,
+                                        onSuccess = {
+                                            isLeaving = false
+                                            if (isPrivate) {
+                                                navController.navigate(AppDestinations.HOME_ROUTE) {
+                                                    popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
+                                                }
+                                            } else {
+                                                viewModel.loadMeetingDetails()
+                                                leaveError = null
+                                            }
+                                        },
+                                        onError = { error ->
+                                            isLeaving = false
+                                            leaveError = error
+                                        }
+                                    )
+                                }
+                            )
                         }
                         else -> {
-                            if (fromNotification && details.type == "Privatan sastanak") {
+                            val isPrivate = details.type.equals("Privatni sastanak", ignoreCase = true)
+
+                            if (fromNotification && isPrivate) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(0.9f),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -274,9 +303,7 @@ fun MeetingDetailsScreen(
                                         },
                                         modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                        border = ButtonDefaults.outlinedButtonBorder.copy(
-                                            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.error)
-                                        )
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
                                     ) { Text("Odbij") }
 
                                     Button(
@@ -285,7 +312,10 @@ fun MeetingDetailsScreen(
                                             viewModel.acceptInvitation(
                                                 meetingId = details.id,
                                                 notificationId = notificationId,
-                                                onSuccess = { isJoining = false },
+                                                onSuccess = {
+                                                    isJoining = false
+                                                    viewModel.loadMeetingDetails()
+                                                },
                                                 onError = { isJoining = false; leaveError = it }
                                             )
                                         },
@@ -294,19 +324,28 @@ fun MeetingDetailsScreen(
                                         shape = RoundedCornerShape(8.dp),
                                         enabled = !isJoining
                                     ) {
-                                        if (isJoining) CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                                        if (isJoining) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
                                         else Text("Prihvati")
                                     }
                                 }
                             } else {
-                                if (fromNotification && details.type == "Javni sastanak")
-                                {
-                                    viewModel.deleteNotification(notificationId)
+                                if (fromNotification && notificationId != -1) {
+                                    LaunchedEffect(notificationId) {
+                                        viewModel.deleteNotification(notificationId)
+                                    }
                                 }
-                                PrimaryActionButton("Prijavi se na sastanak", icon = Icons.Default.CheckCircle) {
+                                val isFull = (meeting?.participantCount ?: 0) <= participants.size
+                                PrimaryActionButton(
+                                    text = if (isFull) "Sastanak popunjen" else "Prijavi se na sastanak",
+                                    enabled = !isFull && !isJoining,
+                                    icon = Icons.Default.CheckCircle
+                                ) {
                                     isJoining = true
                                     viewModel.joinMeeting(
-                                        onSuccess = { isJoining = false },
+                                        onSuccess = {
+                                            isJoining = false
+                                            viewModel.loadMeetingDetails()
+                                        },
                                         onError = { isJoining = false; leaveError = it }
                                     )
                                 }
@@ -446,11 +485,13 @@ fun PrimaryActionButton(
     text: String,
     isDanger: Boolean = false,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary

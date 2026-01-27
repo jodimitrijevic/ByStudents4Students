@@ -415,6 +415,14 @@ namespace backend.Services.MeetingDirectory
 
             int userId = user.GetUserId();
 
+            var meeting = await _repository.GetByIdAsync(meetingId);
+            if (meeting == null) throw new Exception("Sastanak ne postoji.");
+
+            if (meeting.UsersNavigation.Count >= meeting.ParticipantCount)
+            {
+                throw new InvalidOperationException("Sastanak je već popunjen.");
+            }
+
             await _repository.AddUserToPublicMeetingNavigationAsync(meetingId, userId);
 
             
@@ -427,6 +435,14 @@ namespace backend.Services.MeetingDirectory
             if (user == null) throw new UnauthorizedAccessException();
 
             int userId = user.GetUserId();
+
+            var meeting = await _repository.GetByIdAsync(meetingId);
+            if (meeting == null) throw new Exception("Sastanak ne postoji.");
+
+            if (meeting.UsersNavigation.Count >= meeting.ParticipantCount)
+            {
+                throw new InvalidOperationException("Sastanak je već popunjen, ne možete prihvatiti pozivnicu.");
+            }
 
             await _repository.AddUserToPrivateMeetingNavigationAsync(meetingId, userId);
 

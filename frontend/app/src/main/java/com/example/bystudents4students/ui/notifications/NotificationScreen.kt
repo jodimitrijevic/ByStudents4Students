@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.notifications
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,8 +103,8 @@ fun NotificationsScreen(
                         NotificationItem(
                             notification = notification,
                             onDetailsClick = {
-                                notification.meetingId?.let { id ->
-                                    onViewMeeting(id, notification.id)
+                                notification.meetingId?.let { mId ->
+                                    onViewMeeting(mId, notification.id)
                                 }
                             }
                         )
@@ -123,7 +124,10 @@ fun NotificationItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .clickable(enabled = notification.meetingId != null) {
+                onDetailsClick()
+            }
+            .padding(vertical = 12.dp, horizontal = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -158,17 +162,6 @@ fun NotificationItem(
                     fontSize = 14.sp,
                     color = Color.Gray
                 )
-            }
-
-            if (notification.meetingId != null) {
-                OutlinedButton(
-                    onClick = onDetailsClick,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF00BFFF)),
-                    modifier = Modifier.padding(start = 8.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Detalji", fontSize = 12.sp)
-                }
             }
         }
 

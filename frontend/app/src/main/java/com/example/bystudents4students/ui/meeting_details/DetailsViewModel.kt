@@ -226,7 +226,8 @@ class DetailsViewModel @Inject constructor(
                                             "Notifikacija obrisana nakon prihvatanja"
                                         )
                                     }
-                                    .onFailure {
+                                    .onFailure { exception ->
+                                        onError(exception.message ?: "Došlo je do greške")
                                         Log.e(
                                             "DetailsVM",
                                             "Greška pri brisanju nakon prihvatanja"

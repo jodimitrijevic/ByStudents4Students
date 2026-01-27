@@ -50,15 +50,17 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val senderId = remoteMessage.data["senderId"]
         val type = remoteMessage.data["type"]
 
+        val serverNotificationId = remoteMessage.data["notificationId"]
+
         if (type == "CHAT" && meetingId != null && meetingId == ChatState.activeChatId.toString()) {
             Log.d("FCM_TEST", "Korisnik je već u ovom četu, preskačem notifikaciju.")
             return
         }
 
-        showNotification(title, body, meetingId, type)
+        showNotification(title, body, meetingId, type,serverNotificationId)
     }
 
-    private fun showNotification(title: String?, message: String?, meetingId: String?, type: String?) {
+    private fun showNotification(title: String?, message: String?, meetingId: String?, type: String?,notificationId: String?) {
         val channelId = "notifikacije_id"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -66,6 +68,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             action = "OPEN_MEETING_DETAILS"
             putExtra("meetingId", meetingId)
             putExtra("type", type)
+            putExtra("notificationId", notificationId)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
 
