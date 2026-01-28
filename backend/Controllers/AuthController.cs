@@ -85,11 +85,16 @@ namespace backend.Controllers
         [HttpGet("check")]
         public async Task<ActionResult> CheckUser([FromQuery] string email)
         {
-            var success = await authService.CheckUserAsync(email);
-            if (!success)
-                return BadRequest(new MessageResponse { Message = "Expired token or email already exists." });
+            var errorMessage = await authService.CheckUserAsync(email);
 
-            return Ok(new MessageResponse { Message = "User checked successfully." });
+            if (errorMessage != null)
+            {
+                
+                return BadRequest(new MessageResponse { Message = errorMessage });
+            }
+
+           
+            return Ok(new MessageResponse { Message = "Uspešno ste aktivirali email." });
         }
 
         [Authorize]

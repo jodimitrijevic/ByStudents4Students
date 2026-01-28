@@ -308,20 +308,24 @@ namespace backend.Services.AuthDirectory
             }
         }
 
-        public async Task<bool> CheckUserAsync(string email)
+        public async Task<string?> CheckUserAsync(string email)
         {
             var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+            
             if (user == null)
-                return false;
+                return "Morate prvo da pošaljete aktivacioni link.";
 
+            
             if (!user.Activated)
-                return false;
+                return "Morate da aktivirate nalog putem linka iz email-a.";
 
+            
             if (user.PasswordHash != null)
-                return false;
+                return "Korisnik već postoji.";
 
-
-            return true;
+           
+            return null;
         }
 
         public async Task<bool> LogoutAsync(int userId)

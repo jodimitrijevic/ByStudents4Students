@@ -79,10 +79,18 @@ class EmailRegistrationViewModel @Inject constructor(
                         onSuccess()
                     },
                     onFailure = { e ->
+                        val rawMessage = e.message ?: ""
+
+                        val cleanMessage = try {
+                            val jsonObject = org.json.JSONObject(rawMessage)
+                            jsonObject.getString("message")
+                        } catch (ex: Exception) {
+                            if (rawMessage.isNotEmpty()) rawMessage else "Došlo je do greške."
+                        }
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Morate aktivirati email nalog."
+                                errorMessage = cleanMessage
                             )
                         }
                     }

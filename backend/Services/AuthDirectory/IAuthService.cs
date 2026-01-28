@@ -13,7 +13,7 @@ namespace backend.Services.AuthDirectory
         Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request);
         Task<bool> CheckAndSaveEmailAsync(string email);
         Task<bool> ValidateAndActivateUserAsync(string token);
-        Task<bool> CheckUserAsync(string email);
+        Task<string?> CheckUserAsync(string email);
         Task<bool> LogoutAsync(int userId);
 
     }

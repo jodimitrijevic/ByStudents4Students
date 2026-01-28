@@ -81,6 +81,7 @@ fun AppNavHost(
             val email = backStackEntry.arguments!!.getString("email")!!
             RegisterPasswordScreen(
                 email = email,
+                navController = navController,
                 onSuccess = { response ->
                     navController.navigate(
                         "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"

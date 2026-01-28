@@ -192,7 +192,7 @@ fun NotificationItem(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary 
+                        contentColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Text(
