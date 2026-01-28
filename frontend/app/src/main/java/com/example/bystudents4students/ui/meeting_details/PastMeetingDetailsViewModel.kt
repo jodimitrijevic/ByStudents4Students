@@ -46,7 +46,7 @@ class PastMeetingDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                val details = meetingRepository.getMeetingDetails2(meetingId)
+                val details = meetingRepository.getMeetingHistoryDetails(meetingId)
                 _uiState.update {
                     it.copy(meetingDetails = details, isLoading = false)
                 }

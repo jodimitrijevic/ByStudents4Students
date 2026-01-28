@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
-    [Authorize]
+    
     [ApiController]
     [Route("api/[controller]")]
     public class UserController : ControllerBase
@@ -70,6 +70,8 @@ namespace backend.Controllers
 
             return Ok(updated);
         }
+
+        
 
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(int id)
@@ -162,6 +164,7 @@ namespace backend.Controllers
             var users = await _service.GetNearbyUsersAsync(userId, request);
             return Ok(users);
         }
+        
 
         [HttpPut("{userId}/location")]
         public async Task<IActionResult> UpdateUserLocation(int userId, [FromBody] LocationDTO location)
@@ -191,6 +194,35 @@ namespace backend.Controllers
         {
             await _service.UpdateActivityStatusAsync(id, dto);
             return NoContent();
+        }
+
+        [HttpPut("create-profile/{id}")]
+        public async Task<ActionResult<UserWithToken>> CreateProfile(
+            int id,
+            [FromForm] UserUpdateDTO dto,
+            IFormFile? profileImage
+        )
+        {
+            if (profileImage != null)
+            {
+                var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads/profiles");
+
+                if (!Directory.Exists(uploadsFolder))
+                    Directory.CreateDirectory(uploadsFolder);
+
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(profileImage.FileName)}";
+                var filePath = Path.Combine(uploadsFolder, fileName);
+
+                using var stream = new FileStream(filePath, FileMode.Create);
+                await profileImage.CopyToAsync(stream);
+
+                dto.ProfileImage = $"/uploads/profiles/{fileName}";
+            }
+
+            var updated = await _service.CreateProfile(id, dto);
+            if (updated == null) return NotFound();
+
+            return Ok(updated);
         }
     }
 }

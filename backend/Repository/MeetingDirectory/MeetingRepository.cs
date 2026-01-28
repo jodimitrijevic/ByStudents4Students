@@ -67,33 +67,17 @@ namespace backend.Repository.MeetingDirectory
             var today = DateOnly.FromDateTime(now);
             var currentTime = TimeOnly.FromDateTime(now);
 
-            Console.WriteLine($"[HISTORY] Getting meetings for userId: {userId}");
-            Console.WriteLine($"[HISTORY] Current: {now}, Today: {today}, Time: {currentTime}");
-
-            // Koristi UsersNavigation umesto Users!
             var allUserMeetings = await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
-                .Include(m => m.UsersNavigation) // ✅ Ovo mapira na MeetingUser tabelu
-                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
-                .ToListAsync();
+                .Include(m => m.UsersNavigation)
+                .ToListAsync(); 
 
-            Console.WriteLine($"[HISTORY] Found {allUserMeetings.Count} total meetings for user {userId}");
-
-            foreach (var m in allUserMeetings)
-            {
-                var isPast = m.Date < today || (m.Date == today && m.TimeTo < currentTime);
-                Console.WriteLine($"[HISTORY] Meeting {m.Id}: '{m.Title}' - Date: {m.Date}, Time: {m.TimeFrom}-{m.TimeTo}, IsPast: {isPast}");
-            }
-
-            // Filtriraj za prošle
             var pastMeetings = allUserMeetings
                 .Where(m => m.Date < today || (m.Date == today && m.TimeTo < currentTime))
                 .OrderByDescending(m => m.Date)
                 .ThenByDescending(m => m.TimeFrom)
                 .ToList();
-
-            Console.WriteLine($"[HISTORY] Returning {pastMeetings.Count} past meetings");
 
             return pastMeetings;
         }

@@ -20,6 +20,7 @@ interface MeetingRepository {
     suspend fun getMeetingParticipants(meetingId: Int): Result<List<MeetingParticipantDto>>
     suspend fun removeParticipant( meetingId: Int, userId: Int): Result<Unit>
     suspend fun getMeetingHistory(userId: Int): List<MeetingHistory>
+    suspend fun getMeetingHistoryDetails(meetingId: Int): MeetingHistoryDetails
     suspend fun getMeetingDetails(meetingId: Int): MeetingViewDto
     suspend fun getMeetingDetails2(meetingId: Int): MeetingHistoryDetails
     suspend fun getActiveMeetings(userId: Int): List<MeetingViewDto>

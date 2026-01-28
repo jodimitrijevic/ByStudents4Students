@@ -408,9 +408,8 @@ fun NearbyUserItem(
     isInviteMode: Boolean = false,
     isSelected: Boolean = false
 ) {
-    val baseUrl = "http://10.0.2.2:5049"
-    val fullImageUrl = user.profileImage?.let {
-        if (it.startsWith("http")) it else "$baseUrl$it"
+    val profileImageUrl = remember(user.profileImage) {
+        user.profileImage.takeIf { !it.isNullOrBlank() }
     }
 
     Card(
@@ -426,9 +425,9 @@ fun NearbyUserItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (fullImageUrl != null) {
+            if (profileImageUrl != null) {
                 AsyncImage(
-                    model = fullImageUrl,
+                    model = profileImageUrl,
                     contentDescription = "Profilna slika",
                     modifier = Modifier
                         .size(56.dp)
@@ -478,16 +477,6 @@ fun NearbyUserItem(
                         text = "${user.distanceKm} km",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "•",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
-                    )
-                    Text(
-                        text = "Match: ${user.matchScore}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
                     )
                 }
             }

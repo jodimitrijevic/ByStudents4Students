@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.chat
 
 import android.util.Log
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +25,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
@@ -72,6 +77,19 @@ fun ChatScreen(
             }
         }
     }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.loadChat(meetingId, isSilent = true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     DisposableEffect(meetingId) {
 
         ChatState.activeChatId = meetingId
@@ -115,9 +133,15 @@ fun ChatScreen(
                             text = { Text("Detalji sastanka") },
                             onClick = {
                                 showMenu = false
-                                navController.navigate(
-                                    AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
-                                )
+                                if (isMeetingEnded) {
+                                    navController.navigate(
+                                        AppDestinations.pastMeetingDetailsRouteWithArg(meetingId)
+                                    )
+                                } else {
+                                    navController.navigate(
+                                        AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)
+                                    )
+                                }
                             }
                         )
                     }
@@ -134,26 +158,17 @@ fun ChatScreen(
                 .imePadding()
         ) {
 
-            when (uiState) {
-                is ChatUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                is ChatUiState.Success -> {
+            Box(modifier = Modifier.weight(1f)) {
+                // Prikazujemo listu uvek, osim ako je baš prvo učitavanje i nemamo NIŠTA
+                if (messages.isNotEmpty()) {
                     LazyColumn(
                         modifier = Modifier
-//                            .fillMaxSize()
-//                            .padding(padding)
-                            .weight(1f)
+                            .fillMaxSize()
                             .padding(horizontal = 8.dp),
                         state = listState,
                         contentPadding = PaddingValues(bottom = 8.dp)
                     ) {
-
+                        // ... tvoj kod za load more (item blok) ...
                         item {
                             val shouldLoadMore = remember {
                                 derivedStateOf {
@@ -161,25 +176,17 @@ fun ChatScreen(
                                             listState.firstVisibleItemScrollOffset == 0
                                 }
                             }
-
                             LaunchedEffect(shouldLoadMore.value) {
                                 if (shouldLoadMore.value && messages.size >= 50) {
                                     viewModel.loadMoreMessages(meetingId)
                                 }
                             }
-
                             if (shouldLoadMore.value && messages.size >= 50) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
+                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator()
                                 }
                             }
                         }
-
 
                         items(messages) { message ->
                             MessageItem(
@@ -189,24 +196,57 @@ fun ChatScreen(
                         }
                     }
                 }
-                is ChatUiState.Error -> {
+                // Ako je loading, a nema poruka (prvi ulaz), prikaži veliki loader
+                else if (uiState is ChatUiState.Loading) {
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
+                        modifier = Modifier.fillMaxSize(), // Box zauzima sav prostor
+                        contentAlignment = Alignment.Center // SVE unutar Box-a ide u centar
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Greška: ${(uiState as ChatUiState.Error).message}")
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { viewModel.loadChat(meetingId) }) {
-                                Text("Pokušaj ponovo")
-                            }
+                        CircularProgressIndicator()
+                    }
+                }
+                // Ako je error, a nema poruka (prazan chat i nema interneta), prikaži centriranu grešku
+                else if (uiState is ChatUiState.Error && messages.isEmpty()) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Nema poruka ili je greška u mreži.")
+                        Button(onClick = { viewModel.loadChat(meetingId) }) {
+                            Text("Pokušaj ponovo")
                         }
                     }
                 }
             }
 
+            // 2. DISKRETNA GREŠKA (Pojavljuje se samo iznad input bara ako veza pukne)
+            if (uiState is ChatUiState.Error && messages.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth().animateContentSize() // Lepo se pojavi
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = (uiState as ChatUiState.Error).message,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { viewModel.loadChat(meetingId, isSilent = true) }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Retry",
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            }
 
             if (!isMeetingEnded) {
                 MessageInputBar(
@@ -241,24 +281,45 @@ fun MessageItem(
         horizontalArrangement = if (isCurrentUser) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Bottom
     ) {
+
         if (!isCurrentUser) {
             if (!message.senderImage.isNullOrBlank()) {
-                AsyncImage(
-                    model = message.senderImage,
-                    contentDescription = "Profile picture",
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .size(32.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    onState = { state ->
-                        if (state is AsyncImagePainter.State.Error) {
-                            Log.e("ChatImage", "Greška pri učitavanju slike za: ${message.senderName}")
-                            Log.e("ChatImage", "URL koji je pokušao: ${message.senderImage}")
-                            Log.e("ChatImage", "Razlog: ${state.result.throwable}")
-                        }
+                if (message.senderImage == "blocked_placeholder") {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(32.dp)
+                            .clip(CircleShape),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = "Blocked User",
+                            modifier = Modifier.padding(4.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                     }
-                )
+                } else {
+                    AsyncImage(
+                        model = message.senderImage,
+                        contentDescription = "Profile picture",
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(32.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                        onState = { state ->
+                            if (state is AsyncImagePainter.State.Error) {
+                                Log.e(
+                                    "ChatImage",
+                                    "Greška pri učitavanju slike za: ${message.senderName}"
+                                )
+                                Log.e("ChatImage", "URL koji je pokušao: ${message.senderImage}")
+                                Log.e("ChatImage", "Razlog: ${state.result.throwable}")
+                            }
+                        }
+                    )
+                }
             } else {
                 Surface(
                     modifier = Modifier

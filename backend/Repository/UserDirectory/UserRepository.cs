@@ -397,5 +397,34 @@ namespace backend.Repository.UserDirectory
 
             return await queryable.ToListAsync();
         }
+
+        public async Task<HashSet<int>> GetBlockedUserIdsAsync(int userId)
+        {
+            var blockedIds = await _context.Users
+                .Where(u => u.Id == userId)
+                .SelectMany(u => u.BlockedUsers.Select(bu => bu.Id))
+                .ToListAsync();
+
+            return blockedIds.ToHashSet();
+        }
+
+        public async Task<HashSet<int>> GetBlockerUserIdsAsync(int userId)
+        {
+            var blockerIds = await _context.Users
+                .Where(u => u.Id == userId)
+                .SelectMany(u => u.BlockerUsers.Select(bu => bu.Id))
+                .ToListAsync();
+
+            return blockerIds.ToHashSet();
+        }
+
+        public async Task<bool> CheckIfBlockedAsync(int userId1, int userId2)
+        {
+            return await _context.Users
+                .AnyAsync(u =>
+                    (u.Id == userId1 && u.BlockedUsers.Any(bu => bu.Id == userId2)) ||
+                    (u.Id == userId2 && u.BlockedUsers.Any(bu => bu.Id == userId1))
+                );
+        }
     }
 }

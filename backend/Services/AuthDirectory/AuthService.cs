@@ -39,7 +39,7 @@ namespace backend.Services.AuthDirectory
             return await CreateTokenResponse(user);
         }
 
-        private async Task<TokenResponseDto> CreateTokenResponse(User? user)
+        public async Task<TokenResponseDto> CreateTokenResponse(User? user)
         {
             return new TokenResponseDto
             {
@@ -122,7 +122,7 @@ namespace backend.Services.AuthDirectory
             
             await context.SaveChangesAsync();
 
-            var tokenResponse = await CreateTokenResponse(user);
+            //var tokenResponse = await CreateTokenResponse(user);
 
             var userDto = new UserRegisterDTO
             {
@@ -130,14 +130,14 @@ namespace backend.Services.AuthDirectory
                 FacultyId =(int)user.FacultyId,
                 UniversityId = (int)user.UniversityId,
                 Email = user.Email,
-                AccessToken = tokenResponse.AccessToken,
-                RefreshToken = tokenResponse.RefreshToken
+                //AccessToken = tokenResponse.AccessToken,
+                //RefreshToken = tokenResponse.RefreshToken
             };
 
             return userDto;
         }
 
-        private string CreateToken(User user)
+        public string CreateToken(User user)
         {
             var claims = new List<Claim>
             {
@@ -308,20 +308,80 @@ namespace backend.Services.AuthDirectory
             }
         }
 
-        public async Task<bool> CheckUserAsync(string email)
+        public async Task<string?> CheckUserAsync(string email)
         {
             var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+
             if (user == null)
-                return false;
+                return "NOT_FOUND";
+
+            
+            if (!user.Activated)
+                return "NOT_ACTIVATED";
+
+            
+            if (user.PasswordHash != null)
+            {
+               
+                if (!string.IsNullOrEmpty(user.FirstName)) 
+                {
+                    return "ALREADY_EXISTS";
+                }
+
+               
+                return "GO_TO_CREATE_ACCOUNT";
+            }
+
+            
+            return "GO_TO_PASSWORD";
+        }
+
+        public async Task<UserStatusResponse?> CheckUserWithInfoAsync(string email)
+        {
+            
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                
+                return new UserStatusResponse { Status = "NOT_FOUND" };
+                
+            }
+
+            var normalizedEmail = email.Trim().ToLower();
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+
+            if (user == null)
+                return new UserStatusResponse { Status = "NOT_FOUND" };
 
             if (!user.Activated)
-                return false;
+                return new UserStatusResponse { Status = "NOT_ACTIVATED" };
 
-            if (user.PasswordHash != null)
-                return false;
+            
+            var response = new UserStatusResponse
+            {
+                UserId = user.Id,
+                FacultyId = user.FacultyId,
+                UniversityId = user.UniversityId 
+            };
 
+           
+            if (string.IsNullOrEmpty(user.PasswordHash))
+            {
+                response.Status = "GO_TO_PASSWORD";
+                return response;
+            }
 
-            return true;
+            
+            if (string.IsNullOrEmpty(user.FirstName))
+            {
+                
+                response.Status = "GO_TO_CREATE_ACCOUNT";
+                return response;
+            }
+
+            
+            response.Status = "ALREADY_EXISTS";
+            return response;
         }
 
         public async Task<bool> LogoutAsync(int userId)

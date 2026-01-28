@@ -289,13 +289,13 @@ fun MeetingTypeSelector(selectedType: MeetingType, onTypeSelected: (MeetingType)
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TypeButton(
-            label = "Privatni sastanak",
+            label = "Privatni",
             isSelected = selectedType == MeetingType.PRIVATE,
             onClick = { onTypeSelected(MeetingType.PRIVATE) },
             modifier = Modifier.weight(1f)
         )
         TypeButton(
-            label = "Javni sastanak",
+            label = "Javni",
             isSelected = selectedType == MeetingType.PUBLIC,
             onClick = { onTypeSelected(MeetingType.PUBLIC) },
             modifier = Modifier.weight(1f)

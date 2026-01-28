@@ -9,5 +9,8 @@ data class MeetingHistoryDetails(
     val gender: String,
     val date: String,
     val timeFrom: String,
-    val timeTo: String
+    val timeTo: String,
+    val groupType: String,
+    val activityTypeId: Int,
+    val activityTypeName: String?
 )

@@ -11,6 +11,8 @@ import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.data.model.UserCreateRequest
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
+import com.example.bystudents4students.data.model.UserStatusResponse
+import com.example.bystudents4students.data.model.UserWithToken
 import retrofit2.Response
 import java.io.File
 
@@ -35,4 +37,7 @@ interface UserRepository {
     suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): RecommendedUsersResponse
     suspend fun updateActivityStatus(userId: Int, status: String)
     suspend fun searchUsersByName(currentUserId: Int, query: String, filters: FilterRequest? = null): List<RecommendedUser>
+    //suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser>
+    suspend fun checkEmailWithStatus(email: String): Result<UserStatusResponse>
+    suspend fun updateUserProfileWithToken(userId: Int, profileRequest: UserCreateRequest, imageFile: File?): Result<UserWithToken>
 }

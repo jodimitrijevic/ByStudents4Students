@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.StudyProgram
 import com.example.bystudents4students.data.model.UserProfile
@@ -53,14 +54,15 @@ fun MyProfileScreen(
     onNavigateToActiveMeetings: (Int) -> Unit,
     onLogout: () -> Unit = {}
 ) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
 
     var showSuccessSnackbar by remember { mutableStateOf(false) }
     var showErrorSnackbar by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.refreshProfile()
+    LaunchedEffect(navBackStackEntry) {
+        viewModel.loadProfileAndData()
     }
 
     uiState.errorMessage?.let {
@@ -104,7 +106,6 @@ fun MyProfileScreen(
     LaunchedEffect(Unit) {
         viewModel.initializeImageValidator(context)
     }
-
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -974,9 +975,9 @@ fun ReputationRow(label: String, value: Double?) {
                     in 3.5..< 4.5 -> "Dobra"
                     in 2.5..< 3.5 -> "Prosečna"
                     in 1.0..< 2.5 -> "Loša"
-                    else -> "Bez ocene."
+                    else -> "Neocenjeno"
                 }
-            } ?: "Bez ocene.",
+            } ?: "Neocenjeno",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium
         )

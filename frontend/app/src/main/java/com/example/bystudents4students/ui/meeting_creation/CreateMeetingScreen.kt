@@ -33,6 +33,7 @@ import com.example.bystudents4students.ui.common.TimePickerBox
 import com.example.bystudents4students.ui.common.MeetingModeToggle
 import com.example.bystudents4students.ui.common.DatePickerBox
 import com.example.bystudents4students.ui.common.ParticipantCountStepper
+import com.example.bystudents4students.ui.common.LocationAutocompleteField
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.sp
@@ -325,28 +326,33 @@ fun CreateMeetingContent(
 
             val isLocationValid by viewModel.isLocationValid.collectAsState()
 
-            OutlinedTextField(
-                value = uiState.location,
-                onValueChange = viewModel::setLocation,
-                label = {
+            if (uiState.isOnline) {
+                OutlinedTextField(
+                    value = uiState.location,
+                    onValueChange = viewModel::setLocation,
+                    label = { Text("Unesite link za onlajn sastanak") },
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = !isLocationValid,
+                    placeholder = { Text("Odaberite link za onlajn sastanak") },
+                    shape = RoundedCornerShape(12.dp)
+                )
+                if (!isLocationValid && uiState.location.isNotBlank()) {
                     Text(
-                        if (uiState.isOnline)
-                            "Unesite link za onlajn sastanak"
-                        else
-                            "Unesite lokaciju sastanka"
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                isError = uiState.isOnline && !isLocationValid,
-                placeholder = {
-                    Text(
-                        if (uiState.isOnline)
-                            "Odaberite link za onlajn sastanak"
-                        else
-                            "Odaberite lokaciju sastanka"
+                        text = "Uneti link nije validan",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)
                     )
                 }
-            )
+            } else {
+                LocationAutocompleteField(
+                    value = uiState.location,
+                    onValueChange = viewModel::setLocation,
+                    label = "Lokacija sastanka",
+                    placeholder = "Unesite adresu",
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         UnifiedCardSection(

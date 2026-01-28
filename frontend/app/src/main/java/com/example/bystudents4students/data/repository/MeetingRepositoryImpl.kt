@@ -77,6 +77,10 @@ class MeetingRepositoryImpl @Inject constructor(
         return apiService.getMeetingHistory(userId)
     }
 
+    override suspend fun getMeetingHistoryDetails(meetingId: Int): MeetingHistoryDetails {
+        return apiService.getMeetingHistoryDetails(meetingId)
+    }
+
     override suspend fun getMeetingDetails(meetingId: Int): MeetingViewDto {
         return apiService.getMeetingDetails(meetingId)
     }

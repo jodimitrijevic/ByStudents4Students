@@ -59,7 +59,7 @@ class MyProfileViewModel @Inject constructor(
         }
     }
 
-    private fun loadProfileAndData() {
+    fun loadProfileAndData() {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
             try {

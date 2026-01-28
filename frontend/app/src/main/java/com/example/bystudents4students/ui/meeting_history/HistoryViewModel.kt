@@ -8,11 +8,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.MeetingHistory
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.ui.active_meetings.MeetingType
 import com.example.bystudents4students.ui.blocked_users.USER_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.time.LocalDate
@@ -24,7 +23,8 @@ private val SR_LOCALE = Locale("sr", "RS")
 private val TAG = "HistoryViewModel"
 
 data class HistoryUiState(
-    val meetings: List<MeetingHistory> = emptyList(),
+    val allMeetings: List<MeetingHistory> = emptyList(),
+    val selectedType: MeetingType = MeetingType.PRIVATE,
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -42,6 +42,15 @@ class HistoryViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HistoryUiState(isLoading = true))
     val uiState: StateFlow<HistoryUiState> = _uiState
 
+    val filteredMeetings: StateFlow<List<MeetingHistory>> = _uiState.map { state ->
+        state.allMeetings.filter { meeting ->
+            when (state.selectedType) {
+                MeetingType.PRIVATE -> meeting.type.equals("Privatni sastanak", ignoreCase = true)
+                MeetingType.PUBLIC -> meeting.type.equals("Javni sastanak", ignoreCase = true)
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     init {
         Log.d(TAG, "HistoryViewModel initialized for userId: $currentUserId")
         loadMeetingHistory()
@@ -56,9 +65,6 @@ class HistoryViewModel @Inject constructor(
                 val rawMeetings = meetingRepository.getMeetingHistory(currentUserId)
 
                 Log.d(TAG, "Received ${rawMeetings.size} meetings from repository")
-                rawMeetings.forEachIndexed { index, meeting ->
-                    Log.d(TAG, "Meeting $index: id=${meeting.id}, title=${meeting.title}, date=${meeting.date}, type=${meeting.type}")
-                }
 
                 val formattedMeetings = rawMeetings.map { meeting ->
                     try {
@@ -84,7 +90,14 @@ class HistoryViewModel @Inject constructor(
                 }
 
                 Log.d(TAG, "Successfully formatted ${formattedMeetings.size} meetings")
-                _uiState.update { it.copy(isLoading = false, meetings = formattedMeetings, error = null) }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        allMeetings = formattedMeetings,
+                        error = null,
+                        selectedType = MeetingType.PRIVATE
+                    )
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "ERROR loading history: ${e.message}", e)
                 _uiState.update {
@@ -95,5 +108,9 @@ class HistoryViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun onTypeSelected(type: MeetingType) {
+        _uiState.update { it.copy(selectedType = type) }
     }
 }

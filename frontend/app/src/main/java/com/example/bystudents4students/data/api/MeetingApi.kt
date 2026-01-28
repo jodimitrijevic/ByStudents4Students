@@ -52,6 +52,9 @@ interface MeetingApi {
 
     @GET("Meeting/history/{userId}")
     suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
+    @GET("Meeting/history-details/{id}")
+
+    suspend fun getMeetingHistoryDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
     @GET("Meeting/active/{userId}")
     suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingViewDto>
     @GET("Meeting/{id}")

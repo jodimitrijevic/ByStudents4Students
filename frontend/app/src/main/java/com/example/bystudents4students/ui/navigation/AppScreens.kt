@@ -61,6 +61,13 @@ object AppDestinations {
     fun manageParticipantsRouteWithArg(meetingId: Int): String {
         return "manage_participants/$meetingId"
     }
+
+    // Dodaj ovo u AppDestinations objekt
+    const val REGISTER_PASSWORD_ROUTE = "registerPassword/{email}"
+    fun registerPasswordRouteWithArg(email: String) = "registerPassword/$email"
+
+    const val PROFILE_CREATION_BY_EMAIL_ROUTE = "profileCreationByEmail/{email}"
+    fun profileCreationByEmailRouteWithArg(email: String) = "profileCreationByEmail/$email"
 }
 const val MEETING_ID_ARG = "meetingId"
 const val CHAT_MEETING_ID_ARG = "meetingId"

@@ -379,10 +379,10 @@ fun ReputationSectionCard(profile: UserProfile) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            ReputationRow("Komunikacija", profile.rating1)
+            ReputationRow("Kvalitet komunikacija", profile.rating1)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
 
-            ReputationRow("Pouzdanost", profile.rating2)
+            ReputationRow("Tačnost i pouzdanost", profile.rating2)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
 
             ReputationRow("Timski rad", profile.rating3)
@@ -394,8 +394,7 @@ fun ReputationSectionCard(profile: UserProfile) {
 fun ReputationRow(label: String, value: Double?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Text(
@@ -405,15 +404,11 @@ fun ReputationRow(label: String, value: Double?) {
                     in 3.5..< 4.5 -> "Dobra"
                     in 2.5..< 3.5 -> "Prosečna"
                     in 1.0..< 2.5 -> "Loša"
-                    else -> "Bez ocene"
+                    else -> "Neocenjeno"
                 }
-            } ?: "Bez ocene",
+            } ?: "Neocenjeno",
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = if (value == null)
-                MaterialTheme.colorScheme.onSurfaceVariant
-            else
-                MaterialTheme.colorScheme.onSurface
+            fontWeight = FontWeight.Medium
         )
     }
 }

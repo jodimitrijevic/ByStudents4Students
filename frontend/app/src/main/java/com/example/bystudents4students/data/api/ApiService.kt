@@ -31,6 +31,7 @@ import com.example.bystudents4students.data.model.RecommendedUsersResponse
 import com.example.bystudents4students.data.model.UserSearchRequest
 import retrofit2.http.Query
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
+import com.example.bystudents4students.data.model.UserWithToken
 
 interface ApiService {
     @Multipart
@@ -46,8 +47,10 @@ interface ApiService {
 
     @GET("Meeting/history/{userId}")
     suspend fun getMeetingHistory(@Path("userId") userId: Int): List<MeetingHistory>
+
     @GET("Meeting/active/{userId}")
     suspend fun getActiveMeetings(@Path("userId") userId: Int): List<MeetingHistoryDetails>
+
     @GET("Meeting/{id}")
     suspend fun getMeetingDetails(@Path("id") meetingId: Int): MeetingHistoryDetails
 
@@ -135,4 +138,12 @@ interface ApiService {
     suspend fun searchUsersByName(
         @Body request: UserSearchRequest
     ): List<RecommendedUser>
+
+    @Multipart
+    @PUT("User/create-profile/{id}")
+    suspend fun updateUserProfileWithToken(
+        @Path("id") userId: Int,
+        @PartMap data: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part profileImage: MultipartBody.Part?,
+    ): Response<UserWithToken>
 }

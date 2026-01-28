@@ -1,14 +1,18 @@
 package com.example.bystudents4students.ui.meeting_details
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,18 +22,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.bystudents4students.data.model.MeetingParticipantDto
 import com.example.bystudents4students.ui.common.BottomBar
+import com.example.bystudents4students.ui.common.formatDate
+import com.example.bystudents4students.ui.common.formatTime
+import com.example.bystudents4students.ui.common.getActivityIcon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PastMeetingDetailsScreen(
     viewModel: PastMeetingDetailsViewModel = hiltViewModel(),
     navController: NavController,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onParticipantClick: (Int) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -38,16 +47,18 @@ fun PastMeetingDetailsScreen(
         viewModel.loadParticipants(viewModel.meetingId)
     }
 
-
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Detalji prošlog sastanka") },
+                title = { Text("Detalji prošlog sastanka", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Nazad")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         },
         bottomBar = {
@@ -56,104 +67,179 @@ fun PastMeetingDetailsScreen(
     ) { paddingValues ->
         if (uiState.isLoading) {
             Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Meeting Info
-                uiState.meetingDetails?.let { details ->
+            uiState.meetingDetails?.let { details ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Meeting Info Card
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        )
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Detalji sastanka",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                text = details.title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black
                             )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                StatusBadge(
+                                    icon = getActivityIcon(details.activityTypeName ?: ""),
+                                    text = details.activityTypeName ?: "Opšte"
+                                )
+                                StatusBadge(icon = Icons.Default.Groups, text = details.groupType)
+                            }
+                        }
+                    }
+
+                    // Details Card
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            InfoRow(
+                                Icons.Default.CalendarToday,
+                                formatDate(details.date),
+                                "Datum"
+                            )
+                            InfoRow(
+                                Icons.Default.Schedule,
+                                "${formatTime(details.timeFrom)} – ${formatTime(details.timeTo)}",
+                                "Vreme"
+                            )
+
+                            val rawLocation = details.location
+                            val isOnline = rawLocation != null && android.util.Patterns.WEB_URL.matcher(
+                                rawLocation
+                            ).matches()
+                            InfoRow(
+                                icon = if (isOnline) Icons.Default.Link else Icons.Default.LocationOn,
+                                value = rawLocation,
+                                label = if (isOnline) "Link do sastanka" else "Lokacija",
+                                isLink = isOnline
+                            )
+
+                            InfoRow(Icons.Default.Wc, details.gender, "Preferirani pol")
+
+                            if (!details.subject.isNullOrBlank()) {
+                                InfoRow(
+                                    Icons.AutoMirrored.Filled.MenuBook,
+                                    details.subject,
+                                    "Predmet"
+                                )
+                            }
+                        }
+                    }
+
+                    // Rating Section
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "OCENI UČESNIKE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                letterSpacing = 1.sp
+                            )
+
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            PastDetailRow("Naziv:", details.title)
-                            PastDetailRow("Tip aktivnosti:", details.type)
-                            if (!details.subject.isNullOrBlank()) {
-                                PastDetailRow("Predmet:", details.subject)
+                            if (uiState.isParticipantsLoading) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            } else if (uiState.participants.isEmpty()) {
+                                Text("Nema učesnika za ocenjivanje", color = Color.Gray)
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    uiState.participants.forEach { participant ->
+                                        if (participant.userId != viewModel.currentUserId) {
+                                            val currentRating =
+                                                uiState.userRatings[participant.userId]
+
+                                            UserRatingCard(
+                                                participant = participant,
+                                                currentRating = currentRating,
+                                                onRatingSubmit = { userId, comm, acc, team ->
+                                                    viewModel.submitRating(
+                                                        meetingId = viewModel.meetingId,
+                                                        ratedUserId = userId,
+                                                        communicationQuality = comm,
+                                                        accuracyAndReliability = acc,
+                                                        teamWork = team
+                                                    )
+                                                },
+                                                onParticipantClick = onParticipantClick
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            PastDetailRow("Preferirani pol:", details.gender)
-                            PastDetailRow("Vreme:", "${details.date}, ${details.timeFrom} - ${details.timeTo}")
-                            PastDetailRow("Lokacija:", details.location)
                         }
                     }
-                }
 
-                Text(
-                    text = "Oceni učesnike",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                if (uiState.isParticipantsLoading) {
-                    CircularProgressIndicator()
-                } else if (uiState.participants.isEmpty()) {
-                    Text("Nema učesnika za ocenjivanje", color = Color.Gray)
-                } else {
-                    uiState.participants.forEach { participant ->
-                        if (participant.userId != viewModel.currentUserId) {
-                            val currentRating = uiState.userRatings[participant.userId]
-
-                            UserRatingCard(
-                                participant = participant,
-                                currentRating = currentRating,
-                                onRatingSubmit = { userId, comm, acc, team ->
-                                    viewModel.submitRating(
-                                        meetingId = viewModel.meetingId,
-                                        ratedUserId = userId,
-                                        communicationQuality = comm,
-                                        accuracyAndReliability = acc,
-                                        teamWork = team
-                                    )
-                                }
+                    uiState.successMessage?.let {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        ) {
+                            Text(
+                                text = it,
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
-                }
 
-                uiState.successMessage?.let {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Text(
-                            text = it,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-
-                uiState.errorMessage?.let {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Text(
-                            text = it,
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                    uiState.errorMessage?.let {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        ) {
+                            Text(
+                                text = it,
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
                     }
                 }
             }
@@ -165,7 +251,8 @@ fun PastMeetingDetailsScreen(
 private fun UserRatingCard(
     participant: MeetingParticipantDto,
     currentRating: Triple<Int, Int, Int>?,
-    onRatingSubmit: (Int, Int, Int, Int) -> Unit
+    onRatingSubmit: (Int, Int, Int, Int) -> Unit,
+    onParticipantClick: (Int) -> Unit
 ) {
     var communicationRating by remember {
         mutableIntStateOf(currentRating?.first ?: 0)
@@ -181,7 +268,10 @@ private fun UserRatingCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(
             modifier = Modifier
@@ -190,20 +280,32 @@ private fun UserRatingCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onParticipantClick(participant.userId) }
             ) {
                 if (participant.profileImageUrl.isNullOrBlank()) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp).clip(CircleShape),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 } else {
                     AsyncImage(
                         model = participant.profileImageUrl,
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp).clip(CircleShape)
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
                     )
                 }
 
@@ -225,7 +327,7 @@ private fun UserRatingCard(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Divider()
+            HorizontalDivider()
             Spacer(modifier = Modifier.height(16.dp))
 
             RatingStars(
@@ -245,7 +347,7 @@ private fun UserRatingCard(
                     accuracyRating = it
                     hasChanged = true
                 },
-                label = "Tačnost i pozdanost"
+                label = "Tačnost i pouzdanost"
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -275,7 +377,8 @@ private fun UserRatingCard(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = communicationRating > 0 && accuracyRating > 0 && teamWorkRating > 0
+                    enabled = communicationRating > 0 && accuracyRating > 0 && teamWorkRating > 0,
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(if (currentRating != null) "Ažuriraj ocenu" else "Oceni")
                 }
@@ -326,26 +429,5 @@ private fun RatingStars(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun PastDetailRow(label: String, value: String?) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = value ?: "N/A",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color.Gray
-        )
     }
 }
