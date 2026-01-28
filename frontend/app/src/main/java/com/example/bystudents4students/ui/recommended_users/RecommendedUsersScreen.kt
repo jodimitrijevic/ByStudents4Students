@@ -2,6 +2,7 @@ package com.example.bystudents4students.ui.recommended_users
 
 import android.R
 import android.R.attr.fontWeight
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -49,9 +50,9 @@ fun RecommendUsersScreen(
 
     val selectedUsers = remember { mutableStateListOf<Int>() }
 
-    LaunchedEffect(activityTypeId, gender, interestId, filters) {
+    LaunchedEffect(activityTypeId, gender, interestId, filters,maxParticipants) {
         if (filters != null) {
-            viewModel.loadAllUsersWithFilters(filters!!, meetingId)
+            viewModel.loadAllUsersWithFilters(filters!!, meetingId, maxParticipants)
         } else {
             viewModel.loadRecommendedUsers(activityTypeId, gender, interestId, meetingId)
         }
@@ -74,7 +75,9 @@ fun RecommendUsersScreen(
                 )},
                 navigationIcon = {
                     IconButton(onClick = {
-                        navController.popBackStack()
+                        navController.navigate(AppDestinations.editMeetingRouteWithArg(meetingId)) {
+                            popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
+                        }
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -141,6 +144,7 @@ fun RecommendUsersScreen(
             ) {
                 Button(
                     onClick = {
+                        Log.d("PROVERA", "Slanje zahteva za meeting: $meetingId")
                         viewModel.sendJoinRequests(
                             meetingId = meetingId,
                             userIds = selectedUsers.toList()

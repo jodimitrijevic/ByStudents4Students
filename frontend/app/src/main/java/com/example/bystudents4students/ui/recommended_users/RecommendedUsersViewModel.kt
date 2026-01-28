@@ -96,40 +96,41 @@ class RecommendedUsersViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true) }
             try {
                 val currentUserId = tokenManager.getUserId()
-                var svePoslate = true
 
-                if (isPrivateMeeting) {
-                    val result = meetingRepository.inviteUsers(meetingId, userIds)
-                    if (!result.isSuccess) {
-                        _uiState.update { it.copy(isLoading = false) }
-                        onComplete(false)
-                        return@launch
+                val inviteResult = meetingRepository.inviteUsers(meetingId, userIds)
+
+                if (!inviteResult.isSuccess) {
+                    Log.e("INVITE_GRESKA", "MeetingRepository.inviteUsers nije uspelo")
+                    _uiState.update { it.copy(isLoading = false) }
+                    onComplete(false)
+                    return@launch
+                }
+
+                val jobs = userIds.map { selectedUserId ->
+                    async {
+                        val invitation = MeetingInvitationDto(
+                            senderId = currentUserId,
+                            receiverId = selectedUserId,
+                            meetingId = meetingId
+                        )
+                        val response = notificationRepository.inviteToMeeting(invitation)
+
+                        response.isSuccess && response.getOrDefault(false)
                     }
                 }
 
-                userIds.forEach { selectedUserId ->
-                    val invitation = MeetingInvitationDto(
-                        senderId = currentUserId,
-                        receiverId = selectedUserId,
-                        meetingId = meetingId
-                    )
+                val rezultati = jobs.awaitAll()
+                val svePoslate = rezultati.all { it }
 
-                    val response = notificationRepository.inviteToMeeting(invitation)
-                    if (response.isSuccess && response.getOrDefault(false)) {
-                        Log.d("NOTIF_USPEH", "Uspešno upisano u bazu za korisnika: $selectedUserId")
-                    } else {
-                        svePoslate = false
-                        Log.e(
-                            "NOTIF_GRESKA",
-                            "Baza NIJE upisala za: $selectedUserId. Greška: ${response.exceptionOrNull()?.message}"
-                        )
-                    }
+                if (!svePoslate) {
+                    Log.w("NOTIF_WARNING", "Neke notifikacije nisu uspešno poslate.")
                 }
 
                 _uiState.update { it.copy(isLoading = false) }
                 onComplete(svePoslate)
 
             } catch (e: Exception) {
+                Log.e("SEND_REQUESTS_EXCEPTION", "Fatalna greška: ${e.message}")
                 _uiState.update { it.copy(isLoading = false) }
                 onComplete(false)
             }
@@ -187,7 +188,7 @@ class RecommendedUsersViewModel @Inject constructor(
         }
     }
 
-    fun loadAllUsersWithFilters(filters: FilterRequest, meetingId: Int) {
+    fun loadAllUsersWithFilters(filters: FilterRequest, meetingId: Int, maxLimit: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, users = emptyList(), errorMessage = null) }
             val currentUserId = tokenManager.getUserId()
@@ -208,8 +209,8 @@ class RecommendedUsersViewModel @Inject constructor(
                     user.userId !in participantIds && user.userId !in requestIds && user.userId !in blockedUserIds
                 }
 
-                val maxParticipants = meetingRepository.getMeetingDetails(meetingId).participantCount
-                val availableSlots = maxParticipants - participants.size
+                val occupiedSlots = participantIds.size + requestIds.size
+                val availableSlots = (maxLimit - occupiedSlots).coerceAtLeast(0)
 
                 _uiState.update {
                     it.copy(

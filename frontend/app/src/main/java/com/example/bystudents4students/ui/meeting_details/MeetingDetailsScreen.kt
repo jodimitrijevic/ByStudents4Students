@@ -3,6 +3,8 @@ package com.example.bystudents4students.ui.meeting_details
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
@@ -81,9 +84,34 @@ fun MeetingDetailsScreen(
         viewModel.refreshMeetingDetails()
     }
 
-    LaunchedEffect(uiState.isFinished) {
-        if (uiState.isFinished && fromNotification && notificationId != -1) {
-            viewModel.deleteNotification(notificationId)
+    LaunchedEffect(uiState.meeting) {
+        val meeting = uiState.meeting
+        if (fromNotification && notificationId != -1 && meeting != null) {
+
+            val isPublic = !meeting.type.contains("Privatni sastanak", ignoreCase = true)
+
+            if (isPublic) {
+                viewModel.rejectInvitation(
+                    meetingId = meeting.id,
+                    notificationId = notificationId,
+                    onSuccess = {
+                        Log.d("CLEANUP", "Javni sastanak: Notifikacija i zahtev su obrisani.")
+                    }
+                )
+            }
+        }
+    }
+    val previousRoute = navController.previousBackStackEntry?.destination?.route
+
+    BackHandler {
+        if (previousRoute?.contains("manage_participants") == true ||
+            previousRoute?.contains("edit_meeting_route") == true) {
+            navController.popBackStack(
+                route = AppDestinations.ACTIVE_MEETINGS_ROUTE,
+                inclusive = false
+            )
+        } else {
+            navController.navigateUp()
         }
     }
 
@@ -92,8 +120,18 @@ fun MeetingDetailsScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Detalji sastanka", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Nazad")
+                    IconButton(onClick = {
+                        if (previousRoute?.contains("manage_participants") == true ||
+                            previousRoute?.contains("edit_meeting_route") == true) {
+                            navController.popBackStack(
+                                route = AppDestinations.ACTIVE_MEETINGS_ROUTE,
+                                inclusive = false
+                            )
+                        } else {
+                            navController.navigateUp()
+                        }
+                    }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -326,11 +364,6 @@ fun MeetingDetailsScreen(
                                     }
                                 }
                             } else {
-                                if (fromNotification && notificationId != -1) {
-                                    LaunchedEffect(notificationId) {
-                                        viewModel.deleteNotification(notificationId)
-                                    }
-                                }
                                 val isFull = (uiState.meeting?.participantCount ?: 0) <= uiState.participants.size
                                 PrimaryActionButton(
                                     text = if (isFull) "Sastanak popunjen" else "Prijavi se na sastanak",
@@ -477,7 +510,7 @@ fun FullParticipantCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Nepoznat",
+                text = "Blokiran",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -486,7 +519,7 @@ fun FullParticipantCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "profil",
+                text = "korisnik",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,

@@ -8,6 +8,7 @@ import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.MeetingUpdateDto
 import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.NotificationRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,8 +23,7 @@ class UpdateMeetingViewModel @Inject constructor(
     private val repository: MeetingRepository,
     private val subjectRepository: SubjectRepository,
     private val interestRepository: InterestRepository,
-    private val userRepository: UserRepository,
-    private val meetingRepository: MeetingRepository,
+    private val notificationRepository: NotificationRepository,
     private val tokenManager: TokenManager
 ) : ViewModel() {
 
@@ -36,6 +36,11 @@ class UpdateMeetingViewModel @Inject constructor(
     val currentUserId: Int = tokenManager.getUserId()
 
     fun loadMeeting(meetingId: Int) {
+        if (_uiState.value.id == meetingId) {
+            Log.d("UpdateMeetingVM", "Podaci već učitani, preskačem load iz baze da sačuvam promene.")
+            return
+        }
+
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
 
@@ -371,6 +376,19 @@ class UpdateMeetingViewModel @Inject constructor(
                     isLoading = false,
                     errorMessage = result.exceptionOrNull()?.message ?: "Greška pri ažuriranju"
                 )
+            }
+        }
+    }
+
+    fun deleteNotificationOnly(meetingId: Int, userId: Int) {
+        viewModelScope.launch {
+            val result = notificationRepository.deleteRequestNotification(meetingId, userId)
+
+            if (result.isSuccess) {
+                Log.d("UpdateMeetingVM", "Notifikacija za meeting $meetingId i korisnika $userId uspešno obrisana.")
+            } else {
+                val error = result.exceptionOrNull()?.message
+                Log.e("UpdateMeetingVM", "Neuspešno brisanje notifikacije: $error")
             }
         }
     }

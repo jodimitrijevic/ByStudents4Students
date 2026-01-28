@@ -87,7 +87,12 @@ fun ManageParticipantsScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Upravljanje učesnicima", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = { navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
+                        popUpTo(AppDestinations.ACTIVE_MEETINGS_ROUTE) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    } }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Nazad")
                     }
                 }
@@ -238,7 +243,8 @@ fun RequestsList(
                     adminUserId = uiState.adminUserId,
                     currentUserId = viewModel.currentUserId,
                     actionType = ParticipantActionType.SENT_REQUEST,
-                    onActionClick = { viewModel.removeRequest(meetingId, request.userId) },
+                    onActionClick = { viewModel.removeRequest(meetingId, request.userId)
+                        viewModel.deleteNotificationOnly(meetingId, request.userId) },
                     onProfileClick = {
                         navController.navigate("userProfile/${request.userId}")
                     }
