@@ -11,4 +11,5 @@ interface NotificationRepository {
     suspend fun inviteToMeeting(invitation: MeetingInvitationDto): Result<Boolean>
 
     suspend fun deleteNotification(id: Int): Result<Boolean>
+    suspend fun deleteRequestNotification(meetingId: Int, receiverId: Int): Result<Unit>
 }

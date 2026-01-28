@@ -30,4 +30,10 @@ interface NotificationApi {
     suspend fun deleteNotification(
         @Path("id") id: Int
     ): Response<ResponseBody>
+
+    @DELETE("Notification/request/{meetingId}/{receiverId}")
+    suspend fun deleteRequestNotification(
+        @Path("meetingId") meetingId: Int,
+        @Path("receiverId") receiverId: Int
+    ): Response<Unit>
 }

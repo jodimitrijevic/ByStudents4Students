@@ -54,4 +54,14 @@ class NotificationRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+    override suspend fun deleteRequestNotification(meetingId: Int, receiverId: Int): Result<Unit> {
+        return try {
+            val response = notificationApi.deleteRequestNotification(meetingId, receiverId)
+            if (response.isSuccessful) Result.success(Unit)
+            else Result.failure(Exception("Greška pri brisanju notifikacije"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }
