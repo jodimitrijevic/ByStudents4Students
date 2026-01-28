@@ -121,6 +121,25 @@ class MapViewModel @Inject constructor(
             it.copy(showUserList = false)
         }
     }
+
+    // Dodato: Učitavanje postojećih zahteva za sastanak
+    fun loadPendingRequestsForMeeting(meetingId: Int) {
+        viewModelScope.launch {
+            try {
+                val result = meetingRepository.getMeetingRequests(meetingId)
+                result.onSuccess { requests ->
+                    val pendingUserIds = requests.map { it.userId }.toSet()
+                    _uiState.update { it.copy(pendingRequestUserIds = pendingUserIds) }
+                    Log.d("MapViewModel", "Učitano ${pendingUserIds.size} pending zahteva")
+                }.onFailure { error ->
+                    Log.e("MapViewModel", "Greška pri učitavanju pending zahteva: ${error.message}")
+                }
+            } catch (e: Exception) {
+                Log.e("MapViewModel", "Greška pri učitavanju pending zahteva", e)
+            }
+        }
+    }
+
     fun sendInvites(meetingId: Int, userIds: List<Int>, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
