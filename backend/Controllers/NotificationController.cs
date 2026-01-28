@@ -1,6 +1,7 @@
 ﻿using backend.DTOs.NotificationDirectory;
 using backend.Services.NotificationDirectory;
 using FirebaseAdmin.Messaging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
@@ -83,6 +84,15 @@ namespace backend.Controllers
             {
                 return StatusCode(500, "Internal server error: " + ex.Message);
             }
+        }
+        
+        [HttpDelete("request/{meetingId}/{receiverId}")]
+        public async Task<IActionResult> DeleteRequestNotification(int meetingId, int receiverId)
+        {
+            var result = await _notificationService.RemoveRequestNotification(meetingId, receiverId);
+
+            if (!result) return BadRequest("Greška pri brisanju notifikacije.");
+            return Ok(new { message = "Notifikacija obrisana." });
         }
     }
 }
