@@ -172,6 +172,30 @@ namespace backend.Repository.UserDirectory
         public async Task<List<User>> GetBlockedUsersAsync(int userId)
         {
             var user = await _context.Users
+                .Include(u => u.BlockedUsers.Where(bu => !bu.IsBanned))
+                    .ThenInclude(bu => bu.Faculty)
+                .Include(u => u.BlockedUsers.Where(bu => !bu.IsBanned))
+                    .ThenInclude(bu => bu.University)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            return user?.BlockedUsers.ToList() ?? new List<User>();
+        }
+
+        public async Task<List<User>> GetBlockerUsersAsync(int userId)
+        {
+            var user = await _context.Users
+                .Include(u => u.BlockerUsers.Where(bu => !bu.IsBanned))
+                    .ThenInclude(bu => bu.Faculty)
+                .Include(u => u.BlockerUsers.Where(bu => !bu.IsBanned))
+                    .ThenInclude(bu => bu.University)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            return user?.BlockerUsers.ToList() ?? new List<User>();
+        }
+
+        public async Task<List<User>> GetBlockedWithBannedUsersAsync(int userId)
+        {
+            var user = await _context.Users
                 .Include(u => u.BlockedUsers)
                     .ThenInclude(bu => bu.Faculty)
                 .Include(u => u.BlockedUsers)
@@ -181,7 +205,7 @@ namespace backend.Repository.UserDirectory
             return user?.BlockedUsers.ToList() ?? new List<User>();
         }
 
-        public async Task<List<User>> GetBlockerUsersAsync(int userId)
+        public async Task<List<User>> GetBlockerWithBannedUsersAsync(int userId)
         {
             var user = await _context.Users
                 .Include(u => u.BlockerUsers)

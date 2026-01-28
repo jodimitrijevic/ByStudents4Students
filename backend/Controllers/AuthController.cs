@@ -29,6 +29,7 @@ namespace backend.Controllers
                 "SUCCESS" => Ok(new MessageResponse { Message = "Poslat je email sa aktivacionim linkom." }),
                 "INVALID_FORMAT" => BadRequest(new MessageResponse { Message = "Format email-a nije ispravan." }),
                 "DOMAIN_NOT_SUPPORTED" => BadRequest(new MessageResponse { Message = "Uneti email mora biti akademski (podržani fakultet)." }),
+                "USER_IS_BANNED" => BadRequest(new MessageResponse { Message = "Vaš nalog je banovan." }),
                 "USER_ALREADY_EXISTS" => BadRequest(new MessageResponse { Message = "Korisnik sa ovim email-om već postoji i aktiviran je." }),
                 "EMAIL_SEND_FAILED" => StatusCode(500, new MessageResponse { Message = "Greška pri slanju email-a. Pokušajte kasnije." }),
                 _ => BadRequest(new MessageResponse { Message = "Došlo je do nepoznate greške." })
@@ -50,12 +51,13 @@ namespace backend.Controllers
         public async Task<ActionResult<TokenResponseDto>> Login (UserLoginDTO request)
         {
             var result = await authService.LoginAsync(request);
-            if(result is null)
+            return result.Status switch
             {
-                return BadRequest("Invalid username or password");
-            }
-
-            return Ok(result);
+                "USER_SUCCESS" => Ok(result),
+                "INVALID_USER" => BadRequest(new MessageResponse { Message = "Pogrešan email ili lozinka." }),
+                "USER_BANNED" => BadRequest(new MessageResponse { Message = "Vaš nalog je banovan." }),
+                _ => BadRequest(new MessageResponse { Message = "Došlo je do nepoznate greške." })
+            };
         }
 
         [HttpPost("refresh-token")]
@@ -126,8 +128,9 @@ namespace backend.Controllers
                 "NOT_FOUND" => BadRequest(new { message = "Morate prvo poslati aktivacioni link." }),
                 "NOT_ACTIVATED" => BadRequest(new { message = "Nalog nije aktiviran. Proverite email." }),
                 "ALREADY_EXISTS" => BadRequest(new { message = "Korisnik već postoji." }),
+                "USER_IS_BANNED" => BadRequest(new MessageResponse { Message = "Vaš nalog je banovan." }),
 
-               
+
                 "GO_TO_PASSWORD" => Ok(result),
                 "GO_TO_CREATE_ACCOUNT" => Ok(result),
 

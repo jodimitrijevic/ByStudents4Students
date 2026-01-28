@@ -21,7 +21,7 @@ namespace backend.Services.AuthDirectory
 
             if (string.IsNullOrWhiteSpace(request.Email))
             {
-                return null;
+                return new TokenResponseDto { Status = "INVALID_USER" };
             }
             var normalizedEmail = request.Email.Trim().ToLower();
 
@@ -29,24 +29,31 @@ namespace backend.Services.AuthDirectory
 
             if (user is null)
             {
-                return null;
+                return new TokenResponseDto { Status = "INVALID_USER" };
+            }
+            if(user.PasswordHash is null)
+            {
+                return new TokenResponseDto { Status = "INVALID_USER" };
             }
             if (user.IsBanned)
             {
-                return null;
+                return new TokenResponseDto { Status = "USER_BANNED" };
             }
             if (new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash!, request.PasswordHash) == PasswordVerificationResult.Failed)
             {
-                return null;
+                return new TokenResponseDto { Status = "INVALID_USER" };
             }
 
-            return await CreateTokenResponse(user);
+            var response = await CreateTokenResponse(user);
+
+            return response;
         }
 
         public async Task<TokenResponseDto> CreateTokenResponse(User? user)
         {
             return new TokenResponseDto
             {
+                Status = "USER_SUCCESS",
                 AccessToken = CreateToken(user),
                 RefreshToken = await GenerateAndSaveRefreshTokenAsync(user),
                 UserId = user.Id
@@ -202,8 +209,11 @@ namespace backend.Services.AuthDirectory
                 return "DOMAIN_NOT_SUPPORTED";
 
             var userExists = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (userExists is not null && userExists.IsBanned)
+                return "USER_IS_BANNED";
             if (userExists is not null && userExists.Activated)
                 return "USER_ALREADY_EXISTS";
+
             if (userExists is null)
             {
                 var user = new User
@@ -359,8 +369,10 @@ namespace backend.Services.AuthDirectory
 
             if (!user.Activated)
                 return new UserStatusResponse { Status = "NOT_ACTIVATED" };
+            if(user.IsBanned)
+                return new UserStatusResponse { Status = "USER_IS_BANNED" };
 
-            
+
             var response = new UserStatusResponse
             {
                 UserId = user.Id,

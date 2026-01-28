@@ -28,30 +28,41 @@ class EmailRegistrationViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
 
-            val banCheckResult = userRepository.checkEmailBlocked(_uiState.value.email)
+            try {
+                val emailRequest =  _uiState.value.email
+                Log.d("EmailRegistrationVM", "EmailRequest: $emailRequest")
+                val result = userRepository.registerEmail(emailRequest)
 
-            banCheckResult.fold(
-                onSuccess = { banCheck ->
-                    if (banCheck.isEmailBlocked) {
+                result.fold(
+                    onSuccess = { msg ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Ovaj email je blokiran. ${banCheck.reason ?: "Kontaktirajte podršku."}",
-                                successMessage = null
+                                successMessage = msg,
+                                errorMessage = null
                             )
                         }
-                        return@launch
+                    },
+                    onFailure = { e ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = e.message ?: "Neuspešna registracija"
+                            )
+                        }
                     }
-
-                    sendActivationEmailInternal()
-                },
-                onFailure = { e ->
-                    Log.e("EmailRegistrationVM", "Error checking ban status: ${e.message}")
-                    sendActivationEmailInternal()
+                )
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "ovde javlja gresku"
+                    )
                 }
-            )
+            }
         }
     }
+
 
     private suspend fun sendActivationEmailInternal() {
         try {
@@ -121,6 +132,7 @@ class EmailRegistrationViewModel @Inject constructor(
             }
         }
     }
+
 
     fun checkEmail (onNavigationReady: (String) -> Unit) {
         viewModelScope.launch {

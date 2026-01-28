@@ -158,15 +158,4 @@ class UserProfileViewModel @Inject constructor(
         val userBanned: Boolean
     )
 
-    //NE KORISTI SE!!
-
-    fun refreshProfile() {
-        val currentUserId = tokenManager.getUserId()
-        _uiState.value.userProfile?.id?.let { userId ->
-            loadUserProfile(userId)
-        }
-        if (currentUserId != 0) {
-            loadBlockedUsers(currentUserId)
-        }
-    }
 }

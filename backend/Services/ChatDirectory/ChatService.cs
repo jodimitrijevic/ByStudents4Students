@@ -111,8 +111,8 @@ namespace backend.Services.ChatDirectory
             if (!await IsUserMeetingMemberAsync(userId, meetingId))
                 throw new UnauthorizedAccessException("You are not a member of this meeting");
 
-            var blocked = await _userRepository.GetBlockedUsersAsync(userId);
-            var blockers = await _userRepository.GetBlockerUsersAsync(userId);
+            var blocked = await _userRepository.GetBlockedWithBannedUsersAsync(userId);
+            var blockers = await _userRepository.GetBlockerWithBannedUsersAsync(userId);
 
             var restrictedIds = blocked.Select(u => u.Id)
                         .Concat(blockers.Select(u => u.Id))

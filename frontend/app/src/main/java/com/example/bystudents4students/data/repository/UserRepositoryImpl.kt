@@ -183,6 +183,43 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
+//    override suspend fun login(email: String, password: String): Result<TokenResponse> {
+//        return try {
+//            val loginRequest = PasswordRequest(
+//                Email = email,
+//                PasswordHash = password
+//            )
+//            val response = authService.login(loginRequest)
+//
+//            if (response.isSuccessful) {
+//                val body = response.body()
+//                if (body != null) {
+//                    if(body.accessToken != null && body.refreshToken != null && body.userId != null) {
+//                        tokenManager.saveTokens(
+//                            accessToken = body.accessToken,
+//                            refreshToken = body.refreshToken,
+//                            userId = body.userId
+//                        )
+//                        syncFcmToken(body.userId)
+//                        Result.success(body)
+//                    }else{Result.failure(Exception("Empty response body"))}
+//                } else {
+//                    Result.failure(Exception("Empty response body"))
+//                }
+//            } else {
+//                val errorBody = response.errorBody()?.string()
+//
+//                if (response.code() == 403) {
+//                    Result.failure(Exception("BANNED_403"))
+//                } else {
+//                    Result.failure(Exception(errorBody ?: "Login failed"))
+//                }
+//            }
+//        } catch (e: Exception) {
+//            Result.failure(e)
+//        }
+//    }
+
     override suspend fun login(email: String, password: String): Result<TokenResponse> {
         return try {
             val loginRequest = PasswordRequest(
@@ -194,24 +231,32 @@ class UserRepositoryImpl @Inject constructor(
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    tokenManager.saveTokens(
-                        accessToken = body.accessToken,
-                        refreshToken = body.refreshToken,
-                        userId = body.userId
-                    )
-                    syncFcmToken(body.userId)
-                    Result.success(body)
+                    if (body.accessToken != null && body.refreshToken != null && body.userId != null) {
+                        tokenManager.saveTokens(
+                            accessToken = body.accessToken,
+                            refreshToken = body.refreshToken,
+                            userId = body.userId
+                        )
+                        syncFcmToken(body.userId)
+                        Result.success(body)
+                    } else {
+                        Result.failure(Exception("Podaci u odgovoru su nepotpuni"))
+                    }
                 } else {
-                    Result.failure(Exception("Empty response body"))
+                    Result.failure(Exception("Prazan odgovor servera"))
                 }
             } else {
                 val errorBody = response.errorBody()?.string()
-
-                if (response.code() == 403) {
-                    Result.failure(Exception("BANNED_403"))
-                } else {
-                    Result.failure(Exception(errorBody ?: "Login failed"))
+                val message = try {
+                    val json = org.json.JSONObject(errorBody)
+                    if (json.has("message")) json.getString("message")
+                    else if (json.has("Message")) json.getString("Message")
+                    else "Došlo je do greške: ${response.code()}"
+                } catch (e: Exception) {
+                    "Greška na serveru: ${response.code()}"
                 }
+
+                Result.failure(Exception(message))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -401,14 +446,12 @@ class UserRepositoryImpl @Inject constructor(
                 val body = response.body()
                 if (body != null && body.accessToken != null && body.refreshToken != null) {
 
-                    // 2. KLJUČNI DEO: Ovde čuvamo tokene koje smo dobili sa backend-a
                     tokenManager.saveTokens(
                         accessToken = body.accessToken,
                         refreshToken = body.refreshToken,
                         userId = body.id
                     )
 
-                    // 3. Sinhronizujemo FCM token za notifikacije
                     syncFcmToken(body.id)
 
                     Result.success(body)
@@ -445,7 +488,6 @@ class UserRepositoryImpl @Inject constructor(
             } else {
                 val errorMessage = when (response.code()) {
                     400 -> "Već ste prijavili korisnika"
-                    401 -> "Niste autentifikovani"
                     404 -> "Korisnik nije pronađen"
                     else -> "Greška: ${response.code()}"
                 }

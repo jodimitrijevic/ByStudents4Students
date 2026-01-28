@@ -48,7 +48,6 @@ fun UserProfileScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Handle report result
     LaunchedEffect(reportResult) {
         reportResult?.let { result ->
             showReportDialog = false
@@ -61,8 +60,6 @@ fun UserProfileScreen(
 
             viewModel.clearReportResult()
         }
-//    LaunchedEffect(Unit) {
-//        viewModel.refreshProfile()
     }
 
     Scaffold(

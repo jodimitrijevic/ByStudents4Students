@@ -49,33 +49,16 @@ class LoginViewModel @Inject constructor(
                 val result = userRepository.login(email, password)
 
                 result.fold(
-                    onSuccess = { tokenResponse ->
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                errorMessage = null
-                            )
-                        }
-                        Log.d("LoginViewModel", "Login successful")
+                    onSuccess = {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = null) }
                         onSuccess()
                     },
                     onFailure = { e ->
-                        val rawError = e.message ?: ""
-                        Log.d("LoginViewModel", "Raw error message: $rawError")
-
-                        val isBannedError = rawError.contains("403") ||
-                                rawError.contains("BANNED") ||
-                                rawError.contains("banovan", ignoreCase = true)
-
+                        val serverMessage = e.message ?: "Došlo je do nepoznate greške."
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                isBanned = isBannedError,
-                                errorMessage = when {
-                                    isBannedError -> "Vaš nalog je banovan."
-                                    rawError.contains("401") -> "Pogrešan email ili lozinka"
-                                    else -> "Vaš nalog je banovan."
-                                }
+                                errorMessage = serverMessage
                             )
                         }
                     }

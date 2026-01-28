@@ -100,13 +100,25 @@ namespace backend.Repository.MeetingDirectory
             return await _context.Meetings.FindAsync(id);
         }
 
+        //public async Task<List<User>> GetParticipantsAsync(int meetingId)
+        //{
+        //    var meeting = await _context.Meetings
+        //        .Include(m => m.UsersNavigation)
+        //        .ThenInclude(u => u.Faculty)      
+        //        .Include(m => m.UsersNavigation)
+        //        .ThenInclude(u => u.University)    
+        //        .FirstOrDefaultAsync(m => m.Id == meetingId);
+
+        //    return meeting?.UsersNavigation.ToList() ?? new List<User>();
+        //}
+
         public async Task<List<User>> GetParticipantsAsync(int meetingId)
         {
             var meeting = await _context.Meetings
-                .Include(m => m.UsersNavigation)
-                .ThenInclude(u => u.Faculty)      
-                .Include(m => m.UsersNavigation)
-                .ThenInclude(u => u.University)    
+                .Include(m => m.UsersNavigation.Where(u => !u.IsBanned))
+                    .ThenInclude(u => u.Faculty)
+                .Include(m => m.UsersNavigation.Where(u => !u.IsBanned))
+                    .ThenInclude(u => u.University)
                 .FirstOrDefaultAsync(m => m.Id == meetingId);
 
             return meeting?.UsersNavigation.ToList() ?? new List<User>();

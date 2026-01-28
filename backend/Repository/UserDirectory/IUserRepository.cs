@@ -14,6 +14,8 @@ namespace backend.Repository.UserDirectory
         Task<List<User>> GetFilteredUsersAsync(int currentUserId, RecommendedUserFilterDto filters);
         Task<List<User>> GetBlockedUsersAsync(int userId);
         Task<List<User>> GetBlockerUsersAsync(int userId);
+        Task<List<User>> GetBlockedWithBannedUsersAsync(int userId);
+        Task<List<User>> GetBlockerWithBannedUsersAsync(int userId);
         Task<bool> UnblockUserAsync(int userId, int blockedUserId);
         Task<bool> BlockUserAsync(int userId, int blockedUserId);
         Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude);

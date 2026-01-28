@@ -118,6 +118,7 @@ namespace backend.Services.UserDirectory.ReportDirectory
         {
             user.IsBanned = true;
             user.Status = "Banovan";
+            //user.RefreshToken = null;
 
             var blockedIdentity = new BlockedIdentity
             {

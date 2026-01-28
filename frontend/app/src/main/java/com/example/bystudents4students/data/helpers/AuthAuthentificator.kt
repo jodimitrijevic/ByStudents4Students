@@ -32,7 +32,7 @@ class AuthAuthentificator @Inject constructor(
             val newTokens : TokenResponse = refreshResponse.body()!!
 
 
-            tokenManager.saveTokens(newTokens.accessToken, newTokens.refreshToken, userId)
+            tokenManager.saveTokens(newTokens.accessToken!!, newTokens.refreshToken!!, userId)
 
             response.request.newBuilder()
                 .header("Authorization", "Bearer ${newTokens.accessToken}")

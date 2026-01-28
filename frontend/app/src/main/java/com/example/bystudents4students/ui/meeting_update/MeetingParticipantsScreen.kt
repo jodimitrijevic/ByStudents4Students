@@ -265,6 +265,7 @@ fun CompactParticipantRow(
 ) {
     val isThisParticipantAdmin = participant.userId == adminUserId
     val isMe = participant.userId == currentUserId
+    val isBanned = participant.status == "Banovan"
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -335,6 +336,15 @@ fun CompactParticipantRow(
                             ?: "Nepoznat univerzitet",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (isBanned) {
+                    Text(
+                        text = "BANNED",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(end = 4.dp)
                     )
                 }
 
