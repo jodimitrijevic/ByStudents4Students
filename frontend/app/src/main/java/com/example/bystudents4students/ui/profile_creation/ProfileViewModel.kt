@@ -324,8 +324,8 @@ class ProfileViewModel @Inject constructor(
                 val request = gatherProfileData()
                 Log.d("ProfileViewModel", "Sending status: ${request.status}")
 
-                val response = userRepository.updateUserProfile(userId, request, imageFile)
-                if (response.isSuccessful) {
+                val result = userRepository.updateUserProfileWithToken(userId, request, imageFile)
+                result.onSuccess { userWithToken ->
                     _uiState.update {
                         it.copy(
                             isSubmitted = true,
@@ -335,21 +335,21 @@ class ProfileViewModel @Inject constructor(
                         )
                     }
                     _profileSaved.value = true
-                } else {
-                    val errorBody = response.errorBody()?.string()
-                    Log.e("ProfileViewModel", "Server error ${response.code()}: $errorBody")
-
-                    val userMessage = when (response.code()) {
-                        400 -> "Podaci nisu validni. Proverite obavezna polja i format unosa."
-                        401 -> "Niste ovlašćeni. Molimo prijavite se ponovo."
-                        500 -> "Došlo je do greške na serveru. Pokušajte kasnije."
-                        else -> "Greška prilikom čuvanja podataka. Pokušajte ponovo."
-                    }
+                }.onFailure { exception ->
+//                    val errorBody = exception.errorBody()?.string()
+//                    Log.e("ProfileViewModel", "Server error ${response.code()}: $errorBody")
+//
+//                    val userMessage = when (response.code()) {
+//                        400 -> "Podaci nisu validni. Proverite obavezna polja i format unosa."
+//                        401 -> "Niste ovlašćeni. Molimo prijavite se ponovo."
+//                        500 -> "Došlo je do greške na serveru. Pokušajte kasnije."
+//                        else -> "Greška prilikom čuvanja podataka. Pokušajte ponovo."
+//                    }
 
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            generalErrorMessage = userMessage,
+                            generalErrorMessage = exception.message ?: "Greška prilikom čuvanja podataka.",
                             successMessage = null
                         )
                     }

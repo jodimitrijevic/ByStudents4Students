@@ -39,7 +39,7 @@ namespace backend.Services.AuthDirectory
             return await CreateTokenResponse(user);
         }
 
-        private async Task<TokenResponseDto> CreateTokenResponse(User? user)
+        public async Task<TokenResponseDto> CreateTokenResponse(User? user)
         {
             return new TokenResponseDto
             {
@@ -122,7 +122,7 @@ namespace backend.Services.AuthDirectory
             
             await context.SaveChangesAsync();
 
-            var tokenResponse = await CreateTokenResponse(user);
+            //var tokenResponse = await CreateTokenResponse(user);
 
             var userDto = new UserRegisterDTO
             {
@@ -130,14 +130,14 @@ namespace backend.Services.AuthDirectory
                 FacultyId =(int)user.FacultyId,
                 UniversityId = (int)user.UniversityId,
                 Email = user.Email,
-                AccessToken = tokenResponse.AccessToken,
-                RefreshToken = tokenResponse.RefreshToken
+                //AccessToken = tokenResponse.AccessToken,
+                //RefreshToken = tokenResponse.RefreshToken
             };
 
             return userDto;
         }
 
-        private string CreateToken(User user)
+        public string CreateToken(User user)
         {
             var claims = new List<Claim>
             {

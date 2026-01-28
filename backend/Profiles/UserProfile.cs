@@ -52,6 +52,17 @@ namespace backend.Profiles
             CreateMap<User, BlockedUserDTO>()
             .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty != null ? src.Faculty.Name : null))
             .ForMember(dest => dest.UniversityName, opt => opt.MapFrom(src => src.University != null ? src.University.Name : null));
+
+
+            
+            CreateMap<User, UserWithToken>()
+                .ForMember(dest => dest.FacultyName, opt => opt.MapFrom(src => src.Faculty.Name))
+                .ForMember(dest => dest.UniversityName, opt => opt.MapFrom(src => src.University.Name))
+                .ForMember(dest => dest.StudyProgramName, opt => opt.MapFrom(src => src.StudyProgram.Name))
+                .ForMember(dest => dest.InterestIds, opt => opt.MapFrom(src => src.Interests.Select(i => i.Id)))
+                .ForMember(dest => dest.InterestNames, opt => opt.MapFrom(src => src.Interests.Select(i => i.Name)))
+                .ForMember(dest => dest.AccessToken, opt => opt.Ignore()) 
+                .ForMember(dest => dest.RefreshToken, opt => opt.Ignore());
         }
     }
 }

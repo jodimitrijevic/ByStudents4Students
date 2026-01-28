@@ -3,6 +3,7 @@ using backend.DTOs.UserDirectory;
 using backend.Hubs;
 using backend.Models;
 using backend.Repository.UserDirectory;
+using backend.Services.AuthDirectory;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,8 @@ namespace backend.Services.UserDirectory
         private readonly string _baseUrl;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IHubContext<ChatHub> _hubContext;
-        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration, IHubContext<ChatHub> hubContext)
+        private readonly IAuthService _authService;
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration, IHubContext<ChatHub> hubContext, IAuthService authService)
         {
             _repository = repository;
             _mapper = mapper;
@@ -24,6 +26,7 @@ namespace backend.Services.UserDirectory
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
             _httpClientFactory = httpClientFactory;
             _hubContext = hubContext;
+            _authService = authService;
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
@@ -500,6 +503,43 @@ namespace backend.Services.UserDirectory
             return result
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
+        }
+
+        public async Task<UserWithToken?> CreateProfile(int id, UserUpdateDTO dto)
+        {
+            var user = await _repository.GetByIdAsync(id);
+            if (user == null) return null;
+
+            _mapper.Map(dto, user);
+
+            if (!string.IsNullOrEmpty(dto.ProfileImage))
+            {
+                user.ProfileImage = dto.ProfileImage;
+            }
+
+            if (dto.InterestIds != null)
+            {
+                user.Interests.Clear();
+
+                var interests = await _context.Interests
+                    .Where(i => dto.InterestIds.Contains(i.Id))
+                    .ToListAsync();
+
+                foreach (var interest in interests)
+                {
+                    user.Interests.Add(interest);
+                }
+            }
+
+            await _repository.UpdateAsync(user);
+
+            var response = _mapper.Map<UserWithToken>(user);
+            var tokenData = await _authService.CreateTokenResponse(user);
+
+            response.AccessToken = tokenData.AccessToken;
+            response.RefreshToken = tokenData.RefreshToken;
+
+            return response;
         }
     }
 }
