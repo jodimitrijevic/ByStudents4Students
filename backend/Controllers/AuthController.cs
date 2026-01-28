@@ -23,11 +23,16 @@ namespace backend.Controllers
         [HttpPost("register-email")]
         public async Task<ActionResult<MessageResponse>> RegisterEmail([FromBody]StringRequest email)
         {
-            var isValid = await authService.CheckAndSaveEmailAsync(email.Email);
-            if (!isValid)
-                return BadRequest( new MessageResponse { Message = "Uneti mejl mora biti akademski." } );
-
-            return Ok(new MessageResponse { Message = "Poslat je mejl sa aktivacionim linkom." } );
+            var result = await authService.CheckAndSaveEmailAsync(email.Email);
+            return result switch
+            {
+                "SUCCESS" => Ok(new MessageResponse { Message = "Poslat je email sa aktivacionim linkom." }),
+                "INVALID_FORMAT" => BadRequest(new MessageResponse { Message = "Format email-a nije ispravan." }),
+                "DOMAIN_NOT_SUPPORTED" => BadRequest(new MessageResponse { Message = "Uneti email mora biti akademski (podržani fakultet)." }),
+                "USER_ALREADY_EXISTS" => BadRequest(new MessageResponse { Message = "Korisnik sa ovim email-om već postoji i aktiviran je." }),
+                "EMAIL_SEND_FAILED" => StatusCode(500, new MessageResponse { Message = "Greška pri slanju email-a. Pokušajte kasnije." }),
+                _ => BadRequest(new MessageResponse { Message = "Došlo je do nepoznate greške." })
+            };
         }
 
         [HttpPost("register")]

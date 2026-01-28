@@ -180,26 +180,26 @@ namespace backend.Services.AuthDirectory
             return refreshToken;
         }
 
-        public async Task<bool> CheckAndSaveEmailAsync(string email)
+        public async Task<string> CheckAndSaveEmailAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email))
-                return false;
+                return "INVALID_FORMAT";
             
             email = email.Trim().ToLower();
 
             var emailParts = email.Split('@');
             if (emailParts.Length != 2)
-                return false;
+                return "INVALID_FORMAT";
 
             var domainName = emailParts[1].ToLower();
 
             var domainExists = await context.Domains.AnyAsync(d => d.Name.ToLower() == domainName);
             if (!domainExists)
-                return false;
+                return "DOMAIN_NOT_SUPPORTED";
 
             var userExists = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (userExists is not null && userExists.Activated)
-                return false;
+                return "USER_ALREADY_EXISTS";
             if (userExists is null)
             {
                 var user = new User
@@ -215,15 +215,15 @@ namespace backend.Services.AuthDirectory
             try
             {
                 await emailService.SendActivationEmailAsync(email, activationToken);
+                return "SUCCESS";
             }
             catch (Exception ex)
             {
                // user.Activated = false;
                 await context.SaveChangesAsync();
-                return false;
+                return "EMAIL_SEND_FAILED";
             }
 
-            return true;
         }
 
         private string GenerateActivationToken(string email)

@@ -17,6 +17,7 @@ import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
+import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
 import com.example.bystudents4students.data.model.UserStatusResponse
@@ -32,6 +33,7 @@ import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.messaging.FirebaseMessaging
+import com.google.gson.Gson
 
 
 class UserRepositoryImpl @Inject constructor(
@@ -86,9 +88,13 @@ class UserRepositoryImpl @Inject constructor(
             if (response.isSuccessful) {
                 Result.success(response.body()!!.message)
             } else {
-                Result.failure(
-                    Exception(response.errorBody()?.string() ?: "Request failed")
-                )
+                val errorJson = response.errorBody()?.string()
+                val message = try {
+                    Gson().fromJson(errorJson, MessageResponse::class.java).message
+                } catch (e: Exception) {
+                    "Došlo je do greške"
+                }
+                Result.failure(Exception(message))
             }
         } catch (e: Exception) {
             Result.failure(e)

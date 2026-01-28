@@ -11,7 +11,7 @@ namespace backend.Services.AuthDirectory
         Task<TokenResponseDto?> LoginAsync(UserLoginDTO request);
 
         Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request);
-        Task<bool> CheckAndSaveEmailAsync(string email);
+        Task<string> CheckAndSaveEmailAsync(string email);
         Task<bool> ValidateAndActivateUserAsync(string token);
         Task<string?> CheckUserAsync(string email);
         Task<bool> LogoutAsync(int userId);
