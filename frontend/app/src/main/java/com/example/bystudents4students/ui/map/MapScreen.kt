@@ -57,14 +57,18 @@ fun MapScreen(
     activityTypeId: Int = -1,
     interestId: Int = -1,
     gender: String = "Svi",
-    maxParticipants: Int = 2
+    maxParticipants: Int = 2,
+    currentParticipantsCount: Int = 1
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val filters by sharedFilterViewModel.filters.collectAsState()
 
     val selectedUsers = remember { mutableStateListOf<Int>() }
-    val slotsToFill = if (isInviteMode) (maxParticipants - 1).coerceAtLeast(1) else 0
+
+    val availableSlots = (maxParticipants - currentParticipantsCount).coerceAtLeast(0)
+
+    val remainingInvites = (availableSlots - uiState.pendingRequestUserIds.size).coerceAtLeast(0)
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -86,6 +90,12 @@ fun MapScreen(
                 viewModel.saveCurrentLocation()
                 viewModel.loadNearbyUsers()
             }
+        }
+    }
+
+    LaunchedEffect(isInviteMode, meetingId) {
+        if (isInviteMode && meetingId != null) {
+            viewModel.loadPendingRequestsForMeeting(meetingId)
         }
     }
 
@@ -123,48 +133,7 @@ fun MapScreen(
             )
         },
         bottomBar = {
-            if (isInviteMode && meetingId != null) {
-                Surface(
-                    tonalElevation = 8.dp,
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Button(
-                        onClick = {
-                            viewModel.sendInvites(
-                                meetingId = meetingId,
-                                userIds = selectedUsers.toList()
-                            ) { success ->
-                                if (success) {
-                                    Toast.makeText(context, "Zahtevi su uspešno poslati!", Toast.LENGTH_SHORT).show()
-                                    navController.navigate(AppDestinations.HOME_ROUTE) {
-                                        popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
-                                    }
-                                } else {
-                                    Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        enabled = selectedUsers.isNotEmpty() && selectedUsers.size <= slotsToFill && !uiState.isLoading,
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        if (uiState.isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Pošalji zahtev ${selectedUsers.size}/$slotsToFill")
-                        }
-                    }
-                }
-            } else {
+            if (!isInviteMode) {
                 BottomBar(navController)
             }
         }
@@ -206,11 +175,23 @@ fun MapScreen(
                     nearbyUsers = uiState.nearbyUsers,
                     onMarkerClick = { userId ->
                         if (isInviteMode) {
-                            if (selectedUsers.contains(userId)) {
-                                selectedUsers.remove(userId)
+                            // Provera da li je korisniku već poslat zahtev
+                            if (uiState.pendingRequestUserIds.contains(userId)) {
+                                Toast.makeText(context, "Ovom korisniku je već poslat zahtev!", Toast.LENGTH_SHORT).show()
                             } else {
-                                if (selectedUsers.size < slotsToFill) {
-                                    selectedUsers.add(userId)
+                                if (selectedUsers.contains(userId)) {
+                                    selectedUsers.remove(userId)
+                                } else {
+                                    // Provera da li ima mesta za još poziva
+                                    if (selectedUsers.size < remainingInvites) {
+                                        selectedUsers.add(userId)
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            "Ne možete pozvati više korisnika. Slobodnih mesta: $remainingInvites",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
                             }
                         } else {
@@ -222,40 +203,137 @@ fun MapScreen(
                     }
                 )
 
-                FloatingActionButton(
-                    onClick = {
-                        getCurrentLocation(context) { lat, lon ->
-                            viewModel.setLocation(lat, lon)
-                            viewModel.loadNearbyUsers()
-                            viewModel.saveCurrentLocation()
-                            currentMapView?.controller?.animateTo(GeoPoint(lat, lon))
+                if (isInviteMode) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp)
+                    ) {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    "Preostalo mesta: $remainingInvites",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (uiState.pendingRequestUserIds.isNotEmpty()) {
+                                    Text(
+                                        "Poslato zahteva: ${uiState.pendingRequestUserIds.size}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                    )
+                                }
+                            }
                         }
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(16.dp)
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = "Moja lokacija")
+                    }
+                }else {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp)
+                    ) {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Korisnika u blizini: ${uiState.nearbyUsers.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
                 }
 
-                if (uiState.nearbyUsers.isNotEmpty()) {
-                    Button(
-                        onClick = { viewModel.toggleUserList() },
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FloatingActionButton(
+                        onClick = {
+                            currentMapView?.controller?.animateTo(
+                                GeoPoint(
+                                    uiState.currentLatitude!!,
+                                    uiState.currentLongitude!!
+                                )
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.MyLocation, "Moja lokacija")
+                    }
+
+                    if (uiState.nearbyUsers.isNotEmpty()) {
+                        FloatingActionButton(
+                            onClick = { viewModel.toggleUserList() }
+                        ) {
+                            Icon(Icons.Default.Person, "Lista korisnika")
+                        }
+                    }
+                }
+
+                if (isInviteMode && meetingId != null) {
+                    Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = if (isInviteMode) 80.dp else 16.dp)
+                            .padding(bottom = 80.dp)
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
+                            .padding(horizontal = 16.dp)
                     ) {
-                        Text(
-                            if (isInviteMode)
-                                "${uiState.nearbyUsers.size} korisnika za pozivanje"
-                            else
-                                "${uiState.nearbyUsers.size} korisnika u blizini"
-                        )
+                        Button(
+                            onClick = {
+                                viewModel.sendInvites(
+                                    meetingId = meetingId,
+                                    userIds = selectedUsers.toList()
+                                ) { success ->
+                                    if (success) {
+                                        navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
+                                            popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
+                                        }
+                                    } else {
+                                        Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            enabled = selectedUsers.isNotEmpty() && selectedUsers.size <= remainingInvites && !uiState.isLoading && remainingInvites > 0,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                            contentPadding = PaddingValues(vertical = 16.dp)
+                        ) {
+                            if (uiState.isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    if (remainingInvites == 0) "Nema više mesta"
+                                    else "Pošalji zahtev (${selectedUsers.size}/$remainingInvites)"
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -265,35 +343,46 @@ fun MapScreen(
                         onDismiss = { viewModel.hideUserList() },
                         onUserClick = { userId ->
                             if (isInviteMode) {
-                                if (selectedUsers.contains(userId)) {
-                                    selectedUsers.remove(userId)
+                                if (uiState.pendingRequestUserIds.contains(userId)) {
+                                    Toast.makeText(context, "Ovom korisniku je već poslat zahtev!", Toast.LENGTH_SHORT).show()
                                 } else {
-                                    if (selectedUsers.size < slotsToFill) {
-                                        selectedUsers.add(userId)
+                                    if (selectedUsers.contains(userId)) {
+                                        selectedUsers.remove(userId)
+                                    } else {
+                                        if (selectedUsers.size < remainingInvites) {
+                                            selectedUsers.add(userId)
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                "Ne možete pozvati više korisnika. Slobodnih mesta: $remainingInvites",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
                                     }
                                 }
                             } else {
-                                viewModel.hideUserList()
                                 onUserClick(userId)
+                                viewModel.hideUserList()
                             }
                         },
                         isInviteMode = isInviteMode,
-                        selectedUsers = selectedUsers
+                        selectedUsers = selectedUsers,
+                        pendingRequestUserIds = uiState.pendingRequestUserIds
                     )
                 }
-            } else if (uiState.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
-                )
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
             }
 
-            if (uiState.errorMessage != null) {
+            uiState.errorMessage?.let { error ->
                 Snackbar(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(16.dp)
                 ) {
-                    Text(uiState.errorMessage!!)
+                    Text(error)
                 }
             }
         }
@@ -368,7 +457,8 @@ fun NearbyUsersBottomSheet(
     onDismiss: () -> Unit,
     onUserClick: (Int) -> Unit,
     isInviteMode: Boolean = false,
-    selectedUsers: List<Int> = emptyList()
+    selectedUsers: List<Int> = emptyList(),
+    pendingRequestUserIds: Set<Int> = emptySet()
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -393,7 +483,8 @@ fun NearbyUsersBottomSheet(
                         user = user,
                         onClick = { onUserClick(user.id) },
                         isInviteMode = isInviteMode,
-                        isSelected = selectedUsers.contains(user.id)
+                        isSelected = selectedUsers.contains(user.id),
+                        hasBeenInvited = pendingRequestUserIds.contains(user.id)
                     )
                 }
             }
@@ -406,7 +497,8 @@ fun NearbyUserItem(
     user: NearbyUser,
     onClick: () -> Unit,
     isInviteMode: Boolean = false,
-    isSelected: Boolean = false
+    isSelected: Boolean = false,
+    hasBeenInvited: Boolean = false
 ) {
     val profileImageUrl = remember(user.profileImage) {
         user.profileImage.takeIf { !it.isNullOrBlank() }
@@ -416,8 +508,14 @@ fun NearbyUserItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            .clickable(onClick = onClick, enabled = !hasBeenInvited),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (hasBeenInvited)
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            else
+                MaterialTheme.colorScheme.surface
+        )
     ) {
         Row(
             modifier = Modifier
@@ -458,14 +556,21 @@ fun NearbyUserItem(
                 Text(
                     text = "${user.firstName} ${user.lastName}",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (hasBeenInvited)
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    else
+                        MaterialTheme.colorScheme.onSurface
                 )
 
                 if (user.facultyName != null) {
                     Text(
                         text = user.facultyName,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = if (hasBeenInvited)
+                            Color.Gray.copy(alpha = 0.5f)
+                        else
+                            Color.Gray
                     )
                 }
 
@@ -476,16 +581,28 @@ fun NearbyUserItem(
                     Text(
                         text = "${user.distanceKm} km",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (hasBeenInvited)
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        else
+                            MaterialTheme.colorScheme.primary
                     )
                 }
             }
 
             if (isInviteMode) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = null
-                )
+                if (hasBeenInvited) {
+                    Text(
+                        text = "Poslat zahtev",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                } else {
+                    Checkbox(
+                        checked = isSelected,
+                        onCheckedChange = null
+                    )
+                }
             } else {
                 Button(
                     onClick = onClick,

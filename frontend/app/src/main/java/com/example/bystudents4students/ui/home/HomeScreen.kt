@@ -43,19 +43,7 @@ fun HomeScreen(
         viewModel.setFilters(filters)
         viewModel.setMeetingFilters(meetingFilters)
 
-        viewModel.loadCurrentUser()
-
-        if (filters != null) {
-            viewModel.loadFilteredRecommendedUsers(filters!!)
-        } else {
-            viewModel.loadRecommendedUsers()
-        }
-
-        if (meetingFilters != null) {
-            viewModel.loadFilteredRecommendedMeetings(meetingFilters!!)
-        } else {
-            viewModel.loadRecommendedMeetings()
-        }
+        viewModel.refreshData()
     }
 
     val context = LocalContext.current
@@ -89,20 +77,34 @@ fun HomeScreen(
                 },
                 onNotificationsClick =   { navController.navigate("notifications") },
                 actions = {
-                    if (filters != null || meetingFilters != null) {
-                        TextButton(
-                            onClick = {
-                                sharedFilterViewModel.clearFilters()
-                                sharedMeetingFilterViewModel.clearFilters()
-                            },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = MaterialTheme.colorScheme.secondary
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                        ) {
-                            Text("Poništi filtere",style = MaterialTheme.typography.labelLarge)
+                    when (uiState.activeTab) {
+                        HomeTab.RECOMMENDED -> {
+                            if (filters != null) {
+                                TextButton(
+                                    onClick = { sharedFilterViewModel.clearFilters() },
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.secondary
+                                    ),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                ) {
+                                    Text("Poništi filtere", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        HomeTab.PUBLIC_MEETINGS -> {
+                            if (meetingFilters != null) {
+                                TextButton(
+                                    onClick = { sharedMeetingFilterViewModel.clearFilters() },
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.secondary
+                                    ),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                ) {
+                                    Text("Poništi filtere", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
                         }
                     }
                 },
@@ -209,20 +211,25 @@ fun HomeScreen(
             }
 
             Box(modifier = Modifier.weight(1f)) {
-                if(uiState.isLoading){
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }else{
-                    when(uiState.activeTab) {
-                        HomeTab.RECOMMENDED -> {
+                when(uiState.activeTab) {
+                    HomeTab.RECOMMENDED -> {
+                        if(uiState.isLoadingUsers){
+                            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        } else {
                             if (uiState.recommendedUsers.isEmpty()) EmptyState()
                             else RecommendedUsersList(uiState.recommendedUsers, onUserClick)
                         }
-                        HomeTab.PUBLIC_MEETINGS -> {
+                    }
+                    HomeTab.PUBLIC_MEETINGS -> {
+                        if(uiState.isLoadingMeetings){
+                            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        } else {
                             if (uiState.recommendedMeetings.isEmpty()) EmptyState()
                             else RecommendedMeetingsList(
                                 meetings = uiState.recommendedMeetings,
                                 onMeetingClick = { meetingId ->
-                                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) }
+                                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                                }
                             )
                         }
                     }

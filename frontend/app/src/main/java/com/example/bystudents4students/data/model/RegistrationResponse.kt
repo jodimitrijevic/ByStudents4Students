@@ -5,6 +5,6 @@ data class RegistrationResponse(
     val email: String,
     val facultyId: Int,
     val universityId: Int,
-    val accessToken: String,
-    val refreshToken: String
+//    val accessToken: String,
+//    val refreshToken: String
 )

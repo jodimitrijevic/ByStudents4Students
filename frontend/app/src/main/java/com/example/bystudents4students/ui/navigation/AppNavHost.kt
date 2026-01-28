@@ -54,7 +54,7 @@ import com.example.bystudents4students.ui.meeting_update.ManageParticipantsScree
 @Composable
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
-    startDestination: String ,
+    startDestination: String,
     tokenManager: TokenManager
 ) {
     val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel()
@@ -81,6 +81,7 @@ fun AppNavHost(
             val email = backStackEntry.arguments!!.getString("email")!!
             RegisterPasswordScreen(
                 email = email,
+                navController = navController,
                 onSuccess = { response ->
                     navController.navigate(
                         "profileCreation/${response.id}/${response.facultyId}/${response.universityId}"
@@ -111,7 +112,6 @@ fun AppNavHost(
         }
 
         composable(AppDestinations.HOME_ROUTE) { backStackEntry ->
-            val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel(backStackEntry)
             val sharedMeetingFilterViewModel: SharedMeetingFilterViewModel = hiltViewModel(backStackEntry)
 
             HomeScreen(
@@ -125,11 +125,6 @@ fun AppNavHost(
         }
 
         composable(AppDestinations.FILTER_ROUTE) { backStackEntry ->
-            val homeBackStackEntry = remember(backStackEntry) {
-                navController.getBackStackEntry(AppDestinations.HOME_ROUTE)
-            }
-            val sharedFilterViewModel: SharedFilterViewModel = hiltViewModel(homeBackStackEntry)
-
             FilterScreen(
                 navController = navController,
                 sharedFilterViewModel = sharedFilterViewModel
@@ -421,7 +416,8 @@ fun AppNavHost(
                 activityTypeId = activityTypeId,
                 interestId = interestId,
                 gender = gender,
-                maxParticipants = maxParticipants
+                maxParticipants = maxParticipants,
+                sharedFilterViewModel = sharedFilterViewModel
             )
         }
 

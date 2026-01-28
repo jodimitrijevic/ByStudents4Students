@@ -11,6 +11,7 @@ import com.microsoft.signalr.HubConnectionState
 import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -166,9 +167,13 @@ class SignalRChatManager @Inject constructor(
         hubConnection?.onClosed { error ->
             scope.launch {
                 _connectionStateFlow.emit(HubConnectionState.DISCONNECTED)
-                error?.let {
-                    Log.e(TAG, "Connection closed with error: ${it.message}")
-                } ?: Log.d(TAG, "Connection closed")
+                if (error != null) {
+                    Log.e(TAG, "Veza prekinuta neplanirano: ${error.message}. Pokušavam rekonekciju...")
+                    delay(2000)
+                    connect()
+                } else {
+                    Log.d(TAG, "Veza zatvorena regularno (User logout ili stop).")
+                }
             }
         }
     }
@@ -215,6 +220,15 @@ class SignalRChatManager @Inject constructor(
                 if (text.isBlank()) {
                     _errorFlow.emit("Message cannot be empty")
                     return@launch
+                }
+                if (hubConnection?.connectionState != HubConnectionState.CONNECTED) {
+                    Log.d(TAG, "Veza nije aktivna, pokušavam direktan start...")
+                    try {
+                        hubConnection?.start()?.blockingAwait()
+                        Log.d(TAG, "Veza uspešno uspostavljena preko blockingAwait")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Neuspešan start pre slanja", e)
+                    }
                 }
                 if (hubConnection?.connectionState == HubConnectionState.CONNECTED) {
                     val message = SendMessageRequest(meetingId, text)

@@ -1,5 +1,6 @@
 package com.example.bystudents4students.ui.register_email
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,12 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,10 +33,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.bystudents4students.ui.navigation.AppDestinations
 import com.example.bystudents4students.ui.register_email.EmailRegistrationViewModel
 
 
@@ -76,7 +83,8 @@ fun EmailRegistrationScreen(
 
             Text(
                 text = "Koji je vaš akademski email?",
-                style = MaterialTheme.typography.headlineMedium
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -93,7 +101,8 @@ fun EmailRegistrationScreen(
                     )
                 },
                 isError = uiState.errorMessage != null,
-                singleLine = true
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
             )
 
 
@@ -120,10 +129,20 @@ fun EmailRegistrationScreen(
 
             Button(
                 onClick = { viewModel.sendActivationEmail() },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                enabled = !uiState.isLoading,
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Pošalji email")
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        color = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.size(24.dp).padding(end = 8.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+                Text("Pošalji email",fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -134,26 +153,73 @@ fun EmailRegistrationScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = "Nastavite tamo gde ste stali",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = "Unesite email da postavite šifru ili kreirate lični profil.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
 
             Button(
                 onClick = {
-                    viewModel.checkEmail {
-                        navController.navigate("registerPassword/${uiState.email}")
+                    viewModel.checkEmailWithStatus {
+//                        navController.navigate("registerPassword/${uiState.email}")
+                            target ->
+                        when (target.status) {
+                            "GO_TO_PASSWORD" -> {
+                                navController.navigate(AppDestinations.registerPasswordRouteWithArg(uiState.email))
+                            }
+                            "GO_TO_CREATE_ACCOUNT" -> {
+                                navController.navigate(
+                                    "profileCreation/${target.userId}/${target.facultyId}/${target.universityId}"
+                                ) {
+                                    popUpTo("emailRegistration") { inclusive = true }
+                                }
+                            }
+                        }
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                enabled = !uiState.isLoading
+                enabled = !uiState.isLoading,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
             ) {
-                Text("Nastavi")
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        color = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.size(24.dp).padding(end = 8.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+                Text("Nastavi", fontWeight = FontWeight.Bold)
             }
 
-            if (uiState.isLoading) {
-                Spacer(modifier = Modifier.height(20.dp))
-                CircularProgressIndicator()
-            }
+//            if (uiState.isLoading) {
+//                Spacer(modifier = Modifier.height(20.dp))
+//                CircularProgressIndicator()
+//            }
         }
     }
 }

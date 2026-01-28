@@ -65,7 +65,8 @@ class UserProfileViewModel @Inject constructor(
                 }.onFailure { error ->
                     _uiState.update { currentState ->
                         currentState.copy(
-                            errorMessage = error.localizedMessage ?: "Greška pri učitavanju blokiranih korisnika"
+                            errorMessage = error.localizedMessage
+                                ?: "Greška pri učitavanju blokiranih korisnika"
                         )
                     }
                 }
@@ -91,7 +92,10 @@ class UserProfileViewModel @Inject constructor(
             if (result.isSuccess) {
                 loadBlockedUsers(currentUserId)
             } else {
-                Log.e("UserProfileViewModel", "Failed to block user: ${result.exceptionOrNull()?.message}")
+                Log.e(
+                    "UserProfileViewModel",
+                    "Failed to block user: ${result.exceptionOrNull()?.message}"
+                )
             }
         }
     }
@@ -145,11 +149,24 @@ class UserProfileViewModel @Inject constructor(
     fun clearReportResult() {
         _reportResult.value = null
     }
-}
 
-data class ReportResult(
-    val success: Boolean,
-    val message: String,
-    val totalReports: Int,
-    val userBanned: Boolean
-)
+
+    data class ReportResult(
+        val success: Boolean,
+        val message: String,
+        val totalReports: Int,
+        val userBanned: Boolean
+    )
+
+    //NE KORISTI SE!!
+
+    fun refreshProfile() {
+        val currentUserId = tokenManager.getUserId()
+        _uiState.value.userProfile?.id?.let { userId ->
+            loadUserProfile(userId)
+        }
+        if (currentUserId != 0) {
+            loadBlockedUsers(currentUserId)
+        }
+    }
+}

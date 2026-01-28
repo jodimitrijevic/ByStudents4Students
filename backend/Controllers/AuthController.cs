@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using Org.BouncyCastle.Asn1.Ocsp;
 using System.IdentityModel.Tokens.Jwt;
 using System.Reflection.Metadata;
 using System.Security.Claims;
@@ -22,11 +23,16 @@ namespace backend.Controllers
         [HttpPost("register-email")]
         public async Task<ActionResult<MessageResponse>> RegisterEmail([FromBody]StringRequest email)
         {
-            var isValid = await authService.CheckAndSaveEmailAsync(email.Email);
-            if (!isValid)
-                return BadRequest( new MessageResponse { Message = "Uneti mejl mora biti akademski." } );
-
-            return Ok(new MessageResponse { Message = "Poslat je mejl sa aktivacionim linkom." } );
+            var result = await authService.CheckAndSaveEmailAsync(email.Email);
+            return result switch
+            {
+                "SUCCESS" => Ok(new MessageResponse { Message = "Poslat je email sa aktivacionim linkom." }),
+                "INVALID_FORMAT" => BadRequest(new MessageResponse { Message = "Format email-a nije ispravan." }),
+                "DOMAIN_NOT_SUPPORTED" => BadRequest(new MessageResponse { Message = "Uneti email mora biti akademski (podržani fakultet)." }),
+                "USER_ALREADY_EXISTS" => BadRequest(new MessageResponse { Message = "Korisnik sa ovim email-om već postoji i aktiviran je." }),
+                "EMAIL_SEND_FAILED" => StatusCode(500, new MessageResponse { Message = "Greška pri slanju email-a. Pokušajte kasnije." }),
+                _ => BadRequest(new MessageResponse { Message = "Došlo je do nepoznate greške." })
+            };
         }
 
         [HttpPost("register")]
@@ -85,13 +91,49 @@ namespace backend.Controllers
         [HttpGet("check")]
         public async Task<ActionResult> CheckUser([FromQuery] string email)
         {
-            var success = await authService.CheckUserAsync(email);
-            if (!success)
-                return BadRequest(new MessageResponse { Message = "Expired token or email already exists." });
+            var status = await authService.CheckUserAsync(email);
 
-            return Ok(new MessageResponse { Message = "User checked successfully." });
+            return status switch
+            {
+                "NOT_FOUND" => BadRequest(new MessageResponse
+                {
+                    Message = "Morate prvo da pošaljete aktivacioni link."
+                }),
+                "NOT_ACTIVATED" => BadRequest(new MessageResponse
+                {
+                    Message = "Morate da aktivirate nalog putem linka iz email-a."
+                }),
+                "ALREADY_EXISTS" => BadRequest(new MessageResponse
+                {
+                    Message = "Ovaj korisnik već postoji."
+                }),
+
+                "GO_TO_PASSWORD" => Ok(new MessageResponse { Message = "GO_TO_PASSWORD" }),
+                "GO_TO_CREATE_ACCOUNT" => Ok(new MessageResponse { Message = "GO_TO_CREATE_ACCOUNT" }),
+
+                _ => BadRequest(new MessageResponse { Message = "Došlo je do neočekivane greške." })
+            };
         }
 
+        [HttpGet("check-with-status")]
+        public async Task<ActionResult<UserStatusResponse>> CheckUserWithStatus([FromQuery] string email)
+        {
+            Console.WriteLine("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
+            var result = await authService.CheckUserWithInfoAsync(email.Trim().ToLower());
+
+            return result.Status switch
+            {
+                "NOT_FOUND" => BadRequest(new { message = "Morate prvo poslati aktivacioni link." }),
+                "NOT_ACTIVATED" => BadRequest(new { message = "Nalog nije aktiviran. Proverite email." }),
+                "ALREADY_EXISTS" => BadRequest(new { message = "Korisnik već postoji." }),
+
+               
+                "GO_TO_PASSWORD" => Ok(result),
+                "GO_TO_CREATE_ACCOUNT" => Ok(result),
+
+                _ => StatusCode(500, "Neočekivana greška na serveru.")
+            };
+        }
         [Authorize]
         [HttpPost("logout/{userId}")]
         public async Task<ActionResult> Logout(int userId)

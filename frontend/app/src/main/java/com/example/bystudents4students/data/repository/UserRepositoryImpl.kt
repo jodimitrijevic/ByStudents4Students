@@ -18,13 +18,17 @@ import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
+import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
 import com.example.bystudents4students.data.model.Report.BanCheckResponse
 import com.example.bystudents4students.data.model.Report.CreateUserReportRequest
 import com.example.bystudents4students.data.model.Report.ReportResponse
 import com.example.bystudents4students.data.model.Report.UserReportDTO
+import com.example.bystudents4students.data.model.UserSearchRequest
+import com.example.bystudents4students.data.model.UserStatusResponse
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
+import com.example.bystudents4students.data.model.UserWithToken
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -35,6 +39,7 @@ import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.messaging.FirebaseMessaging
+import com.google.gson.Gson
 
 
 class UserRepositoryImpl @Inject constructor(
@@ -90,9 +95,13 @@ class UserRepositoryImpl @Inject constructor(
             if (response.isSuccessful) {
                 Result.success(response.body()!!.message)
             } else {
-                Result.failure(
-                    Exception(response.errorBody()?.string() ?: "Request failed")
-                )
+                val errorJson = response.errorBody()?.string()
+                val message = try {
+                    Gson().fromJson(errorJson, MessageResponse::class.java).message
+                } catch (e: Exception) {
+                    "Došlo je do greške"
+                }
+                Result.failure(Exception(message))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -104,11 +113,40 @@ class UserRepositoryImpl @Inject constructor(
             val response = authService.checkEmail(email)
 
             if (response.isSuccessful) {
-                Result.success(response.body()!!.message)
+                Result.success(response.body()?.message ?: "")
             } else {
-                Result.failure(
-                    Exception(response.errorBody()?.string() ?: "Request failed")
-                )
+                val errorBody = response.errorBody()?.string()
+                val message = try {
+                    org.json.JSONObject(errorBody).getString("message")
+                } catch (e: Exception) {
+                    "Greška na serveru"
+                }
+                Result.failure(Exception(message))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun checkEmailWithStatus(email: String): Result<UserStatusResponse> {
+        return try {
+            val response = authService.checkEmailWithStatus(email)
+
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null) {
+                    Result.success(body)
+                } else {
+                    Result.failure(Exception("Prazan odgovor servera"))
+                }
+            } else {
+                val errorBody = response.errorBody()?.string()
+                val message = try {
+                    org.json.JSONObject(errorBody).getString("message")
+                } catch (e: Exception) {
+                    "Greška na serveru: ${response.code()}"
+                }
+                Result.failure(Exception(message))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -122,12 +160,12 @@ class UserRepositoryImpl @Inject constructor(
             if (resp.isSuccessful) {
                 val body = resp.body()
                 if (body != null) {
-                    tokenManager.saveTokens(
-                        accessToken = body.accessToken,
-                        refreshToken = body.refreshToken,
-                        userId = body.id
-                    )
-                    syncFcmToken(body.id)
+//                    tokenManager.saveTokens(
+//                        accessToken = body.accessToken,
+//                        refreshToken = body.refreshToken,
+//                        userId = body.id
+//                    )
+//                    syncFcmToken(body.id)
                     Result.success(body)
                 } else {
                     Result.failure(Exception("Empty response body"))
@@ -322,12 +360,67 @@ class UserRepositoryImpl @Inject constructor(
             throw Exception("Greška pri ažuriranju statusa aktivnosti: ${response.code()} ${response.message()}")
         }
     }
-    override suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser> {
+    override suspend fun searchUsersByName(
+        currentUserId: Int,
+        query: String,
+        filters: FilterRequest?
+    ): List<RecommendedUser> {
+        return apiService.searchUsersByName(UserSearchRequest(currentUserId, query, filters))
+    }
+
+    override suspend fun updateUserProfileWithToken(
+        userId: Int,
+        profileRequest: UserCreateRequest,
+        imageFile: File?
+    ): Result<UserWithToken> {
+
         return try {
-            apiService.searchUsersByName(userId, query)
-        } catch (e: Exception) {
-            Log.e("UserRepository", "Greška pri pretrazi: ${e.message}")
-            throw Exception("Greška pri pretrazi korisnika", e)
+            fun String.toPart(): RequestBody =
+                RequestBody.create("text/plain".toMediaTypeOrNull(), this)
+
+            val data = mutableMapOf<String, RequestBody>()
+
+            data["firstName"] = profileRequest.firstName.toPart()
+            data["lastName"] = profileRequest.lastName.toPart()
+            profileRequest.studyProgramId?.let { data["studyProgramId"] = it.toString().toPart() }
+            data["studyYear"] = profileRequest.studyYear.toString().toPart()
+            data["studyLevel"] = profileRequest.studyLevel.toPart()
+            profileRequest.gender?.let { data["gender"] = it.toPart() }
+            data["status"] = profileRequest.status.toPart()
+
+            profileRequest.interestIds.forEachIndexed { index, interestId ->
+                data["interestIds[$index]"] = interestId.toString().toPart()
+            }
+
+            val imagePart = imageFile?.let {
+                val requestFile = it.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                MultipartBody.Part.createFormData("profileImage", it.name, requestFile)
+            }
+            val response = apiService.updateUserProfileWithToken(userId, data, imagePart)
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null && body.accessToken != null && body.refreshToken != null) {
+
+                    // 2. KLJUČNI DEO: Ovde čuvamo tokene koje smo dobili sa backend-a
+                    tokenManager.saveTokens(
+                        accessToken = body.accessToken,
+                        refreshToken = body.refreshToken,
+                        userId = body.id
+                    )
+
+                    // 3. Sinhronizujemo FCM token za notifikacije
+                    syncFcmToken(body.id)
+
+                    Result.success(body)
+                } else {
+                    Result.failure(Exception("Greška: Server nije vratio tokene."))
+                }
+            } else {
+                val errorMsg = response.errorBody()?.string() ?: "Greška pri čuvanju profila"
+                Result.failure(Exception(errorMsg))
+            }
+        }catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

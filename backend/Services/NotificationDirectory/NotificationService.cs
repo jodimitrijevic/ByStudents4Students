@@ -108,7 +108,8 @@ namespace backend.Services.NotificationDirectory
                     {
                         { "meetingId", invitationDto.MeetingId.ToString() },
                         { "senderId", invitationDto.SenderId.ToString() },
-                        { "type", "INVITATION" }
+                        { "type", "INVITATION" },
+                        { "notificationId", notification.Id.ToString() }
                     },
                     Android = new AndroidConfig()
                     {
@@ -187,6 +188,18 @@ namespace backend.Services.NotificationDirectory
         public async Task UpdateUserFcmToken(FcmTokenRequest request)
         {
             await _repo.UpdateUserFcmToken(request.UserId, request.Token);
+        }
+        public async Task<bool> RemoveRequestNotification(int meetingId, int receiverId)
+        {
+           // var senderId = _httpContextAccessor.HttpContext?.User.GetUserId();
+
+           // Console.WriteLine("Servis: -----------------------------------------\n\n\n\n");
+            //Console.WriteLine("SenderId - " +senderId);
+           // Console.WriteLine("Servis: -----------------------------------------\n\n\n\n");
+           // if (senderId == null || senderId == 0) return false;
+            Console.WriteLine("Zove repozitoriujm\n\n\n\n\n\n\n\n\n");
+            await _repo.DeleteMeetingRequestNotification(meetingId, receiverId);
+            return true;
         }
     }
 }

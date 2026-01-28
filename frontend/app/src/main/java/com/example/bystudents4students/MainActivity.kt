@@ -65,7 +65,10 @@ class MainActivity : ComponentActivity() {
                     AppNavHost(navController = currentNavController, tokenManager = tokenManager, startDestination = startDest);
                 }
                 LaunchedEffect(intent) {
-                    processIntent(intent)
+                    if (intent != null) {
+                        kotlinx.coroutines.delay(500)
+                        processIntent(intent)
+                    }
                 }
             }
         }
@@ -82,20 +85,39 @@ class MainActivity : ComponentActivity() {
             intent?.getStringExtra("meetingId") ?: intent?.extras?.getString("meetingId")
         val type = intent?.getStringExtra("type") ?: intent?.extras?.getString("type")
 
+        val notificationId = intent?.getStringExtra("notificationId") ?: intent?.extras?.getString("notificationId")
+
         if (!meetingId.isNullOrEmpty()) {
             Log.d("NotificationNav", "Pokušaj navigacije: Tip=$type, ID=$meetingId")
 
             when (type) {
                 "CHAT" -> {
-                    navController?.navigate(AppDestinations.CHAT_LIST_ROUTE) {
-                        popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
-                        launchSingleTop = true
+//                    navController?.navigate(AppDestinations.CHAT_LIST_ROUTE) {
+//                        popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
+//                        launchSingleTop = true
+//                    }
+                    val id = meetingId.toIntOrNull()
+                    if (id != null) {
+                        navController?.navigate(AppDestinations.chatRouteWithArg(id)) {
+                            popUpTo(AppDestinations.HOME_ROUTE) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        navController?.navigate(AppDestinations.CHAT_LIST_ROUTE)
                     }
                 }
 
                 "INVITATION" -> {
                     val id = meetingId.toIntOrNull() ?: 0
-                    navController?.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(id)) {
+                    val notifId = notificationId?.toIntOrNull() ?: -1
+
+                    navController?.navigate(
+                        AppDestinations.activeMeetingDetailsRouteWithArg(
+                            id,
+                            fromNotification = true,
+                            notificationId = notifId
+                        )
+                    ) {
                         launchSingleTop = true
                     }
                 }

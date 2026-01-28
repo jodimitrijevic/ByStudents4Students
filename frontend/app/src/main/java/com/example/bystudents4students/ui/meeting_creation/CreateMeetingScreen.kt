@@ -36,6 +36,7 @@ import com.example.bystudents4students.ui.common.ParticipantCountStepper
 import com.example.bystudents4students.ui.common.LocationAutocompleteField
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,14 +114,24 @@ fun CreateMeetingContent(
         }
 
         if (date.isNotBlank()) {
-            val today = java.time.LocalDate.now()
+            val now = java.time.LocalDateTime.now()
             val selectedDate = try {
                 java.time.LocalDate.parse(date)
             } catch (e: Exception) {
                 null
             }
 
-            if (selectedDate != null && selectedDate.isBefore(today)) {
+            if (selectedDate != null && timeFrom.isNotBlank()) {
+                try {
+                    val selectedTime = java.time.LocalTime.parse(timeFrom)
+                    val selectedDateTime = java.time.LocalDateTime.of(selectedDate, selectedTime)
+
+                    if (selectedDateTime.isBefore(now)) {
+                        timeErr = "Izabrano vreme je već prošlo"
+                    }
+                } catch (e: Exception) {
+                }
+            } else if (selectedDate != null && selectedDate.isBefore(java.time.LocalDate.now())) {
                 dateErr = "Izabrani datum ne može biti u prošlosti"
             }
         }
@@ -392,6 +403,23 @@ fun CreateMeetingContent(
             title = "Vreme sastanka",
             icon = Icons.Default.Schedule
         ) {
+            DatePickerBox(
+                label = "Datum sastanka",
+                date = uiState.date,
+                onDateSelected = viewModel::setDate,
+                placeholderText = "Odaberite datum"
+            )
+            if (dateError != null) {
+                Text(
+                    text = dateError ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 16.dp)
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -422,27 +450,28 @@ fun CreateMeetingContent(
                     )
                 }
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            DatePickerBox(
-                label = "Datum sastanka",
-                date = uiState.date,
-                onDateSelected = viewModel::setDate,
-                placeholderText = "Odaberite datum"
-            )
-            if (dateError != null) {
-                Text(
-                    text = dateError ?: "",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 16.dp)
-                )
-            }
         }
     }
 
     Spacer(modifier = Modifier.height(8.dp))
+
+    if (errorMessage != null) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer
+            )
+        ) {
+            Text(
+                text = errorMessage!!,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+    }
 
     Box(
         modifier = Modifier.fillMaxWidth(),
@@ -508,23 +537,6 @@ fun CreateMeetingContent(
                 )
             }
         }
-    }
-    Spacer(modifier = Modifier.height(8.dp))
-
-    if (errorMessage != null) {
-        Text(
-            text = errorMessage!!,
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-    } else if (successMessage != null) {
-        Text(
-            text = successMessage!!,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 8.dp)
-        )
     }
 }
 
@@ -666,7 +678,9 @@ fun GenderSelector(
             ) {
                 Text(
                     text = option,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
                     color = if (isSelected)
                         MaterialTheme.colorScheme.onPrimary
                     else
@@ -711,7 +725,9 @@ fun GroupTypeSelector(
             ) {
                 Text(
                     text = option,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
                     color = if (isSelected)
                         MaterialTheme.colorScheme.onPrimary
                     else

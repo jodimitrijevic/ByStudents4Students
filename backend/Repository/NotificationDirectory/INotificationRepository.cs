@@ -11,5 +11,6 @@ namespace backend.Repository.NotificationDirectory
         Task DeleteNotification(int notificationId);
         Task<AppNotification> GetById(int notificationId);
         Task<List<AppNotification>> GetByUserId(int userId);
+        Task DeleteMeetingRequestNotification(int meetingId, int receiverId);
     }
 }

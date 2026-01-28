@@ -3,6 +3,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bystudents4students.data.model.EmailRequest
+import com.example.bystudents4students.data.model.UserStatusResponse
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,7 +88,41 @@ class EmailRegistrationViewModel @Inject constructor(
         }
     }
 
-    fun checkEmail(onSuccess: () -> Unit) {
+    // PROVERITI
+
+    //fun checkEmail(onSuccess: () -> Unit) {
+    fun checkEmailWithStatus(onNavigationReady: (UserStatusResponse) -> Unit) {
+        if (_uiState.value.email.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Email ne može biti prazan") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
+            try {
+                val email = _uiState.value.email
+
+                val result = userRepository.checkEmailWithStatus(email)
+
+                result.fold(
+                    onSuccess = { response ->
+                        _uiState.update { it.copy(isLoading = false) }
+                        onNavigationReady(response)
+                    },
+                    onFailure = { e ->
+                        _uiState.update {
+                            it.copy(isLoading = false, errorMessage = e.message)
+                        }
+                    }
+                )
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isLoading = false, errorMessage = "Došlo je do greške.")
+                }
+            }
+        }
+    }
+
+    fun checkEmail (onNavigationReady: (String) -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, successMessage = null, errorMessage = null) }
 
@@ -106,15 +141,17 @@ class EmailRegistrationViewModel @Inject constructor(
                         return@launch
                     }
 
-                    checkEmailInternal(onSuccess)
+                    onNavigationReady("Ovaj email je blokiran.")
                 },
                 onFailure = { e ->
                     Log.e("EmailRegistrationVM", "Error checking ban status: ${e.message}")
-                    checkEmailInternal(onSuccess)
+                    onNavigationReady("Ovaj email je blokiran.")
                 }
             )
         }
     }
+
+    // PROVERITI
 
     private suspend fun checkEmailInternal(onSuccess: () -> Unit) {
         try {

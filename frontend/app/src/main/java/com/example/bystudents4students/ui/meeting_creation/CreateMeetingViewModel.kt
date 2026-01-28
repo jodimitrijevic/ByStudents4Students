@@ -389,7 +389,7 @@ class CreateMeetingViewModel @Inject constructor(
         _uiState.update { state ->
             val count = when (type) {
                 "1-na-1" -> 2
-                "Mala grupa" -> state.participantCount.coerceIn(2, 5)
+                "Mala grupa" -> state.participantCount.coerceIn(3, 5)
                 "Velika grupa" -> state.participantCount.coerceAtLeast(6)
                 else -> state.participantCount
             }

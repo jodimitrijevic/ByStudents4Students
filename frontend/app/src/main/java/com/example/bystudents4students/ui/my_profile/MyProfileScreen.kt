@@ -41,6 +41,7 @@ import com.example.bystudents4students.ui.common.BottomBar
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import java.io.File
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.text.style.TextAlign
 import com.example.bystudents4students.ui.user_profile.statusToIcon
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -561,13 +562,22 @@ fun EditableAcademicCard(uiState: MyProfileUiState, viewModel: MyProfileViewMode
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewModel) {
+
+    val isError = uiState.interestsError != null && uiState.selectedInterestIds.isEmpty()
+    val borderStroke = if (isError) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.error)
+    } else {
+        null
+    }
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
+        border = borderStroke,
+        modifier = Modifier.fillMaxWidth().animateContentSize()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -576,6 +586,18 @@ fun EditableInterestsCard(uiState: MyProfileUiState, viewModel: MyProfileViewMod
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            if (uiState.interestsError != null && uiState.selectedInterestIds.isEmpty()) {
+                Text(
+                    text = uiState.interestsError!!,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    textAlign = TextAlign.Start
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
             uiState.interestCategories.forEach { (categoryName, interests) ->
@@ -709,7 +731,7 @@ fun EditableTextField(
             )
         )
 
-        if (errorMessage != null) {
+        if (isError && errorMessage != null) {
             Text(
                 text = errorMessage,
                 color = MaterialTheme.colorScheme.error,

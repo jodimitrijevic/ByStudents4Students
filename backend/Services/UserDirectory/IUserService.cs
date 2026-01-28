@@ -19,6 +19,9 @@ namespace backend.Services.UserDirectory
         Task<bool> UpdateUserLocationAsync(int userId, double latitude, double longitude);
         Task<RecommendedUsersResponseDto> GetRankedPartnersAsync(int currentUserId, int activityTypeId, int? interestId, string gender, int meetingId);
         Task UpdateActivityStatusAsync(int userId, UserStatusUpdateDto dto);
-        Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query);
+        Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query, RecommendedUserFilterDto? filters = null);
+       // Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query);
+
+        Task<UserWithToken?> CreateProfile(int id, UserUpdateDTO dto);
     }
 }

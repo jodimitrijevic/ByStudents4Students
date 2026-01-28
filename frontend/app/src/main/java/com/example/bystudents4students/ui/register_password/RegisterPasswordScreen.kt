@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.register_password
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
@@ -8,10 +9,12 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import com.example.bystudents4students.data.model.RegistrationResponse
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -19,6 +22,7 @@ import com.example.bystudents4students.data.model.RegistrationResponse
 fun RegisterPasswordScreen(
     email: String,
     viewModel: RegisterPasswordViewModel = hiltViewModel(),
+    navController: NavController,
     onSuccess: (RegistrationResponse) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -41,7 +45,7 @@ fun RegisterPasswordScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Registracija") },
                 navigationIcon = {
-                    IconButton(onClick = { /* navController.popBackStack() ako želiš */ }) {
+                    IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Nazad"
@@ -63,7 +67,8 @@ fun RegisterPasswordScreen(
 
             Text(
                 text = "Nova lozinka",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
             )
 
             Spacer(Modifier.height(8.dp))
@@ -74,6 +79,7 @@ fun RegisterPasswordScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Unesite lozinku") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 visualTransformation =
                     if (passwordVisible) VisualTransformation.None
                     else PasswordVisualTransformation(),
@@ -93,7 +99,8 @@ fun RegisterPasswordScreen(
 
             Text(
                 text = "Potvrdi lozinku",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
             )
 
             Spacer(Modifier.height(8.dp))
@@ -104,6 +111,7 @@ fun RegisterPasswordScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Ponovite lozinku") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 visualTransformation =
                     if (confirmPasswordVisible) VisualTransformation.None
                     else PasswordVisualTransformation(),
@@ -126,9 +134,22 @@ fun RegisterPasswordScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                enabled = !uiState.isLoading
+                enabled = !uiState.isLoading,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
             ) {
-                Text("Registruj se")
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        color = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .padding(end = 8.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+                Text("Registruj se", fontWeight = FontWeight.Bold)
             }
 
             Spacer(Modifier.height(20.dp))

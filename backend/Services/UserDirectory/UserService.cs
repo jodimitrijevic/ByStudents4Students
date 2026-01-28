@@ -1,7 +1,10 @@
 using AutoMapper;
 using backend.DTOs.UserDirectory;
+using backend.Hubs;
 using backend.Models;
 using backend.Repository.UserDirectory;
+using backend.Services.AuthDirectory;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.UserDirectory
@@ -13,14 +16,17 @@ namespace backend.Services.UserDirectory
         private readonly AppDbContext _context;
         private readonly string _baseUrl;
         private readonly IHttpClientFactory _httpClientFactory;
-
-        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        private readonly IHubContext<ChatHub> _hubContext;
+        private readonly IAuthService _authService;
+        public UserService(IUserRepository repository, IMapper mapper, AppDbContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration, IHubContext<ChatHub> hubContext, IAuthService authService)
         {
             _repository = repository;
             _mapper = mapper;
             _context = context;
             _baseUrl = configuration.GetValue<string>("Backend:BaseUrl") ?? "";
             _httpClientFactory = httpClientFactory;
+            _hubContext = hubContext;
+            _authService = authService;
         }
 
         public async Task<List<UserDTO>> GetAllAsync()
@@ -147,6 +153,16 @@ namespace backend.Services.UserDirectory
 
                 var aiResult = aiScores.FirstOrDefault(x => x.userId == candidate.Id);
                 dto.MatchScore = aiResult?.matchScore ?? 0;
+                int sharedMeetingsCount = candidate.Meetings
+                    .Count(m => currentUser.Meetings.Any(um => um.Id == m.Id));
+
+                double ratingBonus = candidate.UserRatingRatedUsers
+                    .Where(r => r.RaterUserId == userId)
+                    .Sum(r => (r.CommunicationQuality +
+                               r.AccuracyAndReliability +
+                               r.TeamWork) / 15.0);
+
+                dto.MatchScore += sharedMeetingsCount * 0.5 + ratingBonus * 2;
 
                 if (!string.IsNullOrEmpty(dto.ProfileImage) && !dto.ProfileImage.StartsWith("http"))
                 {
@@ -156,10 +172,19 @@ namespace backend.Services.UserDirectory
                 result.Add(dto);
             }
 
-            return result
+            var recommended = result
                 .Where(r => r.MatchScore > 0)
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
+
+            if (!recommended.Any())
+            {
+                recommended = result
+                    .OrderByDescending(r => r.MatchScore)
+                    .ToList();
+            }
+
+            return recommended;
         }
 
         private List<double> CreateAiVector(User user, List<int> allPossibleInterests, List<int> allPossibleActivityTypes)
@@ -286,13 +311,28 @@ namespace backend.Services.UserDirectory
 
         public async Task<bool> UnblockUserAsync(int userId, int blockedUserId)
         {
-            return await _repository.UnblockUserAsync(userId, blockedUserId);
+            var success = await _repository.UnblockUserAsync(userId, blockedUserId);
+            if (success)
+            {
+                await _hubContext.Clients.User(userId.ToString()).SendAsync("UpdateChatList");
+                await _hubContext.Clients.User(blockedUserId.ToString()).SendAsync("UpdateChatList");
+            }
+
+            return success;
         }
 
 
         public async Task<bool> BlockUserAsync(int userId, int blockedUserId)
         {
-            return await _repository.BlockUserAsync(userId, blockedUserId);
+            var success = await _repository.BlockUserAsync(userId, blockedUserId);
+
+            if (success)
+            {
+                await _hubContext.Clients.User(userId.ToString()).SendAsync("UpdateChatList");
+                await _hubContext.Clients.User(blockedUserId.ToString()).SendAsync("UpdateChatList");
+            }
+
+            return success;
         }
 
         public async Task<List<NearbyUserDTO>> GetNearbyUsersAsync(int userId, NearbyUsersRequestDTO request)
@@ -454,13 +494,13 @@ namespace backend.Services.UserDirectory
 
             await _repository.UpdateAsync(user);
         }
-        public async Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query)
+        public async Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query, RecommendedUserFilterDto? filters = null)
         {
             var currentUser = await _repository.GetByIdAsync(currentUserId);
             if (currentUser == null)
                 return new List<RecommendedUserDto>();
 
-            var users = await _repository.SearchUsersByNameAsync(currentUserId, query);
+            var users = await _repository.SearchUsersByNameAsync(currentUserId, query, filters);
 
             if (!users.Any())
                 return new List<RecommendedUserDto>();
@@ -482,6 +522,43 @@ namespace backend.Services.UserDirectory
             return result
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
+        }
+
+        public async Task<UserWithToken?> CreateProfile(int id, UserUpdateDTO dto)
+        {
+            var user = await _repository.GetByIdAsync(id);
+            if (user == null) return null;
+
+            _mapper.Map(dto, user);
+
+            if (!string.IsNullOrEmpty(dto.ProfileImage))
+            {
+                user.ProfileImage = dto.ProfileImage;
+            }
+
+            if (dto.InterestIds != null)
+            {
+                user.Interests.Clear();
+
+                var interests = await _context.Interests
+                    .Where(i => dto.InterestIds.Contains(i.Id))
+                    .ToListAsync();
+
+                foreach (var interest in interests)
+                {
+                    user.Interests.Add(interest);
+                }
+            }
+
+            await _repository.UpdateAsync(user);
+
+            var response = _mapper.Map<UserWithToken>(user);
+            var tokenData = await _authService.CreateTokenResponse(user);
+
+            response.AccessToken = tokenData.AccessToken;
+            response.RefreshToken = tokenData.RefreshToken;
+
+            return response;
         }
     }
 }

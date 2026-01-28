@@ -8,5 +8,6 @@ data class MapUiState(
     val nearbyUsers: List<NearbyUser> = emptyList(),
     val currentLatitude: Double? = null,
     val currentLongitude: Double? = null,
-    val showUserList: Boolean = false
+    val showUserList: Boolean = false,
+    val pendingRequestUserIds: Set<Int> = emptySet()
 )

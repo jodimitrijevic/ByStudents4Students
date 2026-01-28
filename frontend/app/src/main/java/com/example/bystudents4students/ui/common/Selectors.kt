@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun GenderSelector(
@@ -57,6 +58,7 @@ fun GenderSelector(
                 Text(
                     text = option,
                     fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
                     color = if (isSelected)
                         MaterialTheme.colorScheme.onPrimary
                     else
@@ -105,6 +107,7 @@ fun ModeSelector(
                 Text(
                     text = option,
                     fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
                     color = if (isSelected)
                         MaterialTheme.colorScheme.onPrimary
                     else
@@ -151,6 +154,8 @@ fun GroupSizeSelector(
                 Text(
                     text = option,
                     fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
                     color = if (isSelected)
                         MaterialTheme.colorScheme.onPrimary
                     else

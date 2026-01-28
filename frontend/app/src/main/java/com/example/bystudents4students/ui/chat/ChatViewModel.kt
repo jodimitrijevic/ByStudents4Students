@@ -33,6 +33,9 @@ class ChatViewModel @Inject constructor(
 
     private var activeMeetingId: Int? = null
 
+    private val _restrictedUserIds = MutableStateFlow<Set<Int>>(emptySet())
+
+
     private var currentPage = 1
 
     init {
@@ -42,10 +45,14 @@ class ChatViewModel @Inject constructor(
         observeUpdateSignal()
     }
 
-    fun loadChat(meetingId: Int) {
+    fun loadChat(meetingId: Int, isSilent: Boolean = false) {
         activeMeetingId = meetingId
         viewModelScope.launch {
-            _uiState.value = ChatUiState.Loading
+
+            if (!isSilent) {
+                _uiState.value = ChatUiState.Loading
+            }
+
             currentPage = 1
 
 
@@ -57,7 +64,7 @@ class ChatViewModel @Inject constructor(
                     _chatDetails.value = details
                     android.util.Log.d("ChatDetails", "${_chatDetails.value?.meetingID}")
 
-                    loadInitialMessages(meetingId)
+                    loadInitialMessages(meetingId,isSilent)
                 }
                 .onFailure { error ->
                     val errorMsg = error.message ?: ""
@@ -77,10 +84,15 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadInitialMessages(meetingId: Int) {
+    private suspend fun loadInitialMessages(meetingId: Int, isSilent: Boolean) {
         chatRepository.getMessages(meetingId, page = 1, pageSize = 50)
             .onSuccess { response ->
 
+                val blockedIds = response.messages
+                    .filter { it.senderImage == "blocked_placeholder" }
+                    .map { it.userID }
+                    .toSet()
+                _restrictedUserIds.value = blockedIds
                 _messages.value = response.messages
                 _uiState.value = ChatUiState.Success
 
@@ -94,6 +106,9 @@ class ChatViewModel @Inject constructor(
                 }
             }
             .onFailure { error ->
+//                if (!isSilent) {
+//                    _uiState.value = ChatUiState.Error(error.message ?: "Failed to load messages")
+//                }
                 _uiState.value = ChatUiState.Error(error.message ?: "Failed to load messages")
             }
     }
@@ -157,9 +172,30 @@ class ChatViewModel @Inject constructor(
             chatRepository.messageFlow.collect { newMessage ->
                 val myUserId = tokenManager.getUserId()
                 android.util.Log.d("ChatDebug", "STIGLA NOVA PORUKA: ${newMessage.text}")
+
+                if (newMessage.senderImage != "blocked_placeholder" &&
+                    _restrictedUserIds.value.contains(newMessage.userID)) {
+
+
+                    _restrictedUserIds.value = _restrictedUserIds.value - newMessage.userID
+
+                    loadChat(newMessage.meetingID, isSilent = true)
+                    return@collect
+                }
+
+                val isRestricted = _restrictedUserIds.value.contains(newMessage.userID)
+
+                val processedMessage = if (isRestricted) {
+                    newMessage.copy(
+                        senderName = "Blokiran korisnik",
+                        senderImage = "blocked_placeholder"
+                    )
+                } else {
+                    newMessage
+                }
                 val currentMeetingId = _chatDetails.value?.meetingID
                 if (activeMeetingId != null && newMessage.meetingID == currentMeetingId) {
-                    _messages.value = _messages.value + newMessage
+                    _messages.value = _messages.value + processedMessage
                     chatRepository.markAsRead(newMessage.meetingID, newMessage.id)
                     android.util.Log.d("ChatDebug", "Poruka uspešno dodata u listu!")
                 }
@@ -213,6 +249,7 @@ class ChatViewModel @Inject constructor(
                 activeMeetingId?.let { id ->
                     Log.d("ChatViewModel", "Update signal primljen za meeting: $id")
                     refreshChatDetails(id)
+                    loadInitialMessages(id, isSilent = true)
                 }
             }
         }

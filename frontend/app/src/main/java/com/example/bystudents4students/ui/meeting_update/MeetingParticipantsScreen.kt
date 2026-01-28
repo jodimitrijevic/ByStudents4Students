@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,6 +73,7 @@ fun ManageParticipantsScreen(
     viewModel: UpdateMeetingViewModel = hiltViewModel()
 ) {
     LaunchedEffect(meetingId) {
+        viewModel.loadMeeting(meetingId)
         viewModel.loadParticipants(meetingId)
         viewModel.loadRequests(meetingId)
     }
@@ -84,48 +87,104 @@ fun ManageParticipantsScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Upravljanje učesnicima", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = { navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
+                        popUpTo(AppDestinations.ACTIVE_MEETINGS_ROUTE) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    } }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Nazad")
                     }
                 }
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.surface,
-                indicator = {
-                    TabRowDefaults.PrimaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(selectedTab),
-                        width = 60.dp,
-                        shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
-                    )
+        Box(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                PrimaryTabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    indicator = {
+                        TabRowDefaults.PrimaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(selectedTab),
+                            width = 60.dp,
+                            shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                        )
+                    }
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            text = {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        )
+                    }
                 }
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                    )
-                }
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-            ) {
-                when (selectedTab) {
-                    0 -> ParticipantsList(uiState, viewModel, meetingId, navController)
-                    1 -> RequestsList(uiState, viewModel, meetingId, navController, uiState.interestId ?: 0)
+                Box(modifier = Modifier.weight(1f)) {
+                    when (selectedTab) {
+                        0 -> ParticipantsList(uiState, viewModel, meetingId, navController)
+                        1 -> RequestsList(
+                            uiState,
+                            viewModel,
+                            meetingId,
+                            navController,
+                            uiState.interestId ?: 0
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Button(
+                        onClick = {
+                            val genderSafe = if (uiState.gender.isBlank()) "Nije bitno" else uiState.gender
+                            val encodedGender = URLEncoder.encode(genderSafe, StandardCharsets.UTF_8.toString())
+                            val route = AppDestinations.recommendUsersRouteWithArgs(
+                                meetingId,
+                                uiState.activityTypeId,
+                                0,
+                                encodedGender,
+                                uiState.participantCount
+                            )
+                            navController.navigate(route)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PersonAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Pozovi korisnike",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -170,68 +229,25 @@ fun RequestsList(
     navController: NavController,
     interestId: Int,
 ) {
-    val activityTypeId = uiState.activityTypeId
-    val gender = uiState.gender
-    val maxParticipants = uiState.participantCount
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        if (uiState.requests.isEmpty()) {
-            EmptyStateView(Icons.Default.MarkEmailRead, "Nema poslatih zahteva")
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(uiState.requests) { request ->
-                    CompactParticipantRow(
-                        participant = request,
-                        adminUserId = uiState.adminUserId,
-                        currentUserId = viewModel.currentUserId,
-                        actionType = ParticipantActionType.SENT_REQUEST,
-                        onActionClick = { viewModel.removeRequest(meetingId, request.userId) },
-                        onProfileClick = {
-                            navController.navigate("userProfile/${request.userId}")
-                        }
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
+    if (uiState.requests.isEmpty()) {
+        EmptyStateView(Icons.Default.MarkEmailRead, "Nema poslatih zahteva")
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
-                onClick = {
-                    val genderSafe = if (gender.isBlank()) "Nije bitno" else gender
-                    val encodedGender = URLEncoder.encode(genderSafe, StandardCharsets.UTF_8.toString())
-                    val route = AppDestinations.recommendUsersRouteWithArgs(
-                        meetingId,
-                        activityTypeId,
-                        interestId,
-                        encodedGender,
-                        maxParticipants
-                    )
-                    Log.d("ManageParticipants", "Navigiram na rutu: $route")
-                    navController.navigate(route)
-                },
-                modifier = Modifier
-                    .padding(vertical = 22.dp)
-                    .height(34.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                contentPadding = PaddingValues(horizontal = 24.dp)
-            ) {
-                Text(
-                    text = "Pozovi korisnike",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+            items(uiState.requests) { request ->
+                CompactParticipantRow(
+                    participant = request,
+                    adminUserId = uiState.adminUserId,
+                    currentUserId = viewModel.currentUserId,
+                    actionType = ParticipantActionType.SENT_REQUEST,
+                    onActionClick = { viewModel.removeRequest(meetingId, request.userId)
+                        viewModel.deleteNotificationOnly(meetingId, request.userId) },
+                    onProfileClick = {
+                        navController.navigate("userProfile/${request.userId}")
+                    }
                 )
             }
         }
@@ -341,31 +357,48 @@ fun CompactParticipantRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!isMe) {
-                    ActionButton(
-                        text = "Profil",
-                        onClick = onProfileClick,
-                        isDestructive = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (!isThisParticipantAdmin && !isMe) {
-                    ActionButton(
-                        text = when (actionType) {
-                            ParticipantActionType.PARTICIPANT -> "Izbaci učesnika"
-                            ParticipantActionType.SENT_REQUEST -> "Izbriši zahtev"
-                        },
-                        onClick = onActionClick,
-                        isDestructive = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                } else if (isMe) {
-                    Text(
-                        text = if (isThisParticipantAdmin) "TI • ORGANIZATOR" else "TI",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Black
-                    )
+                when {
+                    isThisParticipantAdmin && isMe -> {
+                        Text(
+                            text = "TI • ORGANIZATOR",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                    isMe -> {
+                        Text(
+                            text = "TI",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                    isThisParticipantAdmin -> {
+                        ActionButton(
+                            text = "Profil",
+                            onClick = onProfileClick,
+                            isDestructive = false,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    else -> {
+                        ActionButton(
+                            text = "Profil",
+                            onClick = onProfileClick,
+                            isDestructive = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ActionButton(
+                            text = when (actionType) {
+                                ParticipantActionType.PARTICIPANT -> "Izbaci učesnika"
+                                ParticipantActionType.SENT_REQUEST -> "Izbriši zahtev"
+                            },
+                            onClick = onActionClick,
+                            isDestructive = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
