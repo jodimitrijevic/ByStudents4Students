@@ -78,10 +78,21 @@ fun RecommendUsersScreen(
                 )},
                 navigationIcon = {
                     IconButton(onClick = {
-                        navController.navigate(AppDestinations.editMeetingRouteWithArg(meetingId)) {
-                            popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
+                        val hasDetailsInStack = navController.backQueue.any { entry ->
+                            entry.destination.route?.contains("active_meeting_details") == true
                         }
-                    }) {
+
+                        if (hasDetailsInStack) {
+                            while (navController.currentBackStackEntry?.destination?.route?.contains("active_meeting_details") == false) {
+                                if (!navController.popBackStack()) break
+                            }
+                        } else {
+                            navController.navigate(AppDestinations.HOME_ROUTE) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                            navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                        }
+                    }){
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Nazad"
@@ -154,9 +165,20 @@ fun RecommendUsersScreen(
                         ) { uspeh ->
                             if (uspeh) {
                                 selectedUsers.clear()
-                                //Toast.makeText(context, "Zahtevi su uspešno poslati!", Toast.LENGTH_SHORT).show()
-                                navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
-                                    popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
+
+                                val hasDetailsInStack = navController.backQueue.any { entry ->
+                                    entry.destination.route?.contains("active_meeting_details") == true
+                                }
+
+                                if (hasDetailsInStack) {
+                                    while (navController.currentBackStackEntry?.destination?.route?.contains("active_meeting_details") == false) {
+                                        if (!navController.popBackStack()) break
+                                    }
+                                } else {
+                                    navController.navigate(AppDestinations.HOME_ROUTE) {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
                                 }
                             } else {
                                 Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()

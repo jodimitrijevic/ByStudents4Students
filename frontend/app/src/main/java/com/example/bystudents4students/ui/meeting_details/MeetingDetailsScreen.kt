@@ -101,62 +101,13 @@ fun MeetingDetailsScreen(
             }
         }
     }
-    val previousRoute = navController.previousBackStackEntry?.destination?.route
-
-    LaunchedEffect(Unit) {
-        Log.d("MeetingDetails", "Previous route: $previousRoute")
-    }
-
-    BackHandler {
-        Log.d("MeetingDetails", "BackHandler - Previous route: $previousRoute")
-        when {
-            previousRoute?.contains("manage_participants") == true ||
-                    previousRoute?.contains("edit_meeting") == true -> {
-                Log.d("MeetingDetails", "Idem na ACTIVE_MEETINGS")
-                navController.popBackStack(
-                    route = AppDestinations.ACTIVE_MEETINGS_ROUTE,
-                    inclusive = false
-                )
-            }
-            previousRoute?.contains("recommend_users") == true -> {
-                Log.d("MeetingDetails", "Idem na MY_PROFILE")
-                navController.popBackStack(
-                    route = AppDestinations.MY_PROFILE_ROUTE,
-                    inclusive = false
-                )
-            }
-            else -> {
-                Log.d("MeetingDetails", "navigateUp")
-                navController.navigateUp()
-            }
-        }
-    }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Detalji sastanka", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = {
-                        when {
-                            previousRoute?.contains("manage_participants") == true ||
-                                    previousRoute?.contains("edit_meeting_route") == true -> {
-                                navController.popBackStack(
-                                    route = AppDestinations.ACTIVE_MEETINGS_ROUTE,
-                                    inclusive = false
-                                )
-                            }
-                            previousRoute?.contains("recommend_users") == true -> {
-                                navController.popBackStack(
-                                    route = AppDestinations.MY_PROFILE_ROUTE,
-                                    inclusive = false
-                                )
-                            }
-                            else -> {
-                                navController.navigateUp()
-                            }
-                        }
-                    }) {
+                    IconButton(onClick = { navController.navigateUp() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 }
