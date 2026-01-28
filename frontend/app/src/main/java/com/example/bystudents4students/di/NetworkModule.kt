@@ -41,8 +41,8 @@ annotation class RegularRetrofit
 object NetworkModule {
 
 //    private const val BASE_URL = "http://softeng.pmf.kg.ac.rs:10040/api/"
-//private const val BASE_URL = "http://10.0.2.2:5049/api/"
-private const val BASE_URL = "http://192.168.0.20:5049/api/"
+private const val BASE_URL = "http://10.0.2.2:5049/api/"
+//private const val BASE_URL = "http://192.168.0.20:5049/api/"
     @Provides
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor {

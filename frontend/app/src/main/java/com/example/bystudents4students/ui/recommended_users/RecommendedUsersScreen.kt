@@ -50,6 +50,8 @@ fun RecommendUsersScreen(
 
     val selectedUsers = remember { mutableStateListOf<Int>() }
 
+    var pendingNavigationToDetails by remember { mutableStateOf(false) }
+
     LaunchedEffect(activityTypeId, gender, interestId, filters, maxParticipants) {
         viewModel.setFilters(filters)
 
@@ -65,6 +67,14 @@ fun RecommendUsersScreen(
     DisposableEffect(Unit) {
         onDispose {
             sharedFilterViewModel.clearFilters()
+        }
+    }
+
+    LaunchedEffect(pendingNavigationToDetails) {
+        if (pendingNavigationToDetails) {
+            kotlinx.coroutines.delay(100)
+            navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+            pendingNavigationToDetails = false
         }
     }
 
@@ -90,7 +100,7 @@ fun RecommendUsersScreen(
                             navController.navigate(AppDestinations.HOME_ROUTE) {
                                 popUpTo(0) { inclusive = true }
                             }
-                            navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                            pendingNavigationToDetails = true
                         }
                     }){
                         Icon(
@@ -178,9 +188,9 @@ fun RecommendUsersScreen(
                                     navController.navigate(AppDestinations.HOME_ROUTE) {
                                         popUpTo(0) { inclusive = true }
                                     }
-                                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId))
+                                    pendingNavigationToDetails = true
                                 }
-                            } else {
+                            }else {
                                 Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()
                             }
                         }

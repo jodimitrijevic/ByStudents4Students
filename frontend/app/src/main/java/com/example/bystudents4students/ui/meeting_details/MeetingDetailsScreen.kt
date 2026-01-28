@@ -230,8 +230,10 @@ fun MeetingDetailsScreen(
                             Text("Nema učesnika.", style = MaterialTheme.typography.bodyMedium)
                         } else {
                             FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp),
                                 maxItemsInEachRow = 3
                             ) {
@@ -242,7 +244,7 @@ fun MeetingDetailsScreen(
                                             currentUserId = viewModel.currentUserId,
                                             isBlocked = uiState.blockedUserIds.contains(participant.userId),
                                             onClick = onParticipantClick,
-                                            modifier = Modifier.width(80.dp)
+                                            modifier = Modifier.width(90.dp)
                                         )
                                     }
                                 }
