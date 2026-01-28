@@ -7,7 +7,9 @@ import com.example.bystudents4students.data.helpers.TokenManager
 import com.example.bystudents4students.data.model.FilterRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
+import com.example.bystudents4students.data.model.appNotification.MeetingInvitationDto
 import com.example.bystudents4students.data.repository.MeetingRepository
+import com.example.bystudents4students.data.repository.NotificationRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +22,8 @@ import javax.inject.Inject
 class MapViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val tokenManager: TokenManager,
-    private val meetingRepository: MeetingRepository
+    private val meetingRepository: MeetingRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MapUiState())
@@ -122,9 +125,36 @@ class MapViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
+                val currentUserId = tokenManager.getUserId()
+                var sveNotifikacijePoslate = true
+
                 val result = meetingRepository.inviteUsers(meetingId, userIds)
-                _uiState.update { it.copy(isLoading = false) }
-                onComplete(result.isSuccess)
+
+                if (result.isSuccess) {
+                    userIds.forEach { selectedUserId ->
+                        val invitation = MeetingInvitationDto(
+                            senderId = currentUserId,
+                            receiverId = selectedUserId,
+                            meetingId = meetingId
+                        )
+
+                        val response = notificationRepository.inviteToMeeting(invitation)
+
+                        if (response.isSuccess && response.getOrDefault(false)) {
+                            Log.d("NOTIF_USPEH", "Notifikacija uspešno poslata korisniku: $selectedUserId")
+                        } else {
+                            sveNotifikacijePoslate = false
+                            Log.e("NOTIF_GRESKA", "Greška pri slanju notifikacije za: $selectedUserId")
+                        }
+                    }
+
+                    _uiState.update { it.copy(isLoading = false) }
+                    onComplete(sveNotifikacijePoslate)
+                } else {
+                    _uiState.update { it.copy(isLoading = false) }
+                    onComplete(false)
+                }
+
             } catch (e: Exception) {
                 Log.e("MapViewModel", "Greška pri slanju invite-a", e)
                 _uiState.update { it.copy(isLoading = false) }
