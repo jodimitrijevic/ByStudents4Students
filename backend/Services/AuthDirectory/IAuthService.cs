@@ -15,6 +15,7 @@ namespace backend.Services.AuthDirectory
         Task<bool> ValidateAndActivateUserAsync(string token);
         Task<string?> CheckUserAsync(string email);
         Task<bool> LogoutAsync(int userId);
+        Task<UserStatusResponse?> CheckUserWithInfoAsync(string email);
 
     }
 }

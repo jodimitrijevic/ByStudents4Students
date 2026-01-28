@@ -6,6 +6,7 @@ import com.example.bystudents4students.data.model.MessageResponse
 import com.example.bystudents4students.data.model.PasswordRequest
 import com.example.bystudents4students.data.model.RegistrationResponse
 import com.example.bystudents4students.data.model.TokenResponse
+import com.example.bystudents4students.data.model.UserStatusResponse
 import retrofit2.Call
 import retrofit2.Response
 import retrofit2.http.Body
@@ -39,4 +40,7 @@ interface AuthApi {
         @Header("Authorization") token: String,
         @Path("userId") userId: Int
     ): Response<MessageResponse>
+
+    @GET("Auth/check-with-status")
+    suspend fun checkEmailWithStatus(@Query("email") email: String): Response<UserStatusResponse>
 }

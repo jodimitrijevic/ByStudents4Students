@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using Org.BouncyCastle.Asn1.Ocsp;
 using System.IdentityModel.Tokens.Jwt;
 using System.Reflection.Metadata;
 using System.Security.Claims;
@@ -85,18 +86,49 @@ namespace backend.Controllers
         [HttpGet("check")]
         public async Task<ActionResult> CheckUser([FromQuery] string email)
         {
-            var errorMessage = await authService.CheckUserAsync(email);
+            var status = await authService.CheckUserAsync(email);
 
-            if (errorMessage != null)
+            return status switch
             {
-                
-                return BadRequest(new MessageResponse { Message = errorMessage });
-            }
+                "NOT_FOUND" => BadRequest(new MessageResponse
+                {
+                    Message = "Morate prvo da pošaljete aktivacioni link."
+                }),
+                "NOT_ACTIVATED" => BadRequest(new MessageResponse
+                {
+                    Message = "Morate da aktivirate nalog putem linka iz email-a."
+                }),
+                "ALREADY_EXISTS" => BadRequest(new MessageResponse
+                {
+                    Message = "Ovaj korisnik već postoji."
+                }),
 
-           
-            return Ok(new MessageResponse { Message = "Uspešno ste aktivirali email." });
+                "GO_TO_PASSWORD" => Ok(new MessageResponse { Message = "GO_TO_PASSWORD" }),
+                "GO_TO_CREATE_ACCOUNT" => Ok(new MessageResponse { Message = "GO_TO_CREATE_ACCOUNT" }),
+
+                _ => BadRequest(new MessageResponse { Message = "Došlo je do neočekivane greške." })
+            };
         }
 
+        [HttpGet("check-with-status")]
+        public async Task<ActionResult<UserStatusResponse>> CheckUserWithStatus([FromQuery] string email)
+        {
+            Console.WriteLine("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
+            var result = await authService.CheckUserWithInfoAsync(email.Trim().ToLower());
+
+            return result.Status switch
+            {
+                "NOT_FOUND" => BadRequest(new { message = "Morate prvo poslati aktivacioni link." }),
+                "NOT_ACTIVATED" => BadRequest(new { message = "Nalog nije aktiviran. Proverite email." }),
+                "ALREADY_EXISTS" => BadRequest(new { message = "Korisnik već postoji." }),
+
+               
+                "GO_TO_PASSWORD" => Ok(result),
+                "GO_TO_CREATE_ACCOUNT" => Ok(result),
+
+                _ => StatusCode(500, "Neočekivana greška na serveru.")
+            };
+        }
         [Authorize]
         [HttpPost("logout/{userId}")]
         public async Task<ActionResult> Logout(int userId)

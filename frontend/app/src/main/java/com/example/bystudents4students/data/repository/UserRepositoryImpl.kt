@@ -19,6 +19,7 @@ import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
+import com.example.bystudents4students.data.model.UserStatusResponse
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -98,11 +99,40 @@ class UserRepositoryImpl @Inject constructor(
             val response = authService.checkEmail(email)
 
             if (response.isSuccessful) {
-                Result.success(response.body()!!.message)
+                Result.success(response.body()?.message ?: "")
             } else {
-                Result.failure(
-                    Exception(response.errorBody()?.string() ?: "Request failed")
-                )
+                val errorBody = response.errorBody()?.string()
+                val message = try {
+                    org.json.JSONObject(errorBody).getString("message")
+                } catch (e: Exception) {
+                    "Greška na serveru"
+                }
+                Result.failure(Exception(message))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun checkEmailWithStatus(email: String): Result<UserStatusResponse> {
+        return try {
+            val response = authService.checkEmailWithStatus(email)
+
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null) {
+                    Result.success(body)
+                } else {
+                    Result.failure(Exception("Prazan odgovor servera"))
+                }
+            } else {
+                val errorBody = response.errorBody()?.string()
+                val message = try {
+                    org.json.JSONObject(errorBody).getString("message")
+                } catch (e: Exception) {
+                    "Greška na serveru: ${response.code()}"
+                }
+                Result.failure(Exception(message))
             }
         } catch (e: Exception) {
             Result.failure(e)

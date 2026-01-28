@@ -312,20 +312,76 @@ namespace backend.Services.AuthDirectory
         {
             var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
 
-            
             if (user == null)
-                return "Morate prvo da pošaljete aktivacioni link.";
+                return "NOT_FOUND";
 
             
             if (!user.Activated)
-                return "Morate da aktivirate nalog putem linka iz email-a.";
+                return "NOT_ACTIVATED";
 
             
             if (user.PasswordHash != null)
-                return "Korisnik već postoji.";
+            {
+               
+                if (!string.IsNullOrEmpty(user.FirstName)) 
+                {
+                    return "ALREADY_EXISTS";
+                }
+
+               
+                return "GO_TO_CREATE_ACCOUNT";
+            }
+
+            
+            return "GO_TO_PASSWORD";
+        }
+
+        public async Task<UserStatusResponse?> CheckUserWithInfoAsync(string email)
+        {
+            
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                
+                return new UserStatusResponse { Status = "NOT_FOUND" };
+                
+            }
+
+            var normalizedEmail = email.Trim().ToLower();
+
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+
+            if (user == null)
+                return new UserStatusResponse { Status = "NOT_FOUND" };
+
+            if (!user.Activated)
+                return new UserStatusResponse { Status = "NOT_ACTIVATED" };
+
+            
+            var response = new UserStatusResponse
+            {
+                UserId = user.Id,
+                FacultyId = user.FacultyId,
+                UniversityId = user.UniversityId 
+            };
 
            
-            return null;
+            if (string.IsNullOrEmpty(user.PasswordHash))
+            {
+                response.Status = "GO_TO_PASSWORD";
+                return response;
+            }
+
+            
+            if (string.IsNullOrEmpty(user.FirstName))
+            {
+                
+                response.Status = "GO_TO_CREATE_ACCOUNT";
+                return response;
+            }
+
+            
+            response.Status = "ALREADY_EXISTS";
+            return response;
         }
 
         public async Task<bool> LogoutAsync(int userId)

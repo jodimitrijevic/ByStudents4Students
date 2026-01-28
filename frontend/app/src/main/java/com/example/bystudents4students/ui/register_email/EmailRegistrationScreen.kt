@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.bystudents4students.ui.navigation.AppDestinations
 import com.example.bystudents4students.ui.register_email.EmailRegistrationViewModel
 
 
@@ -154,8 +155,21 @@ fun EmailRegistrationScreen(
 
             Button(
                 onClick = {
-                    viewModel.checkEmail {
-                        navController.navigate("registerPassword/${uiState.email}")
+                    viewModel.checkEmailWithStatus {
+//                        navController.navigate("registerPassword/${uiState.email}")
+                            target ->
+                        when (target.status) {
+                            "GO_TO_PASSWORD" -> {
+                                navController.navigate(AppDestinations.registerPasswordRouteWithArg(uiState.email))
+                            }
+                            "GO_TO_CREATE_ACCOUNT" -> {
+                                navController.navigate(
+                                    "profileCreation/${target.userId}/${target.facultyId}/${target.universityId}"
+                                ) {
+                                    popUpTo("emailRegistration") { inclusive = true }
+                                }
+                            }
+                        }
                     }
                 },
                 modifier = Modifier
