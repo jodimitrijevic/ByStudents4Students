@@ -43,19 +43,7 @@ fun HomeScreen(
         viewModel.setFilters(filters)
         viewModel.setMeetingFilters(meetingFilters)
 
-        viewModel.loadCurrentUser()
-
-        if (filters != null) {
-            viewModel.loadFilteredRecommendedUsers(filters!!)
-        } else {
-            viewModel.loadRecommendedUsers()
-        }
-
-        if (meetingFilters != null) {
-            viewModel.loadFilteredRecommendedMeetings(meetingFilters!!)
-        } else {
-            viewModel.loadRecommendedMeetings()
-        }
+        viewModel.refreshData()
     }
 
     val context = LocalContext.current

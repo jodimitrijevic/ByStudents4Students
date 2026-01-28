@@ -28,6 +28,7 @@ import com.example.bystudents4students.data.model.Map.LocationRequest
 import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
+import com.example.bystudents4students.data.model.UserSearchRequest
 import retrofit2.http.Query
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
 
@@ -130,9 +131,8 @@ interface ApiService {
         @Body statusUpdate: UserStatusUpdateDto
     ): Response<Unit>
 
-    @GET("User/search")
+    @POST("User/search")
     suspend fun searchUsersByName(
-        @Query("currentUserId") currentUserId: Int,
-        @Query("query") query: String
+        @Body request: UserSearchRequest
     ): List<RecommendedUser>
 }

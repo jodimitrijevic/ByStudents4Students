@@ -34,6 +34,7 @@ class RecommendedUsersViewModel @Inject constructor(
     private var isPrivateMeeting: Boolean = false
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery
+    private var currentFilters: FilterRequest? = null
     private var currentActivityTypeId: Int = 0
     private var currentGender: String = ""
     private var currentInterestId: Int = 0
@@ -142,13 +143,13 @@ class RecommendedUsersViewModel @Inject constructor(
         if (query.isNotEmpty()) {
             searchUsers(query)
         } else {
-            loadRecommendedUsers(currentActivityTypeId, currentGender, currentInterestId, currentMeetingId)
+            refreshData()
         }
     }
 
     fun clearSearch() {
         _searchQuery.value = ""
-        loadRecommendedUsers(currentActivityTypeId, currentGender, currentInterestId, currentMeetingId)
+        refreshData()
     }
 
     private fun searchUsers(query: String) {
@@ -157,7 +158,7 @@ class RecommendedUsersViewModel @Inject constructor(
             val currentUserId = tokenManager.getUserId()
 
             try {
-                val users = userRepository.searchUsersByName(currentUserId, query)
+                val users = userRepository.searchUsersByName(currentUserId, query, currentFilters)
 
                 val participantsResult = meetingRepository.getMeetingParticipants(currentMeetingId)
                 val requestsResult = meetingRepository.getMeetingRequests(currentMeetingId)
@@ -194,7 +195,12 @@ class RecommendedUsersViewModel @Inject constructor(
             val currentUserId = tokenManager.getUserId()
 
             try {
-                val users = userRepository.getFilteredRecommendedUsers(currentUserId, filters)
+                val currentSearchQuery = _searchQuery.value
+                val users = if (currentSearchQuery.isNotEmpty()) {
+                    userRepository.searchUsersByName(currentUserId, currentSearchQuery, filters)
+                } else {
+                    userRepository.getFilteredRecommendedUsers(currentUserId, filters)
+                }
 
                 val participants = meetingRepository.getMeetingParticipants(meetingId).getOrNull() ?: emptyList()
                 val participantIds = participants.map { it.userId }.toSet()
@@ -228,6 +234,24 @@ class RecommendedUsersViewModel @Inject constructor(
                         errorMessage = e.message ?: "Greška pri filtriranju korisnika"
                     )
                 }
+            }
+        }
+    }
+
+    fun setFilters(filters: FilterRequest?) {
+        currentFilters = filters
+    }
+
+    fun refreshData() {
+        viewModelScope.launch {
+            val currentSearchQuery = _searchQuery.value
+
+            if (currentSearchQuery.isNotEmpty()) {
+                searchUsers(currentSearchQuery)
+            } else if (currentFilters != null) {
+                loadAllUsersWithFilters(currentFilters!!, currentMeetingId, _uiState.value.availableSlots)
+            } else {
+                loadRecommendedUsers(currentActivityTypeId, currentGender, currentInterestId, currentMeetingId)
             }
         }
     }

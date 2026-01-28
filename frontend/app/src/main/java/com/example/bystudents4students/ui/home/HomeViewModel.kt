@@ -35,7 +35,9 @@ class HomeViewModel @Inject constructor(
     private val _meetingFilters = MutableStateFlow<RecommendedMeetingFilter?>(null)
     val meetingFiltersFlow: StateFlow<RecommendedMeetingFilter?> = _meetingFilters
 
-    private val _searchQuery = MutableStateFlow("")
+    private val _searchQuery = MutableStateFlow(
+        savedStateHandle.get<String>("search_query") ?: ""
+    )
     val searchQuery: StateFlow<String> = _searchQuery
 
     private var currentUserId: Int = -1
@@ -61,10 +63,11 @@ class HomeViewModel @Inject constructor(
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
+        savedStateHandle["search_query"] = query
+
         if (query.isNotEmpty()) {
             searchUsers(query)
         } else {
-            // Ako je search prazan, vrati se na normalno stanje
             val currentFilters = _filters.value
             if (currentFilters != null) {
                 loadFilteredRecommendedUsers(currentFilters)
@@ -76,6 +79,8 @@ class HomeViewModel @Inject constructor(
 
     fun clearSearch() {
         _searchQuery.value = ""
+        savedStateHandle["search_query"] = ""
+
         val currentFilters = _filters.value
         if (currentFilters != null) {
             loadFilteredRecommendedUsers(currentFilters)
@@ -89,7 +94,8 @@ class HomeViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingUsers = true, recommendedUsers = emptyList(), errorMessage = null) }
 
             try {
-                val users = userRepository.searchUsersByName(currentUserId, query)
+                val currentFilters = _filters.value
+                val users = userRepository.searchUsersByName(currentUserId, query, currentFilters)
                 _uiState.update {
                     it.copy(
                         isLoadingUsers = false,
@@ -234,6 +240,32 @@ class HomeViewModel @Inject constructor(
                         errorMessage = e.message ?: "Greška pri filtriranju sastanaka"
                     )
                 }
+            }
+        }
+    }
+
+    fun refreshData() {
+        viewModelScope.launch {
+            loadCurrentUser()
+
+            val currentSearchQuery = _searchQuery.value
+
+            if (currentSearchQuery.isNotEmpty()) {
+                searchUsers(currentSearchQuery)
+            } else {
+                val currentFilters = _filters.value
+                if (currentFilters != null) {
+                    loadFilteredRecommendedUsers(currentFilters)
+                } else {
+                    loadRecommendedUsers()
+                }
+            }
+
+            val currentMeetingFilters = _meetingFilters.value
+            if (currentMeetingFilters != null) {
+                loadFilteredRecommendedMeetings(currentMeetingFilters)
+            } else {
+                loadRecommendedMeetings()
             }
         }
     }

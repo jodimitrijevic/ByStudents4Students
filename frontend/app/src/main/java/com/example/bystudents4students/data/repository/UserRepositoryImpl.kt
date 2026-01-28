@@ -19,6 +19,7 @@ import com.example.bystudents4students.data.model.Map.NearbyUser
 import com.example.bystudents4students.data.model.Map.NearbyUsersRequest
 import com.example.bystudents4students.data.model.RecommendedUser
 import com.example.bystudents4students.data.model.RecommendedUsersResponse
+import com.example.bystudents4students.data.model.UserSearchRequest
 import com.example.bystudents4students.data.model.UserStatusUpdateDto
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -310,12 +311,11 @@ class UserRepositoryImpl @Inject constructor(
             throw Exception("Greška pri ažuriranju statusa aktivnosti: ${response.code()} ${response.message()}")
         }
     }
-    override suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser> {
-        return try {
-            apiService.searchUsersByName(userId, query)
-        } catch (e: Exception) {
-            Log.e("UserRepository", "Greška pri pretrazi: ${e.message}")
-            throw Exception("Greška pri pretrazi korisnika", e)
-        }
+    override suspend fun searchUsersByName(
+        currentUserId: Int,
+        query: String,
+        filters: FilterRequest?
+    ): List<RecommendedUser> {
+        return apiService.searchUsersByName(UserSearchRequest(currentUserId, query, filters))
     }
 }

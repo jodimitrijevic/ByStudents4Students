@@ -471,13 +471,13 @@ namespace backend.Services.UserDirectory
 
             await _repository.UpdateAsync(user);
         }
-        public async Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query)
+        public async Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query, RecommendedUserFilterDto? filters = null)
         {
             var currentUser = await _repository.GetByIdAsync(currentUserId);
             if (currentUser == null)
                 return new List<RecommendedUserDto>();
 
-            var users = await _repository.SearchUsersByNameAsync(currentUserId, query);
+            var users = await _repository.SearchUsersByNameAsync(currentUserId, query, filters);
 
             if (!users.Any())
                 return new List<RecommendedUserDto>();

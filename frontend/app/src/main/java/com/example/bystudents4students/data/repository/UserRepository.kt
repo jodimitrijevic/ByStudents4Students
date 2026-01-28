@@ -34,5 +34,5 @@ interface UserRepository {
 
     suspend fun getRankedPartners(currentUserId: Int,activityTypeId: Int, interestId: Int?, gender: String,meetingId: Int): RecommendedUsersResponse
     suspend fun updateActivityStatus(userId: Int, status: String)
-    suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser>
+    suspend fun searchUsersByName(currentUserId: Int, query: String, filters: FilterRequest? = null): List<RecommendedUser>
 }

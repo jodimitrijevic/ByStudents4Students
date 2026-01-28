@@ -331,7 +331,7 @@ namespace backend.Repository.UserDirectory
 
             return await query.ToListAsync();
         }
-        public async Task<List<User>> SearchUsersByNameAsync(int currentUserId, string query)
+        public async Task<List<User>> SearchUsersByNameAsync(int currentUserId,string query, RecommendedUserFilterDto? filters = null)
         {
             var currentUser = await _context.Users
                 .Include(u => u.BlockedUsers)
@@ -349,7 +349,7 @@ namespace backend.Repository.UserDirectory
 
             var normalizedQuery = query.Trim().ToLower();
 
-            return await _context.Users
+            var queryable = _context.Users
                 .Include(u => u.Interests)
                 .Include(u => u.Faculty)
                     .ThenInclude(f => f.City)
@@ -362,7 +362,40 @@ namespace backend.Repository.UserDirectory
                     (u.FirstName != null && u.LastName != null &&
                      (u.FirstName + " " + u.LastName).ToLower().Contains(normalizedQuery))
                 )
-                .ToListAsync();
+                .AsQueryable();
+
+            if (filters != null)
+            {
+                if (filters.CityId.HasValue)
+                    queryable = queryable.Where(u => u.Faculty.CityId == filters.CityId.Value);
+
+                if (filters.UniversityId.HasValue)
+                    queryable = queryable.Where(u => u.UniversityId == filters.UniversityId.Value);
+
+                if (filters.FacultyId.HasValue)
+                    queryable = queryable.Where(u => u.FacultyId == filters.FacultyId.Value);
+
+                if (filters.StudyProgramId.HasValue)
+                    queryable = queryable.Where(u => u.StudyProgramId == filters.StudyProgramId.Value);
+
+                if (!string.IsNullOrWhiteSpace(filters.StudyLevel))
+                    queryable = queryable.Where(u => u.StudyProgram.StudyLevel == filters.StudyLevel);
+
+                if (filters.StudyYear.HasValue)
+                    queryable = queryable.Where(u => u.StudyYear == filters.StudyYear.Value);
+
+                if (!string.IsNullOrWhiteSpace(filters.Gender) && filters.Gender != "Nije bitno")
+                    queryable = queryable.Where(u => u.Gender == filters.Gender);
+
+                if (!string.IsNullOrWhiteSpace(filters.Status))
+                    queryable = queryable.Where(u => u.Status != null && u.Status == filters.Status.Trim());
+
+                if (filters.ActivityTypeInterestIds != null && filters.ActivityTypeInterestIds.Count > 0)
+                    queryable = queryable.Where(u =>
+                        u.Interests.Any(i => filters.ActivityTypeInterestIds.Contains(i.Id)));
+            }
+
+            return await queryable.ToListAsync();
         }
     }
 }

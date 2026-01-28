@@ -50,13 +50,16 @@ fun RecommendUsersScreen(
 
     val selectedUsers = remember { mutableStateListOf<Int>() }
 
-    LaunchedEffect(activityTypeId, gender, interestId, filters,maxParticipants) {
+    LaunchedEffect(activityTypeId, gender, interestId, filters, maxParticipants) {
+        viewModel.setFilters(filters)
+
         if (filters != null) {
             viewModel.loadAllUsersWithFilters(filters!!, meetingId, maxParticipants)
         } else {
             viewModel.loadRecommendedUsers(activityTypeId, gender, interestId, meetingId)
         }
     }
+
     val slotsToFill = uiState.availableSlots
 
     DisposableEffect(Unit) {

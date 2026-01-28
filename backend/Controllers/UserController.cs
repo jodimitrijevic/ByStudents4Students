@@ -106,16 +106,19 @@ namespace backend.Controllers
             return Ok(users);
         }
 
-        // NOVI ENDPOINT ZA PRETRAGU PO IMENU
-        [HttpGet("search")]
+
+        [HttpPost("search")]
         public async Task<IActionResult> SearchUsersByName(
-            [FromQuery] int currentUserId,
-            [FromQuery] string query)
+            [FromBody] UserSearchRequestDto request)
         {
-            if (string.IsNullOrWhiteSpace(query))
+            if (string.IsNullOrWhiteSpace(request.Query))
                 return BadRequest("Query parametar je obavezan.");
 
-            var users = await _service.SearchUsersByNameAsync(currentUserId, query);
+            var users = await _service.SearchUsersByNameAsync(
+                request.CurrentUserId, 
+                request.Query,
+                request.Filters
+            );
             return Ok(users);
         }
 
