@@ -47,7 +47,7 @@ class EmailRegistrationViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Uneti mejl mora biti akademski."
+                                errorMessage = e.message ?: "Neuspešna registracija"
                             )
                         }
                     }
