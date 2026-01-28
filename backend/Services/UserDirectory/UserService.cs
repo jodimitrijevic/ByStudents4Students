@@ -560,5 +560,10 @@ namespace backend.Services.UserDirectory
 
             return response;
         }
+
+        public async Task<bool> CheckIfBanned(int userId)
+        {
+            return await _repository.IsUserBannedAsync(userId);
+        }
     }
 }

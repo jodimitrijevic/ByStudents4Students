@@ -1,6 +1,9 @@
 package com.example.bystudents4students.ui.meeting_details
 
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,6 +45,22 @@ class DetailsViewModel @Inject constructor(
 
     init {
         refreshMeetingDetails()
+    }
+
+    var isAdminBanned by mutableStateOf(false)
+        private set
+
+    fun checkAdminStatus(adminId: Int?) {
+        if (adminId == null) return
+
+        viewModelScope.launch {
+            val result = userRepository.isUserBanned(adminId)
+            result.onSuccess { banned ->
+                isAdminBanned = banned
+            }.onFailure {
+                isAdminBanned = false
+            }
+        }
     }
 
     private fun loadBlockedUsers() {

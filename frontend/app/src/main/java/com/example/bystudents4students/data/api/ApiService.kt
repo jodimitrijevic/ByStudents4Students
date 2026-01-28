@@ -146,4 +146,7 @@ interface ApiService {
         @PartMap data: Map<String, @JvmSuppressWildcards RequestBody>,
         @Part profileImage: MultipartBody.Part?,
     ): Response<UserWithToken>
+
+    @GET("User/{id}/is-banned")
+    suspend fun checkIfBanned(@Path("id") userId: Int): Response<Boolean>
 }

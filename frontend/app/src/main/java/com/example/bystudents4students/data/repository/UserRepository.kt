@@ -52,4 +52,5 @@ interface UserRepository {
     //suspend fun searchUsersByName(userId: Int, query: String): List<RecommendedUser>
     suspend fun checkEmailWithStatus(email: String): Result<UserStatusResponse>
     suspend fun updateUserProfileWithToken(userId: Int, profileRequest: UserCreateRequest, imageFile: File?): Result<UserWithToken>
+    suspend fun isUserBanned(userId: Int): Result<Boolean>
 }

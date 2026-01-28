@@ -224,5 +224,12 @@ namespace backend.Controllers
 
             return Ok(updated);
         }
+
+        [HttpGet("{id}/is-banned")]
+        public async Task<ActionResult<bool>> IsBanned(int id)
+        {
+            var result = await _service.CheckIfBanned(id);
+            return Ok(result);
+        }
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Wc
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,12 @@ fun MeetingDetailsScreen(
     var isJoining by remember { mutableStateOf(false) }
     var isLeaving by remember { mutableStateOf(false) }
     var leaveError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(uiState.admin?.id) {
+        uiState.admin?.id?.let { id ->
+            viewModel.checkAdminStatus(id)
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.refreshMeetingDetails()
@@ -164,7 +171,7 @@ fun MeetingDetailsScreen(
                             letterSpacing = 1.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        AdminHeader(uiState.admin, viewModel.currentUserId, onParticipantClick)
+                        AdminHeader(uiState.admin, viewModel.currentUserId, viewModel.isAdminBanned, onParticipantClick)
                     }
                 }
 
@@ -391,6 +398,7 @@ fun MeetingDetailsScreen(
 fun AdminHeader(
     admin: UserProfile?,
     currentUserId: Int,
+    isBanned: Boolean,
     onAdminClick: (Int) -> Unit
 ) {
     Row(
@@ -402,7 +410,7 @@ fun AdminHeader(
     ) {
         AvatarWithStatus(imageUrl = admin?.imageUrl, status = admin?.status, size = 48.dp)
         Spacer(Modifier.width(12.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 "${admin?.firstName.orEmpty()} ${admin?.lastName.orEmpty()}",
                 style = MaterialTheme.typography.titleMedium,
@@ -414,6 +422,22 @@ fun AdminHeader(
                 color = MaterialTheme.colorScheme.primary
             )
         }
+        if (isBanned) {
+            Text(
+                text = "BANNED",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
+
+        Icon(
+            Icons.Default.WorkspacePremium,
+            "Admin",
+            tint = Color(0xFFFFB300),
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -469,7 +493,7 @@ fun FullParticipantCard(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clickable(enabled = !isBlocked) {
                 if (participant.userId != currentUserId && !isBlocked) {
                     onClick(participant.userId)

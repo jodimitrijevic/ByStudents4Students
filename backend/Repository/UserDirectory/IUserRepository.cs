@@ -25,5 +25,7 @@ namespace backend.Repository.UserDirectory
         Task<HashSet<int>> GetBlockedUserIdsAsync(int userId);
         Task<HashSet<int>> GetBlockerUserIdsAsync(int userId);
         Task<bool> CheckIfBlockedAsync(int userId1, int userId2);
+        Task<bool> IsUserBannedAsync(int userId);
+       
     }
 }

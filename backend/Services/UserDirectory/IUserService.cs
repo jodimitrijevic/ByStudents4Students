@@ -23,5 +23,6 @@ namespace backend.Services.UserDirectory
        // Task<List<RecommendedUserDto>> SearchUsersByNameAsync(int currentUserId, string query);
 
         Task<UserWithToken?> CreateProfile(int id, UserUpdateDTO dto);
+        Task<bool> CheckIfBanned(int userId);
     }
 }
