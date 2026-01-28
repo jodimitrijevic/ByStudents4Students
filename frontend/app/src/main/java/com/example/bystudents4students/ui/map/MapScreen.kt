@@ -137,8 +137,8 @@ fun MapScreen(
                             ) { success ->
                                 if (success) {
                                     //Toast.makeText(context, "Zahtevi su uspešno poslati!", Toast.LENGTH_SHORT).show()
-                                    navController.navigate(AppDestinations.HOME_ROUTE) {
-                                        popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
+                                    navController.navigate(AppDestinations.activeMeetingDetailsRouteWithArg(meetingId)) {
+                                        popUpTo(AppDestinations.RECOMMEND_USERS_ROUTE) { inclusive = true }
                                     }
                                 } else {
                                     Toast.makeText(context, "Greška pri slanju zahteva!", Toast.LENGTH_LONG).show()
