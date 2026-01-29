@@ -452,5 +452,13 @@ namespace backend.Repository.UserDirectory
                     (u.Id == userId2 && u.BlockedUsers.Any(bu => bu.Id == userId1))
                 );
         }
+
+        public async Task<bool> IsUserBannedAsync(int userId)
+        {
+            return await _context.Users
+                .Where(u => u.Id == userId)
+                .Select(u => u.IsBanned)
+                .FirstOrDefaultAsync();
+        }
     }
 }

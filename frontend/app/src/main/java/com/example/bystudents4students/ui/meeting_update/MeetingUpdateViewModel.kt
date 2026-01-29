@@ -10,7 +10,6 @@ import com.example.bystudents4students.data.repository.InterestRepository
 import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.NotificationRepository
 import com.example.bystudents4students.data.repository.SubjectRepository
-import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

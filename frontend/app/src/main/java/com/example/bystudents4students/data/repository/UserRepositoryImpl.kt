@@ -527,4 +527,17 @@ class UserRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun isUserBanned(userId: Int): Result<Boolean> {
+        return try {
+            val response = apiService.checkIfBanned(userId)
+            if (response.isSuccessful) {
+                Result.success(response.body() ?: false)
+            } else {
+                Result.failure(Exception("Greška na serveru: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
