@@ -78,7 +78,7 @@ class DetailsViewModel @Inject constructor(
 
     fun loadMeetingDetails() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, leaveError = null) }
 
             try {
                 val meetingDetails = meetingRepository.getMeetingDetails(meetingId)
@@ -246,7 +246,13 @@ class DetailsViewModel @Inject constructor(
                             onSuccess()
                         }
                         .onFailure { error ->
-                            onError(error.message ?: "Greška pri ulasku na sastanak")
+                            val errorMessage = error.message ?: "Greška pri ulasku na sastanak"
+                            if (errorMessage.contains("opozvan poziv", ignoreCase = true)) {
+
+                                loadMeetingDetails()
+                            }
+
+                            onError(errorMessage)
                         }
         }
     }

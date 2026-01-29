@@ -97,7 +97,7 @@ fun MeetingDetailsScreen(
 
             val isPublic = !meeting.type.contains("Privatni sastanak", ignoreCase = true)
 
-            if (isPublic) {
+            if (isPublic || uiState.isFinished) {
                 viewModel.rejectInvitation(
                     meetingId = meeting.id,
                     notificationId = notificationId,
@@ -128,6 +128,39 @@ fun MeetingDetailsScreen(
                 CircularProgressIndicator()
             }
             return@Scaffold
+        }
+
+        val isRevoked = leaveError?.contains("opozvan poziv", ignoreCase = true) == true
+
+        if (isRevoked) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Default.Groups,
+                        contentDescription = null,
+                        modifier = Modifier.size(64.dp),
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = "Admin je opozvao poziv.",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        text = "Više nemate pristup detaljima ovog sastanka.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            return@Scaffold // Prekida iscrtavanje svega ostalog
         }
 
         uiState.meeting?.let { details ->

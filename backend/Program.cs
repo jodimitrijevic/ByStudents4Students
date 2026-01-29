@@ -74,7 +74,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenAnyIP(10040); // Listen on port 5049 for any IP
+    options.ListenAnyIP(5049); // Listen on port 5049 for any IP
 });
 
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>();

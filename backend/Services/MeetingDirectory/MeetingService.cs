@@ -465,6 +465,11 @@ namespace backend.Services.MeetingDirectory
                 throw new InvalidOperationException("Sastanak je već popunjen, ne možete prihvatiti pozivnicu.");
             }
 
+            if ( !meeting.Users.Any(u => u.Id == userId))
+            {
+                throw new InvalidOperationException("Korisniku je opozvan poziv.");
+            }
+
             await _repository.AddUserToPrivateMeetingNavigationAsync(meetingId, userId);
 
 

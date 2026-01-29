@@ -18,5 +18,6 @@ data class DetailsUiState(
     val isMember: Boolean = false,
     val isFinished: Boolean = false,
     val isLoading: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val leaveError: String? = null,
 )

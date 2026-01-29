@@ -149,13 +149,19 @@ class MeetingRepositoryImpl @Inject constructor(
                 Log.d("MeetingRepo", "JoinPrivateMeeting SUCCESS for meetingId: $meetingId")
                 Result.success(Unit)
             } else {
-                val errorBody = response.errorBody()?.string() ?: "Prazno telo odgovora"
-                Log.e(
-                    "MeetingRepo",
-                    "JoinPrivateMeeting FAILED: HTTP ${response.code()} for meetingId: $meetingId. ErrorBody: $errorBody"
-                )
+                val errorBody = response.errorBody()?.string()
 
-                Result.failure(Exception("Neuspešna prijava: ${response.code()}"))
+                val errorMessage = try {
+                    val jsonObject = org.json.JSONObject(errorBody ?: "")
+                    jsonObject.getString("message")
+                } catch (e: Exception) {
+                    "Greška na serveru (${response.code()})"
+                }
+
+                Log.e("MeetingRepo", "JoinPrivateMeeting FAILED: $errorMessage")
+
+                Result.failure(Exception(errorMessage))
+
             }
         } catch (e: Exception) {
             Log.e("MeetingRepo", "Exception in joinPrivateMeeting: ${e.message}", e)
