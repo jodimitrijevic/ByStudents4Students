@@ -175,8 +175,8 @@ namespace backend.Services.AuthDirectory
                 issuer: configuration.GetValue<string>("AppSettings:Issuer"),
                 audience: configuration.GetValue<string>("AppSettings:Audience"),
                 claims: claims,
-                //expires: DateTime.UtcNow.AddDays(1),
-                expires: DateTime.UtcNow.AddMinutes(1),
+                expires: DateTime.UtcNow.AddDays(1),
+                //expires: DateTime.UtcNow.AddMinutes(1),
                 signingCredentials: creds
                 );
 
@@ -196,7 +196,7 @@ namespace backend.Services.AuthDirectory
             var refreshToken = GenerateRefreshToken();
             user.RefreshToken = refreshToken;
 
-            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddMinutes(5);
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(15);
             await context.SaveChangesAsync();
             return refreshToken;
         }
@@ -266,7 +266,7 @@ namespace backend.Services.AuthDirectory
 
             var tokenDescriptor = new JwtSecurityToken(
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(10),
+                expires: DateTime.UtcNow.AddDays(30),
                 signingCredentials: creds
             );
 
