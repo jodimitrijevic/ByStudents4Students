@@ -61,23 +61,42 @@ namespace backend.Repository.MeetingDirectory
             return true;
         }
 
+        //public async Task<List<Meeting>> GetMeetingHistoryForUserAsync(int userId)
+        //{
+        //    var now = DateTime.Now;
+        //    var today = DateOnly.FromDateTime(now);
+        //    var currentTime = TimeOnly.FromDateTime(now);
+
+        //    var allUserMeetings = await _context.Meetings
+        //        .Include(m => m.Subject)
+        //        .Include(m => m.User)
+        //        .Include(m => m.UsersNavigation)
+        //        .ToListAsync(); 
+
+        //    var pastMeetings = allUserMeetings
+        //        .Where(m => m.Date < today || (m.Date == today && m.TimeTo < currentTime))
+        //        .OrderByDescending(m => m.Date)
+        //        .ThenByDescending(m => m.TimeFrom)
+        //        .ToList();
+
+        //    return pastMeetings;
+        //}
+
         public async Task<List<Meeting>> GetMeetingHistoryForUserAsync(int userId)
         {
             var now = DateTime.Now;
             var today = DateOnly.FromDateTime(now);
             var currentTime = TimeOnly.FromDateTime(now);
 
-            var allUserMeetings = await _context.Meetings
+            var pastMeetings = await _context.Meetings
                 .Include(m => m.Subject)
                 .Include(m => m.User)
                 .Include(m => m.UsersNavigation)
-                .ToListAsync(); 
-
-            var pastMeetings = allUserMeetings
+                .Where(m => m.UsersNavigation.Any(u => u.Id == userId))
                 .Where(m => m.Date < today || (m.Date == today && m.TimeTo < currentTime))
                 .OrderByDescending(m => m.Date)
                 .ThenByDescending(m => m.TimeFrom)
-                .ToList();
+                .ToListAsync();
 
             return pastMeetings;
         }
