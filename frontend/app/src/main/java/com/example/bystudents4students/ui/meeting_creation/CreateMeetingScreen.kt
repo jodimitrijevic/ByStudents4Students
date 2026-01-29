@@ -1,6 +1,9 @@
 package com.example.bystudents4students.ui.meeting_creation
 
+import android.app.Activity
 import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -36,6 +39,7 @@ import com.example.bystudents4students.ui.common.ParticipantCountStepper
 import com.example.bystudents4students.ui.common.LocationAutocompleteField
 import com.example.bystudents4students.ui.navigation.AppDestinations
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -46,6 +50,19 @@ fun CreateMeetingScreen(
     viewModel: CreateMeetingViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    val context = LocalContext.current
+    var backPressedTime by remember { mutableLongStateOf(0L) }
+
+    BackHandler {
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - backPressedTime < 2000) {
+            (context as? Activity)?.finish()
+        } else {
+            Toast.makeText(context, "Kliknite još jednom za izlaz", Toast.LENGTH_SHORT).show()
+            backPressedTime = currentTime
+        }
+    }
 
     Scaffold(
         topBar = {

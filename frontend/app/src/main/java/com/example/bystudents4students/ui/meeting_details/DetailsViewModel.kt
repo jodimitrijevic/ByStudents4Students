@@ -145,6 +145,14 @@ class DetailsViewModel @Inject constructor(
     }
 
     fun joinMeeting(onSuccess: () -> Unit, onError: (String) -> Unit) {
+        val currentMeeting = _uiState.value.meeting
+
+        if (currentMeeting != null && checkIfMeetingFinished(currentMeeting)) {
+            _uiState.update { it.copy(isFinished = true) }
+            //onError("Sastanak je završen, prijava više nije moguća.")
+            loadMeetingDetails()
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val result = meetingRepository.joinPublicMeeting(meetingId)
@@ -192,9 +200,12 @@ class DetailsViewModel @Inject constructor(
 
     fun rejectInvitation(meetingId: Int, notificationId: Int, onSuccess: () -> Unit) {
         Log.d("PROVERA_ID", "MeetingId: $meetingId, NotificationId: $notificationId")
+        val isFinished = _uiState.value.isFinished
         viewModelScope.launch {
             try{
-                meetingRepository.removeRequest(meetingId, currentUserId)
+                if (!isFinished) {
+                    meetingRepository.removeRequest(meetingId, currentUserId)
+                }
 
                 if (notificationId != -1) {
                     notificationRepository.deleteNotification(notificationId)
@@ -221,6 +232,17 @@ class DetailsViewModel @Inject constructor(
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        val currentMeeting = _uiState.value.meeting
+
+        if (currentMeeting != null && checkIfMeetingFinished(currentMeeting)) {
+            deleteNotification(notificationId)
+            _uiState.update { it.copy(isFinished = true) }
+            //onError("Sastanak je završen.")
+            loadMeetingDetails()
+            onSuccess()
+            return
+        }
+
         viewModelScope.launch {
             Log.d("DetailsVM", "Accepting invitation for meetingId: $meetingId")
                     meetingRepository.joinPrivateMeeting(meetingId)
@@ -249,6 +271,9 @@ class DetailsViewModel @Inject constructor(
                             val errorMessage = error.message ?: "Greška pri ulasku na sastanak"
                             if (errorMessage.contains("opozvan poziv", ignoreCase = true)) {
 
+                                if (notificationId != -1) {
+                                    deleteNotification(notificationId)
+                                }
                                 loadMeetingDetails()
                             }
 

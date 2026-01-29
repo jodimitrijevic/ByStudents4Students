@@ -91,13 +91,18 @@ fun MeetingDetailsScreen(
         viewModel.refreshMeetingDetails()
     }
 
-    LaunchedEffect(uiState.meeting) {
+    LaunchedEffect(uiState.meeting, uiState.isFinished) {
         val meeting = uiState.meeting
         if (fromNotification && notificationId != -1 && meeting != null) {
 
+            if (uiState.isFinished) {
+                viewModel.deleteNotification(notificationId)
+                return@LaunchedEffect
+            }
+
             val isPublic = !meeting.type.contains("Privatni sastanak", ignoreCase = true)
 
-            if (isPublic || uiState.isFinished) {
+            if (isPublic) {
                 viewModel.rejectInvitation(
                     meetingId = meeting.id,
                     notificationId = notificationId,
@@ -204,7 +209,12 @@ fun MeetingDetailsScreen(
                             letterSpacing = 1.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        AdminHeader(uiState.admin, viewModel.currentUserId, viewModel.isAdminBanned, onParticipantClick)
+                        AdminHeader(
+                            uiState.admin,
+                            viewModel.currentUserId,
+                            viewModel.isAdminBanned,
+                            isBlocked = uiState.blockedUserIds.contains(uiState.admin?.id) ,
+                            onParticipantClick)
                     }
                 }
 
@@ -432,6 +442,7 @@ fun AdminHeader(
     admin: UserProfile?,
     currentUserId: Int,
     isBanned: Boolean,
+    isBlocked: Boolean,
     onAdminClick: (Int) -> Unit
 ) {
     Row(
@@ -441,19 +452,46 @@ fun AdminHeader(
             .padding(vertical = 8.dp)
             .clickable(enabled = admin?.id != currentUserId) { admin?.let { onAdminClick(it.id) } }
     ) {
-        AvatarWithStatus(imageUrl = admin?.imageUrl, status = admin?.status, size = 48.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "${admin?.firstName.orEmpty()} ${admin?.lastName.orEmpty()}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                admin?.universityName ?: "Univerzitet nije naveden",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+        if (isBlocked) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Blokiran korisnik",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    "Blokiran korisnik",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+
+            AvatarWithStatus(imageUrl = admin?.imageUrl, status = admin?.status, size = 48.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "${admin?.firstName.orEmpty()} ${admin?.lastName.orEmpty()}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    admin?.universityName ?: "Univerzitet nije naveden",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
         if (isBanned) {
             Text(

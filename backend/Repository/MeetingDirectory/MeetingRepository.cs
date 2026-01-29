@@ -152,6 +152,15 @@ namespace backend.Repository.MeetingDirectory
             if (meeting == null)
                 return false;
 
+            var currentDateTime = DateTime.Now;
+
+            var meetingEndDateTime = meeting.Date.ToDateTime(meeting.TimeTo);
+
+            if (DateTime.Now > meetingEndDateTime)
+            {
+                return false;
+            }
+
             var user = meeting.UsersNavigation
                 .FirstOrDefault(u => u.Id == userId);
 
