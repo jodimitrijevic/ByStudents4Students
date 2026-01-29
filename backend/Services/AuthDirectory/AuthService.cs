@@ -65,6 +65,14 @@ namespace backend.Services.AuthDirectory
             var user = await ValidateRefreshTokenAsync(request.UserId, request.RefreshToken);
             if(user is null)
             {
+                var actualUser = await context.Users.FindAsync(request.UserId);
+                if (actualUser != null)
+                {
+                    actualUser.RefreshToken = null;
+                    actualUser.RefreshTokenExpiryTime = null;
+                    actualUser.FcmToken = null; 
+                    await context.SaveChangesAsync();
+                }
                 return null;
             }
 
@@ -168,7 +176,7 @@ namespace backend.Services.AuthDirectory
                 audience: configuration.GetValue<string>("AppSettings:Audience"),
                 claims: claims,
                 //expires: DateTime.UtcNow.AddDays(1),
-                expires: DateTime.UtcNow.AddMinutes(5),
+                expires: DateTime.UtcNow.AddMinutes(1),
                 signingCredentials: creds
                 );
 
@@ -188,7 +196,7 @@ namespace backend.Services.AuthDirectory
             var refreshToken = GenerateRefreshToken();
             user.RefreshToken = refreshToken;
 
-            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddMinutes(10);
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddMinutes(5);
             await context.SaveChangesAsync();
             return refreshToken;
         }

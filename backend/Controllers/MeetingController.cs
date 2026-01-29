@@ -21,14 +21,14 @@ namespace backend.Controllers
             _service = service;
             _mapper = mapper;
         }
-
+        [Authorize]
         [HttpGet]
         public async Task<ActionResult<List<MeetingDetailsDto>>> GetAllMeetings()
         {
             var meetings = await _service.GetAllMeetingsAsync();
             return Ok(meetings);
         }
-
+        [Authorize]
         [HttpGet("{id}")]
         public async Task<ActionResult<MeetingDetailsDto>> GetMeetingById(int id)
         {
@@ -36,7 +36,7 @@ namespace backend.Controllers
             if (meeting == null) return NotFound();
             return Ok(meeting);
         }
-
+        [Authorize]
         [HttpPost]
         public async Task<ActionResult<MeetingDetailsDto>> CreateMeeting([FromBody] MeetingCreateDto dto)
         {
@@ -53,7 +53,7 @@ namespace backend.Controllers
                 return StatusCode(500, ex.Message);
             }
         }
-
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<ActionResult> UpdateMeeting(int id, [FromBody] MeetingUpdateDto dto)
         {
@@ -61,7 +61,7 @@ namespace backend.Controllers
             if (!success) return NotFound();
             return NoContent();
         }
-
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteMeeting(int id)
         {
@@ -69,14 +69,14 @@ namespace backend.Controllers
             if (!success) return NotFound();
             return NoContent();
         }
-
+        [Authorize]
         [HttpGet("history/{userId}")]
         public async Task<ActionResult<List<MeetingViewDTO>>> GetMeetingHistory(int userId)
         {
             var meetings = await _service.GetMeetingHistoryForUserAsync(userId);
             return Ok(meetings);
         }
-
+        [Authorize]
         [HttpGet("history-details/{id}")]
         public async Task<ActionResult<MeetingHistoryDetailsDto>> GetMeetingHistoryDetails(int id)
         {
@@ -84,14 +84,14 @@ namespace backend.Controllers
             if (details == null) return NotFound();
             return Ok(details);
         }
-
+        [Authorize]
         [HttpGet("active/{userId}")]
         public async Task<ActionResult<List<MeetingViewDTO>>> GetActiveMeetings(int userId)
         {
             var meetings = await _service.GetActiveMeetingsForUserAsync(userId);
             return Ok(meetings);
         }
-
+        [Authorize]
         [HttpGet("update/{id}")]
         public async Task<ActionResult<MeetingViewUpdateDto>> GetMeetingForUpdate(int id)
         {
@@ -99,14 +99,14 @@ namespace backend.Controllers
             if (meeting == null) return NotFound();
             return Ok(meeting);
         }
-
+        [Authorize]
         [HttpGet("{meetingId}/participants")]
         public async Task<ActionResult<List<MeetingParticipantDto>>> GetParticipants(int meetingId)
         {
             var participants = await _service.GetParticipantsAsync(meetingId);
             return Ok(participants);
         }
-
+        [Authorize]
         [HttpDelete("{meetingId}/participants/{userId}")]
         public async Task<ActionResult> RemoveParticipant(int meetingId, int userId)
         {
@@ -114,13 +114,13 @@ namespace backend.Controllers
             if (!success) return NotFound();
             return NoContent();
         }
-
+        [Authorize]
         [HttpGet("{meetingId}/requests")]
         public async Task<ActionResult<List<MeetingParticipantDto>>> GetRequests(int meetingId)
         {
             return Ok(await _service.GetRequestsAsync(meetingId));
         }
-
+        [Authorize]
         [HttpDelete("{meetingId}/requests/{userId}")]
         public async Task<IActionResult> RemoveRequest(int meetingId, int userId)
         {
@@ -145,13 +145,14 @@ namespace backend.Controllers
             var meetings = await _service.GetFilteredRecommendedMeetingsAsync(userId, filters);
             return Ok(meetings);
         }
+        [Authorize]
         [HttpGet("is-user-member/{meetingId}")]
         public async Task<IActionResult> IsUserMeetingMemberAsync(int meetingId)
         {
             var result = await _service.IsUserMeetingMemberAsync(meetingId);
             return Ok(result);
         }
-
+        [Authorize]
         [HttpPost("join-public/{meetingId}")]
         public async Task<IActionResult> JoinPublicMeeting(int meetingId)
         {
@@ -173,6 +174,7 @@ namespace backend.Controllers
                 return NotFound(new { message = ex.Message });
             }
         }
+        [Authorize]
         [HttpPost("join-private/{meetingId}")]
         public async Task<IActionResult> JoinPrivateMeeting(int meetingId)
         {
@@ -198,6 +200,7 @@ namespace backend.Controllers
                 return NotFound(new { message = ex.Message });
             }
         }
+        [Authorize]
         [HttpPost("invite")]
         public async Task<IActionResult> InviteUsers([FromBody] InviteRequest request)
         {

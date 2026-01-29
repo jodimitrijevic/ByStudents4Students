@@ -69,9 +69,9 @@ private const val BASE_URL = "http://192.168.1.24:5049/api/"
         logging: HttpLoggingInterceptor
     ): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(logging)
             .addInterceptor(authInterceptor)
             .authenticator(authenticator)
-            .addInterceptor(logging)
             .build()
     }
 

@@ -72,7 +72,11 @@ class SignalRChatManager @Inject constructor(
         Log.d(TAG, "Building new HubConnection with fresh token")
 
         hubConnection = HubConnectionBuilder.create(HUB_URL)
-            .withAccessTokenProvider(Single.defer { Single.just(token) })
+            .withAccessTokenProvider(Single.defer {
+                val freshToken = tokenManager.getAccessToken() ?: ""
+                Log.d(TAG, "SignalR is fetching token from Manager: $freshToken")
+                Single.just(freshToken)
+            })
             .build()
         registerHubListeners()
     }

@@ -363,10 +363,12 @@ namespace backend.Services.ChatDirectory
                 foreach (var participant in participants)
                 {
                     bool isBlocked = await _userRepository.CheckIfBlockedAsync(senderId, participant.Id);
+
                     if (isBlocked)
                     {
                         continue;
                     }
+ 
                     if (_presenceService.IsUserInMeeting(participant.Id, meetingId))
                     {
                         continue;
