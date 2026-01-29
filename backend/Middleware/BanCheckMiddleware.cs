@@ -41,7 +41,7 @@ namespace backend.Middleware
 
                 if (user?.IsBanned == true)
                 {
-                    context.Response.StatusCode = 403;
+                    context.Response.StatusCode = 401;
                     context.Response.ContentType = "application/json";
 
                     var response = new

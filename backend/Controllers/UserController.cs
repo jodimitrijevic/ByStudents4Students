@@ -41,7 +41,7 @@ namespace backend.Controllers
             var created = await _service.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
-
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<ActionResult<UserDTO>> Update(
             int id,
@@ -81,6 +81,7 @@ namespace backend.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpGet("{userId}/recommended")]
         public async Task<IActionResult> GetRecommendations(int userId)
         {
@@ -98,7 +99,7 @@ namespace backend.Controllers
                 return StatusCode(500, $"Greška kod AI servera: {ex.Message}");
             }
         }
-
+        [Authorize]
         [HttpPost("{id}/recommended/filter")]
         public async Task<IActionResult> FilterRecommendedUsers(int id, [FromBody] RecommendedUserFilterDto filters)
         {
@@ -108,7 +109,7 @@ namespace backend.Controllers
             return Ok(users);
         }
 
-
+        [Authorize]
         [HttpPost("search")]
         public async Task<IActionResult> SearchUsersByName(
             [FromBody] UserSearchRequestDto request)
@@ -123,21 +124,21 @@ namespace backend.Controllers
             );
             return Ok(users);
         }
-
+        [Authorize]
         [HttpGet("{userId}/blocked")]
         public async Task<IActionResult> GetBlockedUsers(int userId)
         {
             var blockedUsers = await _service.GetBlockedUsersAsync(userId);
             return Ok(blockedUsers);
         }
-
+        [Authorize]
         [HttpGet("{userId}/blockers")]
         public async Task<IActionResult> GetBlockerUsers(int userId)
         {
             var blockerUsers = await _service.GetBlockerUsersAsync(userId);
             return Ok(blockerUsers);
         }
-
+        [Authorize]
         [HttpDelete("{userId}/blocked/{blockedUserId}")]
         public async Task<IActionResult> UnblockUser(int userId, int blockedUserId)
         {
@@ -147,7 +148,7 @@ namespace backend.Controllers
 
             return NoContent();
         }
-
+        [Authorize]
         [HttpPost("{userId}/blocked/{blockedUserId}")]
         public async Task<IActionResult> BlockUser(int userId, int blockedUserId)
         {
@@ -157,15 +158,15 @@ namespace backend.Controllers
 
             return NoContent();
         }
-
+        [Authorize]
         [HttpPost("{userId}/nearby")]
         public async Task<IActionResult> GetNearbyUsers(int userId, [FromBody] NearbyUsersRequestDTO request)
         {
             var users = await _service.GetNearbyUsersAsync(userId, request);
             return Ok(users);
         }
-        
 
+        [Authorize]
         [HttpPut("{userId}/location")]
         public async Task<IActionResult> UpdateUserLocation(int userId, [FromBody] LocationDTO location)
         {
@@ -176,7 +177,7 @@ namespace backend.Controllers
 
             return NoContent();
         }
-
+        [Authorize]
         [HttpGet("recommend-partners")]
         public async Task<ActionResult<List<RecommendedUsersResponseDto>>> GetRecommendedPartners(
         [FromQuery] int activityTypeId,
@@ -188,14 +189,14 @@ namespace backend.Controllers
             var response = await _service.GetRankedPartnersAsync(currentUserId, activityTypeId, interestId, gender, meetingId);
             return Ok(response);
         }
-
+        [Authorize]
         [HttpPut("{id}/activity-status")]
         public async Task<IActionResult> UpdateStatus(int id, UserStatusUpdateDto dto)
         {
             await _service.UpdateActivityStatusAsync(id, dto);
             return NoContent();
         }
-
+        
         [HttpPut("create-profile/{id}")]
         public async Task<ActionResult<UserWithToken>> CreateProfile(
             int id,

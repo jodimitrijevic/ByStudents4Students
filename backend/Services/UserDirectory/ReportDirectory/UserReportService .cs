@@ -118,7 +118,9 @@ namespace backend.Services.UserDirectory.ReportDirectory
         {
             user.IsBanned = true;
             user.Status = "Banovan";
-            //user.RefreshToken = null;
+            user.RefreshToken = null;
+            user.RefreshTokenExpiryTime = null;
+            user.FcmToken = null;
 
             var blockedIdentity = new BlockedIdentity
             {

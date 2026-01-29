@@ -1,5 +1,6 @@
 package com.example.bystudents4students.data.helpers
 
+import android.util.Log
 import com.example.bystudents4students.data.api.AuthApi
 import com.example.bystudents4students.data.model.TokenResponse
 import com.example.bystudents4students.di.AuthRetrofit
@@ -18,13 +19,17 @@ class AuthAuthentificator @Inject constructor(
     override fun authenticate(route: Route?, response: Response): Request? {
 
         if (countAttempts(response) >= 3) {
+            tokenManager.clearData()
             return null
         }
         val refreshToken = tokenManager.getRefreshToken()
         val userId = tokenManager.getUserId()
 
-        if (refreshToken == null || userId == -1) return null
-
+        if (refreshToken == null || userId == -1) {
+            tokenManager.clearData()
+            return null
+        }
+        Log.d("AUTH1", "${refreshToken}")
         val requestBody = RefreshTokenRequest(userId, refreshToken)
         val refreshResponse = authApi.get().refreshTokenSync(requestBody).execute()
 

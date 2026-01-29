@@ -120,7 +120,6 @@ namespace backend.Controllers
         [HttpGet("check-with-status")]
         public async Task<ActionResult<UserStatusResponse>> CheckUserWithStatus([FromQuery] string email)
         {
-            Console.WriteLine("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
             var result = await authService.CheckUserWithInfoAsync(email.Trim().ToLower());
 
             return result.Status switch

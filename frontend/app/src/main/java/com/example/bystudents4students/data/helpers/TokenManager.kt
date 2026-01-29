@@ -1,12 +1,16 @@
 package com.example.bystudents4students.data.helpers
 import android.content.Context
+import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
 @Singleton
 class TokenManager @Inject constructor(
@@ -46,8 +50,18 @@ class TokenManager @Inject constructor(
 
     fun getUserId(): Int = sharedPrefs.getInt(USER_ID, -1)
 
+//    fun clearData() {
+//        sharedPrefs.edit().clear().apply()
+//        _logoutEvent.tryEmit(Unit)
+//    }
+
     fun clearData() {
         sharedPrefs.edit().clear().apply()
-        _logoutEvent.tryEmit(Unit)
+
+        // Koristimo CoroutineScope da osiguramo da signal sigurno ode
+        CoroutineScope(Dispatchers.Main).launch {
+            _logoutEvent.emit(Unit)
+            Log.d("AUTH", "Signal za logout poslat putem EMIT-a")
+        }
     }
 }

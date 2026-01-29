@@ -121,7 +121,7 @@ class UserProfileViewModel @Inject constructor(
                         )
 
                         if (response.userBanned) {
-                            _uiState.update { it.copy(userProfile = null) }
+                            loadUserProfile(reportedUserId)
                         }
                     },
                     onFailure = { error ->

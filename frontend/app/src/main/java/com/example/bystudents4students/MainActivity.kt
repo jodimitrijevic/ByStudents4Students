@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var tokenManager: TokenManager
     private var navController: NavHostController? = null
+
     @Inject lateinit var signalRChatManager: SignalRChatManager
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +52,14 @@ class MainActivity : ComponentActivity() {
                 val currentNavController = rememberNavController()
                 navController = currentNavController
 
+                LaunchedEffect(Unit) {
+                    tokenManager.logoutEvent.collect {
+                        Log.d("AUTH", "Logout signal primljen! Navigiram na start.")
+                        navController?.navigate("start") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                }
                 LaunchedEffect(Unit) {
                     tokenManager.logoutEvent.collect {
                         navController?.navigate("start") {
@@ -81,6 +90,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun processIntent(intent: Intent?) {
+
+        if (tokenManager.getAccessToken() == null) {
+            Log.d("NotificationNav", "Korisnik nije ulogovan, ignorišem notifikaciju.")
+            return
+        }
+
         val meetingId =
             intent?.getStringExtra("meetingId") ?: intent?.extras?.getString("meetingId")
         val type = intent?.getStringExtra("type") ?: intent?.extras?.getString("type")

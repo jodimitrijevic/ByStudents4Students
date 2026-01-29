@@ -4,9 +4,11 @@ using backend.Services.MeetingDirectory;
 using AutoMapper;
 using backend.DTOs.UserDirectory;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class MeetingController : ControllerBase

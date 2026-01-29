@@ -162,12 +162,13 @@ namespace backend.Services.AuthDirectory
 
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
 
-
+           
             var tokenDescriptor = new JwtSecurityToken(
                 issuer: configuration.GetValue<string>("AppSettings:Issuer"),
                 audience: configuration.GetValue<string>("AppSettings:Audience"),
                 claims: claims,
-                expires: DateTime.UtcNow.AddDays(1),
+                //expires: DateTime.UtcNow.AddDays(1),
+                expires: DateTime.UtcNow.AddMinutes(5),
                 signingCredentials: creds
                 );
 
@@ -186,7 +187,8 @@ namespace backend.Services.AuthDirectory
         {
             var refreshToken = GenerateRefreshToken();
             user.RefreshToken = refreshToken;
-            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
+
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddMinutes(10);
             await context.SaveChangesAsync();
             return refreshToken;
         }
