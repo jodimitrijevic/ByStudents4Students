@@ -74,23 +74,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenAnyIP(5049); // Listen on port 5049 for any IP
+    options.ListenAnyIP(10040); // Listen on port 5049 for any IP
 });
 
-//var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>();
+var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>();
 
-//builder.Services.AddCors(options =>
-//{
-//    options.AddPolicy("MyAppPolicy", policy =>
-//    {
-//        if (allowedOrigins != null && allowedOrigins.Length > 0)
-//        {
-//            policy.WithOrigins(allowedOrigins)
-//                  .AllowAnyHeader()
-//                  .AllowAnyMethod();
-//        }
-//    });
-//});
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("MyAppPolicy", policy =>
+    {
+        if (allowedOrigins != null && allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+    });
+});
 
 
 builder.Services.AddEndpointsApiExplorer();
@@ -197,20 +197,20 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-//var provider = new FileExtensionContentTypeProvider();
-//provider.Mappings[".apk"] = "application/vnd.android.package-archive";
+var provider = new FileExtensionContentTypeProvider();
+provider.Mappings[".apk"] = "application/vnd.android.package-archive";
 
 
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 
-//app.UseStaticFiles(new StaticFileOptions
-//{
-//    ContentTypeProvider = provider
-//});
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = provider
+});
 
-//app.UseCors("MyAppPolicy");
+app.UseCors("MyAppPolicy");
 
 app.UseAuthentication();
 

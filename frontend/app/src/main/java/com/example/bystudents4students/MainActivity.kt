@@ -52,21 +52,21 @@ class MainActivity : ComponentActivity() {
                 val currentNavController = rememberNavController()
                 navController = currentNavController
 
-                LaunchedEffect(Unit) {
-                    tokenManager.logoutEvent.collect {
-                        Log.d("AUTH", "Logout signal primljen! Navigiram na start.")
-                        navController?.navigate("start") {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                }
-                LaunchedEffect(Unit) {
-                    tokenManager.logoutEvent.collect {
-                        navController?.navigate("start") {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                }
+//                LaunchedEffect(Unit) {
+//                    tokenManager.logoutEvent.collect {
+//                        Log.d("AUTH", "Logout signal primljen! Navigiram na start.")
+//                        navController?.navigate("start") {
+//                            popUpTo(0) { inclusive = true }
+//                        }
+//                    }
+//                }
+//                LaunchedEffect(Unit) {
+//                    tokenManager.logoutEvent.collect {
+//                        navController?.navigate("start") {
+//                            popUpTo(0) { inclusive = true }
+//                        }
+//                    }
+//                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

@@ -11,6 +11,7 @@ import com.example.bystudents4students.data.model.RecommendedMeetingFilter
 import com.example.bystudents4students.data.repository.MeetingRepository
 import com.example.bystudents4students.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -118,9 +119,14 @@ class HomeViewModel @Inject constructor(
     private fun initializeUserId() {
         val savedUserId = tokenManager.getUserId()
         Log.d("HomeViewModel", "ID uspešno postavljen: $savedUserId")
-        if (savedUserId != -1) {
-            this.currentUserId = savedUserId
+//        if (savedUserId != -1) {
+//            this.currentUserId = savedUserId
+//        }
+        if (savedUserId == -1) {
+            viewModelScope.coroutineContext.cancelChildren()
+            return
         }
+        this.currentUserId = savedUserId
     }
 
     fun loadCurrentUser() {
@@ -135,6 +141,10 @@ class HomeViewModel @Inject constructor(
     }
 
     fun loadRecommendedUsers() {
+        if (tokenManager.getAccessToken() == null) {
+            Log.d("AUTH_DEBUG", "Preskačem učitavanje preporuka jer nema tokena.")
+            return
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(isLoadingUsers = true, recommendedUsers = emptyList(), errorMessage = null)

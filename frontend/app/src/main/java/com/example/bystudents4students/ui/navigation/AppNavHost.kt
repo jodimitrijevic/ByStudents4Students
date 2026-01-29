@@ -59,9 +59,14 @@ fun AppNavHost(
     tokenManager: TokenManager
 ) {
     LaunchedEffect(Unit) {
+        Log.d("AUTH_DEBUG", "Navigiram na start nakon logout signala")
         tokenManager.logoutEvent.collect {
-            navController.navigate("login") {
-                popUpTo(0) { inclusive = true }
+            if (navController.currentDestination?.route != "start") {
+                navController.navigate("start") {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                    restoreState = false
+                }
             }
         }
     }
