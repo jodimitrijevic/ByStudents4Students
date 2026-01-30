@@ -1,0 +1,47 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+.idea/
+.vs/
+# Rider
+*.iml
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# EF Core Migrations (optional)
+Migrations/
+
+# Local configuration files
+appsettings.Local.json
+appsettings.Development.json
+secrets.json
+
+# Logs
+*.log
+
+# Uploaded/static files
+wwwroot/uploads/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+*.dll
+
+/publish
+
+# Python privremeni fajlovi
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
