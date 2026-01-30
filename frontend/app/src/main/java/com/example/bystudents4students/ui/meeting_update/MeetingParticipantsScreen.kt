@@ -340,7 +340,7 @@ fun CompactParticipantRow(
                 }
                 if (isBanned) {
                     Text(
-                        text = "BANNED",
+                        text = "Banovan",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Black,

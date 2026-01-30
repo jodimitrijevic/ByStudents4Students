@@ -20,4 +20,5 @@ data class DetailsUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
     val leaveError: String? = null,
+    val usersWhoBlockedMeIds: Set<Int> = emptySet(),
 )

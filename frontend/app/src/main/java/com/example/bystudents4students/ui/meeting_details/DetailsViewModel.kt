@@ -226,15 +226,31 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+//    fun clearLeaveError() {
+//        _uiState.update { currentState ->
+//            currentState.copy(leaveError = null)
+//        }
+//    }
+
+    fun setLeaveError(message: String?) {
+        _uiState.update { it.copy(leaveError = message) }
+    }
+
+    fun clearLeaveError() {
+        _uiState.update { it.copy(leaveError = null) }
+    }
     fun acceptInvitation(
         meetingId: Int,
         notificationId: Int,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        Log.d("DEBUG_FLOW", "1. Pozvana funkcija acceptInvitation. MeetingId: $meetingId, NotifId: $notificationId")
         val currentMeeting = _uiState.value.meeting
-
+        _uiState.update { it.copy(leaveError = null) }
+        Log.d("DEBUG_FLOW", "2. leaveError resetovan na null")
         if (currentMeeting != null && checkIfMeetingFinished(currentMeeting)) {
+            Log.d("DEBUG_FLOW", "2. leaveError resetovan na null")
             deleteNotification(notificationId)
             _uiState.update { it.copy(isFinished = true) }
             //onError("Sastanak je završen.")
@@ -244,39 +260,40 @@ class DetailsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            Log.d("DetailsVM", "Accepting invitation for meetingId: $meetingId")
+            Log.d("DEBUG_FLOW", "4. Pokretanje mrežnog zahteva: joinPrivateMeeting($meetingId)")
                     meetingRepository.joinPrivateMeeting(meetingId)
                         .onSuccess {
+                            Log.d("DEBUG_FLOW", "5. SERVER SUCCESS: Uspešno pridružen privatnom sastanku")
                             if (notificationId != -1) {
+                                Log.d("DEBUG_FLOW", "6. Brisanje notifikacije...")
                                 notificationRepository.deleteNotification(notificationId)
                                     .onSuccess {
-                                        Log.d(
-                                            "DetailsVM",
-                                            "Notifikacija obrisana nakon prihvatanja"
-                                        )
+                                        Log.d("DEBUG_FLOW", "7. Notifikacija obrisana")
                                     }
                                     .onFailure { exception ->
                                         onError(exception.message ?: "Došlo je do greške")
-                                        Log.e(
-                                            "DetailsVM",
-                                            "Greška pri brisanju nakon prihvatanja"
-                                        )
+                                        Log.e("DEBUG_FLOW", "7. GREŠKA pri brisanju noti")
                                     }
                             }
                             meetingRepository.removeRequest(meetingId, currentUserId)
+                            Log.d("DEBUG_FLOW", "8. Zahtev uklonjen iz baze, osvežavam detalje")
                             loadMeetingDetails()
                             onSuccess()
                         }
                         .onFailure { error ->
                             val errorMessage = error.message ?: "Greška pri ulasku na sastanak"
+                            Log.e("DEBUG_FLOW", "5. SERVER FAILURE: Poruka sa servera: $errorMessage")
                             if (errorMessage.contains("opozvan poziv", ignoreCase = true)) {
-
+                                Log.w("DEBUG_FLOW", "!!! DETEKTOVAN OPOZVAN POZIV !!!")
                                 if (notificationId != -1) {
+                                    Log.d("DEBUG_FLOW", "Brisanje nevažeće notifikacije...")
                                     deleteNotification(notificationId)
                                 }
+                                Log.d("DEBUG_FLOW", "Pozivam loadMeetingDetails da osvežim stanje")
                                 loadMeetingDetails()
                             }
-
+                            _uiState.update { it.copy(leaveError = errorMessage) }
+                            Log.d("DEBUG_FLOW", "6. leaveError postavljen u uiState: $errorMessage")
                             onError(errorMessage)
                         }
         }
@@ -285,5 +302,19 @@ class DetailsViewModel @Inject constructor(
     fun refreshMeetingDetails() {
         loadMeetingDetails()
         loadBlockedUsers()
+        loadUsersWhoBlockedMe()
+    }
+
+    fun loadUsersWhoBlockedMe() {
+        viewModelScope.launch {
+            userRepository.getUsersWhoBlockedMe(currentUserId)
+                .onSuccess { list ->
+                    _uiState.update {
+                        it.copy(
+                            usersWhoBlockedMeIds = list.map { it.id }.toSet()
+                        )
+                    }
+                }
+        }
     }
 }

@@ -210,7 +210,7 @@ fun HomeScreen(
                 }
             }
 
-            Box(modifier = Modifier.weight(1f)) {
+            Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                 when(uiState.activeTab) {
                     HomeTab.RECOMMENDED -> {
                         if(uiState.isLoadingUsers){

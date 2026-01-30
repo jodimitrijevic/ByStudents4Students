@@ -173,7 +173,7 @@ namespace backend.Services.UserDirectory
             }
 
             var recommended = result
-                .Where(r => r.MatchScore > 0)
+                .Where(r => r.MatchScore > 22)
                 .OrderByDescending(r => r.MatchScore)
                 .ToList();
 

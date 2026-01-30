@@ -253,7 +253,7 @@ namespace backend.Services.MeetingDirectory
                 });
             }
 
-            var finalResult = result.Where(r => r.MatchScore > 0)
+            var finalResult = result.Where(r => r.MatchScore > 22)
                         .OrderByDescending(r => r.MatchScore)
                         .ToList();
 
@@ -457,7 +457,7 @@ namespace backend.Services.MeetingDirectory
 
             int userId = user.GetUserId();
 
-            var meeting = await _repository.GetByIdAsync(meetingId);
+            var meeting = await _repository.GetByIdAsyncInv(meetingId);
             if (meeting == null) throw new Exception("Sastanak ne postoji.");
 
             if (meeting.UsersNavigation.Count >= meeting.ParticipantCount)
@@ -465,10 +465,14 @@ namespace backend.Services.MeetingDirectory
                 throw new InvalidOperationException("Sastanak je već popunjen, ne možete prihvatiti pozivnicu.");
             }
 
-            if ( !meeting.Users.Any(u => u.Id == userId))
-            {
+            //if ( !meeting.Users.Any(u => u.Id == userId))
+            //{
+            //    Console.WriteLine("SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS");
+            //    throw new InvalidOperationException("Korisniku je opozvan poziv.");
+            //}
+            var invitedUser = meeting.Users.FirstOrDefault(u => u.Id == userId);
+            if (invitedUser == null)
                 throw new InvalidOperationException("Korisniku je opozvan poziv.");
-            }
 
             await _repository.AddUserToPrivateMeetingNavigationAsync(meetingId, userId);
 

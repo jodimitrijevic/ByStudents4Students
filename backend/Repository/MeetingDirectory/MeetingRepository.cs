@@ -30,7 +30,13 @@ namespace backend.Repository.MeetingDirectory
         public async Task<Meeting?> GetByIdAsync(int id)
             => await _context.Meetings
                 .Include(m => m.Subject)
-                .Include(m => m.User)
+                .Include(m => m.UsersNavigation)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+        public async Task<Meeting?> GetByIdAsyncInv(int id)
+            => await _context.Meetings
+                .Include(m => m.Subject)
+                .Include(m => m.Users)
                 .Include(m => m.UsersNavigation)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
@@ -333,6 +339,7 @@ namespace backend.Repository.MeetingDirectory
 
             var meeting = await _context.Meetings
                .Include(m => m.UsersNavigation)
+               .Include(m => m.Users)
                .FirstOrDefaultAsync(m => m.Id == meetingId);
 
             Console.WriteLine($"[DEBUG] Meeting found: {meeting != null}");
@@ -349,16 +356,20 @@ namespace backend.Repository.MeetingDirectory
                 throw new InvalidOperationException("Možete poslati zahtev samo ukoliko je sastanak privatan");
             }
 
+            var userFromInvitedList = meeting.Users.FirstOrDefault(u => u.Id == userId);
+
             if (meeting.UsersNavigation.Any(u => u.Id == userId))
             {
                 return;
             }
 
-            var userToAdd = new User { Id = userId };
+            meeting.UsersNavigation.Add(userFromInvitedList);
 
-            _context.Users.Attach(userToAdd);
+            //var userToAdd = new User { Id = userId };
 
-            meeting.UsersNavigation.Add(userToAdd);
+            //_context.Users.Attach(userToAdd);
+
+            //meeting.UsersNavigation.Add(userToAdd);
             Console.WriteLine($"[DEBUG] User {userId} dodan u privatni sastanak {meetingId}");
 
             await _context.SaveChangesAsync();

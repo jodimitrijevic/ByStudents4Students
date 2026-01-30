@@ -1,6 +1,7 @@
 package com.example.bystudents4students.ui.active_meetings
 
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -119,5 +120,31 @@ class ActiveMeetingsViewModel @Inject constructor(
             { LocalDate.parse(it.date) },
             { LocalTime.parse(it.timeFrom) }
         ))
+    }
+
+    fun loadUsersWhoBlockedMe() {
+        viewModelScope.launch {
+            userRepository.getUsersWhoBlockedMe(currentUserId)
+                .onSuccess { list ->
+                    _uiState.update {
+                        it.copy(
+                            usersWhoBlockedMeIds = list.map { it.id }.toSet()
+                        )
+                    }
+                }
+        }
+    }
+
+     fun loadBlockedUsers() {
+        viewModelScope.launch {
+            try {
+                val result = userRepository.getBlockedUsers(currentUserId)
+                result.onSuccess { blockedUsers ->
+                    _uiState.update { it.copy(blockedUserIds = blockedUsers.map { user -> user.id }.toSet()) }
+                }
+            } catch (e: Exception) {
+                Log.e("DetailsViewModel", "Greška pri učitavanju blokiranih: ${e.message}")
+            }
+        }
     }
 }

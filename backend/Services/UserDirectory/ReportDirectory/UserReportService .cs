@@ -107,8 +107,8 @@ namespace backend.Services.UserDirectory.ReportDirectory
             {
                 Success = true,
                 Message = userBanned
-                    ? $"Korisnik je uspešno prijavljen i banovan nakon {totalReports} prijava."
-                    : $"Korisnik je uspešno prijavljen. Ukupno prijava: {totalReports}/{MAX_REPORTS_BEFORE_BAN}",
+                    ? $"Korisnik je uspešno prijavljen."
+                    : $"Korisnik je uspešno prijavljen.",
                 TotalReports = totalReports,
                 UserBanned = userBanned
             };

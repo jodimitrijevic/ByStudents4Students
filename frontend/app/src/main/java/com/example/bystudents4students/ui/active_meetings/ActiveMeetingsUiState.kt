@@ -6,7 +6,9 @@ data class ActiveMeetingsUiState(
     val allMeetings: List<ActiveMeeting> = emptyList(),
     val selectedType: MeetingType = MeetingType.PRIVATE,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val usersWhoBlockedMeIds: Set<Int> = emptySet(),
+    val blockedUserIds: Set<Int> = emptySet(),
 )
 
 enum class MeetingType {

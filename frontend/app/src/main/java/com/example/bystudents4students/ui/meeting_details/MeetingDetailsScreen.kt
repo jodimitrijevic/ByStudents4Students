@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LocationOn
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Wc
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -79,7 +81,10 @@ fun MeetingDetailsScreen(
 
     var isJoining by remember { mutableStateOf(false) }
     var isLeaving by remember { mutableStateOf(false) }
-    var leaveError by remember { mutableStateOf<String?>(null) }
+    //var leaveError by remember { mutableStateOf<String?>(null) }
+
+    val blockedUserIds by remember { derivedStateOf { uiState.blockedUserIds } }
+    val usersWhoBlockedMeIds by remember { derivedStateOf { uiState.usersWhoBlockedMeIds } }
 
     LaunchedEffect(uiState.admin?.id) {
         uiState.admin?.id?.let { id ->
@@ -135,38 +140,38 @@ fun MeetingDetailsScreen(
             return@Scaffold
         }
 
-        val isRevoked = leaveError?.contains("opozvan poziv", ignoreCase = true) == true
+        //val isRevoked = leaveError?.contains("opozvan poziv", ignoreCase = true) == true
 
-        if (isRevoked) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.Groups,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "Admin je opozvao poziv.",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        text = "Više nemate pristup detaljima ovog sastanka.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            return@Scaffold // Prekida iscrtavanje svega ostalog
-        }
+//        if (isRevoked) {
+//            Box(
+//                Modifier
+//                    .fillMaxSize()
+//                    .padding(innerPadding),
+//                contentAlignment = Alignment.Center
+//            ) {
+//                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+//                    Icon(
+//                        Icons.Default.Groups,
+//                        contentDescription = null,
+//                        modifier = Modifier.size(64.dp),
+//                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+//                    )
+//                    Spacer(Modifier.height(16.dp))
+//                    Text(
+//                        text = "Admin je opozvao poziv.",
+//                        style = MaterialTheme.typography.titleMedium,
+//                        fontWeight = FontWeight.Bold,
+//                        color = MaterialTheme.colorScheme.error
+//                    )
+//                    Text(
+//                        text = "Više nemate pristup detaljima ovog sastanka.",
+//                        style = MaterialTheme.typography.bodySmall,
+//                        color = MaterialTheme.colorScheme.onSurfaceVariant
+//                    )
+//                }
+//            }
+//            return@Scaffold // Prekida iscrtavanje svega ostalog
+//        }
 
         uiState.meeting?.let { details ->
             Column(
@@ -210,11 +215,13 @@ fun MeetingDetailsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         AdminHeader(
-                            uiState.admin,
-                            viewModel.currentUserId,
-                            viewModel.isAdminBanned,
-                            isBlocked = uiState.blockedUserIds.contains(uiState.admin?.id) ,
-                            onParticipantClick)
+                            admin = uiState.admin,
+                            currentUserId = viewModel.currentUserId,
+                            isBanned = viewModel.isAdminBanned,
+                            isBlocked = blockedUserIds.contains(uiState.admin?.id),
+                            isBlockedByHim = usersWhoBlockedMeIds.contains(uiState.admin?.id),
+                            onAdminClick = onParticipantClick
+                        )
                     }
                 }
 
@@ -293,6 +300,7 @@ fun MeetingDetailsScreen(
                                             participant = participant,
                                             currentUserId = viewModel.currentUserId,
                                             isBlocked = uiState.blockedUserIds.contains(participant.userId),
+                                            isBlockedByHim = uiState.usersWhoBlockedMeIds.contains(participant.userId),
                                             onClick = onParticipantClick,
                                             modifier = Modifier.width(90.dp)
                                         )
@@ -309,114 +317,179 @@ fun MeetingDetailsScreen(
                         .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    when {
-                        uiState.canEdit -> PrimaryActionButton("Uredi sastanak", icon = Icons.Default.Edit) {
-                            onEditClick(details.id)
-                        }
-                        uiState.isFinished -> Text("Sastanak je završen", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        uiState.isMember -> {
-                            PrimaryActionButton(
-                                text = if (isLeaving) "Napuštanje..." else "Napusti sastanak",
-                                isDanger = true,
-                                icon = if (isLeaving) null else Icons.AutoMirrored.Filled.ExitToApp,
-                                enabled = !isLeaving,
-                                onClick = {
-                                    isLeaving = true
-                                    val isPrivate = details.type.contains("Privatni", ignoreCase = true)
-
-                                    viewModel.leaveMeeting(
-                                        meetingId = details.id,
-                                        userId = viewModel.currentUserId,
-                                        onSuccess = {
-                                            isLeaving = false
-                                            if (isPrivate) {
-                                                navController.navigate(AppDestinations.HOME_ROUTE) {
-                                                    popUpTo(AppDestinations.HOME_ROUTE) { inclusive = true }
-                                                }
-                                            } else {
-                                                viewModel.loadMeetingDetails()
-                                                leaveError = null
-                                            }
-                                        },
-                                        onError = { error ->
-                                            isLeaving = false
-                                            leaveError = error
-                                        }
-                                    )
-                                }
+                    if (uiState.leaveError?.contains("opozvan poziv", ignoreCase = true) == true) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(24.dp)
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                "Poziv je opozvan ili više nije validan.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+
                         }
-                        else -> {
-                            val isPrivate = details.type.equals("Privatni sastanak", ignoreCase = true)
+                    } else {
+                        when {
+                            uiState.canEdit -> PrimaryActionButton(
+                                "Uredi sastanak",
+                                icon = Icons.Default.Edit
+                            ) {
+                                onEditClick(details.id)
+                            }
 
-                            if (fromNotification && isPrivate) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(0.9f),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            viewModel.rejectInvitation(
-                                                meetingId = details.id,
-                                                notificationId = notificationId,
-                                                onSuccess = { onNavigateBack() }
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
-                                    ) { Text("Odbij") }
+                            uiState.isFinished -> Text(
+                                "Sastanak je završen",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
 
-                                    Button(
-                                        onClick = {
-                                            isJoining = true
-                                            viewModel.acceptInvitation(
-                                                meetingId = details.id,
-                                                notificationId = notificationId,
-                                                onSuccess = {
-                                                    isJoining = false
-                                                    viewModel.loadMeetingDetails()
-                                                },
-                                                onError = { isJoining = false; leaveError = it }
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                        shape = RoundedCornerShape(8.dp),
-                                        enabled = !isJoining
-                                    ) {
-                                        if (isJoining) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
-                                        else Text("Prihvati")
-                                    }
-                                }
-                            } else {
-                                val isFull = (uiState.meeting?.participantCount ?: 0) <= uiState.participants.size
+                            uiState.isMember -> {
                                 PrimaryActionButton(
-                                    text = if (isFull) "Sastanak popunjen" else "Prijavi se na sastanak",
-                                    enabled = !isFull && !isJoining,
-                                    icon = Icons.Default.CheckCircle
-                                ) {
-                                    isJoining = true
-                                    viewModel.joinMeeting(
-                                        onSuccess = {
-                                            isJoining = false
-                                            if (notificationId != -1) {
+                                    text = if (isLeaving) "Napuštanje..." else "Napusti sastanak",
+                                    isDanger = true,
+                                    icon = if (isLeaving) null else Icons.AutoMirrored.Filled.ExitToApp,
+                                    enabled = !isLeaving,
+                                    onClick = {
+                                        isLeaving = true
+                                        val isPrivate =
+                                            details.type.contains("Privatni", ignoreCase = true)
+
+                                        viewModel.leaveMeeting(
+                                            meetingId = details.id,
+                                            userId = viewModel.currentUserId,
+                                            onSuccess = {
+                                                isLeaving = false
+                                                if (isPrivate) {
+                                                    navController.navigate(AppDestinations.HOME_ROUTE) {
+                                                        popUpTo(AppDestinations.HOME_ROUTE) {
+                                                            inclusive = true
+                                                        }
+                                                    }
+                                                } else {
+                                                    viewModel.loadMeetingDetails()
+                                                    viewModel.clearLeaveError()
+                                                    //uiState.leaveError = null
+                                                }
+                                            },
+                                            onError = { error ->
+                                                isLeaving = false
+                                                //uiState.leaveError = error
+                                                viewModel.clearLeaveError()
+                                            }
+                                        )
+                                    }
+                                )
+                            }
+
+                            else -> {
+                                val isPrivate =
+                                    details.type.equals("Privatni sastanak", ignoreCase = true)
+
+                                if (fromNotification && isPrivate) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(0.9f),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
                                                 viewModel.rejectInvitation(
                                                     meetingId = details.id,
                                                     notificationId = notificationId,
-                                                    onSuccess = {  }
+                                                    onSuccess = { onNavigateBack() }
                                                 )
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.error
+                                            ),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.error
+                                            )
+                                        ) { Text("Odbij") }
+
+                                        Button(
+                                            onClick = {
+                                                isJoining = true
+                                                //uiState.leaveError = null
+                                                viewModel.clearLeaveError()
+                                                viewModel.acceptInvitation(
+                                                    meetingId = details.id,
+                                                    notificationId = notificationId,
+                                                    onSuccess = {
+                                                        isJoining = false
+                                                        viewModel.loadMeetingDetails()
+                                                    },
+//                                                    onError = { isJoining = false;
+////                                                        leaveError = it
+//
+//                                                    }
+                                                    onError = { poruka ->
+                                                        isJoining = false
+                                                        // OVDE POZIVAŠ VIEWMODEL
+                                                        viewModel.setLeaveError(poruka)
+                                                    }
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                            shape = RoundedCornerShape(8.dp),
+                                            enabled = !isJoining
+                                        ) {
+                                            if (isJoining) CircularProgressIndicator(
+                                                color = Color.White,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            else Text("Prihvati")
+                                        }
+                                    }
+                                } else {
+                                    val isFull = (uiState.meeting?.participantCount
+                                        ?: 0) <= uiState.participants.size
+                                    PrimaryActionButton(
+                                        text = if (isFull) "Sastanak popunjen" else "Prijavi se na sastanak",
+                                        enabled = !isFull && !isJoining,
+                                        icon = Icons.Default.CheckCircle
+                                    ) {
+                                        isJoining = true
+                                        viewModel.joinMeeting(
+                                            onSuccess = {
+                                                isJoining = false
+                                                if (notificationId != -1) {
+                                                    viewModel.rejectInvitation(
+                                                        meetingId = details.id,
+                                                        notificationId = notificationId,
+                                                        onSuccess = { }
+                                                    )
+                                                }
+                                                viewModel.loadMeetingDetails()
+                                            },
+//                                            onError = { isJoining = false; leaveError = it }
+                                            onError = { poruka ->
+                                                isJoining = false
+                                                // OVDE POZIVAŠ VIEWMODEL
+                                                viewModel.setLeaveError(poruka)
                                             }
-                                            viewModel.loadMeetingDetails()
-                                        },
-                                        onError = { isJoining = false; leaveError = it }
-                                    )
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    leaveError?.let { error ->
+//                    leaveError?.let { error ->
+//                        Text(
+//                            text = error,
+//                            color = MaterialTheme.colorScheme.error,
+//                            style = MaterialTheme.typography.bodySmall,
+//                            modifier = Modifier.padding(top = 8.dp)
+//                        )
+//                    }
+                    uiState.leaveError?.let { error ->
                         Text(
                             text = error,
                             color = MaterialTheme.colorScheme.error,
@@ -443,16 +516,18 @@ fun AdminHeader(
     currentUserId: Int,
     isBanned: Boolean,
     isBlocked: Boolean,
+    isBlockedByHim: Boolean,
     onAdminClick: (Int) -> Unit
 ) {
+    val isAnyBlocked = isBlocked || isBlockedByHim
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .clickable(enabled = admin?.id != currentUserId) { admin?.let { onAdminClick(it.id) } }
+            .clickable(enabled = admin?.id != currentUserId && !isAnyBlocked) { admin?.let { onAdminClick(it.id) } }
     ) {
-        if (isBlocked) {
+        if (isAnyBlocked) {
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -495,7 +570,7 @@ fun AdminHeader(
         }
         if (isBanned) {
             Text(
-                text = "BANNED",
+                text = "Banovan",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Black,
@@ -559,19 +634,21 @@ fun FullParticipantCard(
     participant: MeetingParticipantDto,
     currentUserId: Int,
     isBlocked: Boolean,
+    isBlockedByHim: Boolean,
     onClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isAnyBlocked = isBlocked || isBlockedByHim
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clickable(enabled = !isBlocked) {
-                if (participant.userId != currentUserId && !isBlocked) {
+            .clickable(enabled = !isAnyBlocked) {
+                if (participant.userId != currentUserId && !isAnyBlocked) {
                     onClick(participant.userId)
                 }
             }
     ) {
-        if (isBlocked) {
+        if (isAnyBlocked) {
             Box(
                 modifier = Modifier
                     .size(56.dp)
